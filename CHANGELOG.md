@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.0 — 2026-12-01 — Milestone 8: encrypted device sync
+* End-to-end encrypted sync through a self-hosted relay that stores ciphertext only (`brain relay`, Dockerfile.relay).
+* Device keys, vault key, recovery key and recovery authority; signed requests with replay protection.
+* Version vectors, durable outbox, deterministic conflict resolution with identical conflict copies on every device.
+* Pairing via QR/payload with 6-digit confirmation, revoke, rename, recovery from relay.
+* `brain sync setup|pair|join|now|devices|revoke|rename|relay|recover`; background sync in `brain ui`;
+  Sync & Devices screen; sync API endpoints.
+
 ## 0.6.0 — 2026-12-01 — Milestone 7: session continuity
 * Resume engine with project resolution, stale-context findings, evidence-backed recommendations and context.
 * Interrupted-session detection and recovery; handoffs include the session summary.

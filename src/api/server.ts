@@ -28,6 +28,10 @@ import { importRepo, reindexProject, removeProject, codeSummary } from '../proje
 import { generateManuals, GENERATORS } from '../projects/generators.ts';
 import { mcpHttpHandler, mcpToken } from '../mcp/http.ts';
 import { deviceConfig, saveDeviceConfig } from '../vault/home.ts';
+import { SyncService } from '../sync/service.ts';
+import { DeviceRegistry } from '../sync/devices.ts';
+import { setupSync, startPairing, checkPairing, approvePairing, revokeDevice } from '../sync/pairing.ts';
+import QRCode from 'qrcode';
 import { stringify as yamlStringify, parse as yamlParse } from 'yaml';
 
 const USER = { by: 'user' as const };
@@ -45,7 +49,7 @@ type Handler = (q: URLSearchParams, body: any, m: RegExpMatchArray) => unknown |
  *  - request body limit, simple rate limit, vault path confinement
  *  - the API acts as the local user (full capability); agents use MCP, which is permission-scoped
  */
-export async function startApi(brain: Brain, opts: { port?: number; host?: string } = {}): Promise<{ url: string; server: Server; token: string; close: () => Promise<void> }> {
+export async function startApi(brain: Brain, opts: { port?: number; host?: string; sync?: SyncService } = {}): Promise<{ url: string; server: Server; token: string; close: () => Promise<void>; sync: SyncService }> {
   const token = apiToken();
   const host = opts.host ?? '127.0.0.1';
   if (!['127.0.0.1', '::1', 'localhost'].includes(host)) throw err('UNSAFE_BIND', 'API binds to loopback only');
@@ -227,6 +231,17 @@ export async function startApi(brain: Brain, opts: { port?: number; host?: strin
   on('POST', '/api/index/scan', () => brain.indexer.scan());
 
   const mcp = mcpHttpHandler(brain);
+  const sync = opts.sync ?? new SyncService(brain);
+  // ---- Encrypted device sync (Milestone 8) ----
+  on('GET', '/api/sync/devices', () => ({ ...sync.status() }));
+  on('POST', '/api/sync/setup', async (_q, b) => { const r = await setupSync(brain, String(b.relay ?? ''), { deviceType: b.type }); sync.start(); return { recovery_key: r.recoveryKey, device: r.device.device_id, note: 'Store the recovery key offline now. It is shown only once.' }; });
+  on('POST', '/api/sync/now', async () => ({ report: await sync.syncNow(), status: sync.status() }));
+  on('POST', '/api/sync/relay', (_q, b) => { const u = new URL(String(b.relay)); sync.engine.setMeta('relay', u.toString().replace(/\/$/, '')); return { relay: sync.engine.meta('relay') }; });
+  on('POST', '/api/sync/pair', async () => { const p = await startPairing(brain); return { ...p, qr_svg: await QRCode.toString(p.payload, { type: 'svg', margin: 1, errorCorrectionLevel: 'M' }) }; });
+  on('GET', '/api/sync/pair/([\\w-]+)', (_q, _b, m) => checkPairing(brain, m[1]));
+  on('POST', '/api/sync/pair/([\\w-]+)/approve', (_q, b, m) => approvePairing(brain, m[1], String(b.sas ?? '')));
+  on('POST', '/api/sync/devices/(dev_[a-z0-9]+)/revoke', (_q, _b, m) => revokeDevice(brain, m[1]));
+  on('POST', '/api/sync/devices/(dev_[a-z0-9]+)/rename', (_q, b, m) => { new DeviceRegistry(brain).rename(m[1], String(b.name ?? '')); return { ok: true }; });
   const hits = new Map<number, number>();
   const server = createServer(async (req: IncomingMessage, res: ServerResponse) => {
     const send = (code: number, body: unknown, type = 'application/json') => {
@@ -275,5 +290,5 @@ export async function startApi(brain: Brain, opts: { port?: number; host?: strin
   await new Promise<void>((r, j) => { server.once('error', j); server.listen(opts.port ?? 7878, host, () => r()); });
   const port = (server.address() as any).port;
   const url = `http://127.0.0.1:${port}/#token=${token}`;
-  return { url, server, token, close: () => new Promise((r) => server.close(() => r())) };
+  return { url, server, token, sync, close: () => new Promise((r) => { sync.stop(); server.close(() => r()); }) };
 }

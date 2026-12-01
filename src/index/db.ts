@@ -67,6 +67,14 @@ const MIGRATIONS: string[] = [
   CREATE INDEX code_imports_res ON code_imports(project, resolved);
   CREATE TABLE code_analysis (project TEXT PRIMARY KEY, repo TEXT, head TEXT, analyzed_at TEXT, files INTEGER, ms INTEGER);
   `,
+  // v6: sync state (device-local): per-file version vectors, durable outbox/inbox of change records, sync metadata.
+  `
+  CREATE TABLE sync_state (path TEXT PRIMARY KEY, hash TEXT, size INTEGER, mtime REAL, vv TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0, updated TEXT NOT NULL);
+  CREATE TABLE sync_ops (op_id TEXT PRIMARY KEY, device TEXT NOT NULL, seq INTEGER NOT NULL, path TEXT NOT NULL, hash TEXT, size INTEGER, vv TEXT NOT NULL,
+    deleted INTEGER NOT NULL, at TEXT NOT NULL, direction TEXT NOT NULL, status TEXT NOT NULL, error TEXT);
+  CREATE INDEX sync_ops_status ON sync_ops(direction, status);
+  CREATE TABLE sync_meta (key TEXT PRIMARY KEY, value TEXT);
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

@@ -20,6 +20,12 @@ import { TOOL_NAMES } from '../mcp/server.ts';
 import { watchVault } from '../sync/watcher.ts';
 import { makeProvider, EmbeddingIndex, discoverModels, MODEL_PROFILES } from '../search/embeddings.ts';
 import { spawnSync } from 'node:child_process';
+import { createInterface } from 'node:readline/promises';
+import { setupSync, startPairing, checkPairing, approvePairing, joinPairing, revokeDevice, recoverFromRelay } from '../sync/pairing.ts';
+import { SyncEngine } from '../sync/engine.ts';
+import { SyncService } from '../sync/service.ts';
+import { DeviceRegistry } from '../sync/devices.ts';
+const ask = async (q: string) => { const rl = createInterface({ input: process.stdin, output: process.stdout }); try { return (await rl.question(q)).trim(); } finally { rl.close(); } };
 import { indexDir } from '../vault/home.ts';
 import { rmSync } from 'node:fs';
 
@@ -58,6 +64,8 @@ Inbox & maintenance
   brain health [--json]
 Sync, backup
   brain sync status | conflicts | diff <conflict-path> | resolve <conflict-path> --keep original|conflict|both
+  brain sync setup <relay-url> | pair | join "<payload>" <dir> | now | devices | revoke <dev> | rename <dev> <name> | relay <url>
+  brain sync recover --relay URL --vault-id V --dir D [--key K]      brain relay [--port 7900] [--host 0.0.0.0] [--data DIR]
   brain backup [--out DIR]  |  brain restore <archive.tar.gz> <new-dir>  |  brain export --jsonl FILE
   brain index rebuild | status  |  brain watch
 Semantic search (local models only)
@@ -89,6 +97,30 @@ async function main(argv: string[]) {
     const v = Vault.open(sub);
     const cfg = deviceConfig(); cfg.default_vault = v.root; saveDeviceConfig(cfg);
     console.log(`Default vault: ${v.root}`); return;
+  }
+  if (cmd === 'sync' && sub === 'join') {
+    if (!rest[0] || !rest[1]) throw new BrainError('USAGE', 'brain sync join "<pairing payload>" <empty-folder> [--type phone|laptop|desktop|tablet]');
+    const r = await joinPairing(rest[0], rest[1], { deviceType: str(a, 'type') ?? 'desktop',
+      confirm: async (sas) => (await ask(`Confirmation code on this device: ${sas}\nDoes the other device show the same code? [y/N] `)).toLowerCase().startsWith('y') });
+    console.log(`Joined. Vault synced to ${r.root} (${r.initial.applied} files). Device ${r.device}.`);
+    const cfg = deviceConfig(); if (!cfg.default_vault) { cfg.default_vault = r.root; saveDeviceConfig(cfg); }
+    return;
+  }
+  if (cmd === 'sync' && sub === 'recover') {
+    const relay = str(a, 'relay'), vid = str(a, 'vault-id'), dir = str(a, 'dir');
+    if (!relay || !vid || !dir) throw new BrainError('USAGE', 'brain sync recover --relay URL --vault-id v_… --dir <empty-folder> [--key XXXX-…]');
+    const key = str(a, 'key') ?? await ask('Recovery key: ');
+    const r = await recoverFromRelay(relay, vid, key, dir);
+    console.log(`Recovered vault into ${r.root} as new device ${r.device} (${r.report.applied} changes applied).`);
+    return;
+  }
+  if (cmd === 'relay') {
+    const { createRelay } = await import('../sync/relay.ts');
+    const r = createRelay({ dataDir: resolve(str(a, 'data') ?? join(appHome(), 'relay')), port: num(a, 'port') ?? 7900, host: str(a, 'host') ?? '127.0.0.1', quotaMB: num(a, 'quota-mb') });
+    const u = await r.listen();
+    console.log(`BrainOS relay listening on ${u} (stores ciphertext only). Data: ${str(a, 'data') ?? join(appHome(), 'relay')}`);
+    if ((str(a, 'host') ?? '127.0.0.1') === '0.0.0.0') console.log('Listening on all interfaces: put it behind HTTPS (reverse proxy) when reachable from the internet.');
+    await new Promise(() => {});
   }
   if (cmd === 'restore') {
     if (!sub || !rest[0]) throw new BrainError('USAGE', 'brain restore <archive> <new-dir>');
@@ -250,6 +282,31 @@ async function main(argv: string[]) {
         break;
       }
       case 'sync': {
+        const eng = new SyncEngine(brain);
+        if (sub === 'setup') {
+          if (!rest[0]) throw new BrainError('USAGE', 'brain sync setup <relay-url>');
+          const r = await setupSync(brain, rest[0], { deviceType: str(a, 'type') });
+          console.log(`Encrypted sync set up. ${r.first_sync.pushed} files uploaded (encrypted).\n\nRECOVERY KEY (shown once — store it offline with the vault id ${brain.vault.meta.vault_id}; it can restore the vault if every device is lost):\n\n    ${r.recoveryKey}\n`);
+          break;
+        }
+        if (sub === 'now') { const r = await eng.syncNow(); out(a, r, () => console.log(`Pushed ${r.pushed}, applied ${r.applied}, conflicts ${r.conflicts.length}${r.conflicts.length ? ` (${r.conflicts.join(', ')})` : ''}, ${r.ms} ms${r.errors.length ? `\nRejected: ${r.errors.join('; ')}` : ''}`)); break; }
+        if (sub === 'relay') { eng.setMeta('relay', new URL(rest[0]).toString().replace(/\/$/, '')); console.log(`Relay: ${eng.meta('relay')}`); break; }
+        if (sub === 'devices') { const s = eng.status(); out(a, s.devices, () => { for (const d of s.devices) console.log(`${d.self ? '*' : ' '} ${d.device_id}  ${(d.revoked ? 'REVOKED' : 'active').padEnd(7)}  ${d.type.padEnd(8)} ${d.name}  (${d.os})  added ${d.added.slice(0, 10)}`); }); break; }
+        if (sub === 'revoke') { await revokeDevice(brain, rest[0]); console.log(`Revoked ${rest[0]}. It can no longer sync. Data already on that device cannot be erased remotely.`); break; }
+        if (sub === 'rename') { new DeviceRegistry(brain).rename(rest[0], rest.slice(1).join(' ')); await eng.syncNow().catch(() => {}); console.log('Renamed'); break; }
+        if (sub === 'pair') {
+          const p = await startPairing(brain);
+          const QR = (await import('qrcode')).default;
+          console.log(await QR.toString(p.payload, { type: 'terminal', small: true }));
+          console.log(`Pairing code ${p.code} (expires in 10 minutes). On the new device run:\n  brain sync join "${p.payload}" <empty-folder>\nWaiting for the device…`);
+          let c: any;
+          for (let i = 0; i < 400; i++) { c = await checkPairing(brain, p.pairing_id); if (c.status === 'joined') break; await new Promise((r) => setTimeout(r, 1500)); }
+          if (c.status !== 'joined') throw new BrainError('TIMEOUT', 'No device joined');
+          const ok = (await ask(`${c.joiner.name ?? c.joiner.id} (${c.joiner.type}, ${c.joiner.os}) wants to join.\nConfirmation code: ${c.sas}\nDoes the new device show the same code? [y/N] `)).toLowerCase().startsWith('y');
+          await approvePairing(brain, p.pairing_id, ok ? c.sas : 'mismatch');
+          console.log('Device approved; it will now download the vault.');
+          break;
+        }
         if (!sub || sub === 'status') { const s = syncStatus(brain); out(a, s, () => { const { conflict_list, ...rest2 } = s; for (const [k, v] of Object.entries(rest2)) console.log(`${k.padEnd(14)} ${Array.isArray(v) ? v.join(', ') : v}`); void conflict_list; }); }
         else if (sub === 'conflicts') { const c = findConflicts(brain); out(a, c, () => { if (!c.length) console.log('No conflicts.'); for (const x of c) console.log(`${x.kind}${x.tool ? `/${x.tool}` : ''}: ${x.conflict}${x.original ? `  (original ${x.original})` : ''}${x.paths ? `  paths: ${x.paths.join(', ')}` : ''}`); }); }
         else if (sub === 'diff') {
@@ -368,8 +425,9 @@ async function main(argv: string[]) {
         const { startApi } = await import('../api/server.ts');
         const s = await startApi(brain, { port: num(a, 'port') ?? 7878 });
         console.log(`BrainOS UI: ${s.url}\n(local only; the token in the URL fragment authorizes this browser session)`);
-        // Keep embeddings fresh in the background when semantic search is enabled (incremental).
-        watchVault(brain, { onChange: () => { if (brain.embeddings) brain.startEmbedding(); } });
+        // Keep embeddings fresh and devices in sync in the background (both incremental).
+        watchVault(brain, { onChange: () => { if (brain.embeddings) brain.startEmbedding(); s.sync.poke(); } });
+        if (s.sync.configured()) s.sync.start();
         if (brain.embeddings) brain.startEmbedding();
         await new Promise(() => {});
         break;

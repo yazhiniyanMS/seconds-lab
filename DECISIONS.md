@@ -88,3 +88,10 @@ Agent writes that contradict an active fact are stored as proposed with a contra
 ## D23 — Verification claims are explicit and evidence-based (2026-12-01)
 `VERIFIED_CLIENTS` lists only clients actually exercised (Codex CLI, SDK). Claude Code is documented but marked
 unverified because its CLI was not logged in on this machine.
+
+## D24 — Encrypted sync goes through a self-hosted relay; trust root is the recovery key (2026-12-01)
+Devices sync through a relay that holds only ciphertext and public keys. The first device is enrolled by a recovery
+authority key derived from the recovery key, and each later device by an already-enrolled device after a SAS check, so
+neither the relay nor the network can add a device. Concurrent edits resolve deterministically (higher content hash
+wins, loser kept as a conflict copy named from its own metadata) so all devices converge without coordination.
+LAN discovery and key rotation are deferred.

@@ -1,0 +1,12 @@
+# BrainOS sync relay: stores ciphertext only. Put it behind HTTPS (Caddy, nginx, a tunnel) when reachable from the internet.
+FROM node:26-slim
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev && npm cache clean --force
+COPY src ./src
+COPY bin ./bin
+RUN useradd -r -u 10001 relay && mkdir -p /data && chown relay /data
+USER relay
+VOLUME /data
+EXPOSE 7900
+CMD ["node", "src/cli/main.ts", "relay", "--host", "0.0.0.0", "--port", "7900", "--data", "/data"]

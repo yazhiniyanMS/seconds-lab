@@ -1,28 +1,23 @@
 # Next session
 
 ## Current objective
-**Milestone 8 — Cross-device synchronization, device pairing and encrypted replication.**
+**Milestone 9 — Memory intelligence:** extraction, consolidation and relationship suggestions on top of the
+rules-based pipeline, with an optional local LLM (Ollama) and everything landing as reviewable proposals.
 
 ## Current status
-M1–M7 complete and verified (STATUS.md). Sync today: the vault works with folder-sync tools (Syncthing/iCloud/
-Dropbox/git); conflict copies and duplicate ids are detected and resolved without loss (`src/sync/sync.ts`); each
-device keeps its own index. Missing: device identity keys, pairing, change journal, encrypted LAN/relay sync.
+M1–M8 complete (STATUS.md). M8: encrypted relay sync, pairing, revoke, recovery, background sync, Devices UI.
+157/157 tests. Rules-based extraction/consolidation exists (Memory Inbox, `memory_consolidate`).
 
 ## Last completed step
-Milestone 7 committed and pushed; 148/148 tests; Codex cross-provider handoff verified.
+Milestone 8 committed and pushed.
 
 ## Immediate next actions
-1. Device identity: Ed25519 signing + X25519 key pair per device (node:crypto), stored in ~/.brainos/secrets (0600);
-   vault key (random 32 bytes) wrapped per device; recovery key (printable) wraps the vault key.
-2. Change journal: per-device append-only op log of file-level changes (path, op, content hash, Lamport clock,
-   device, deps); built from the file watcher/indexer; derived data never synced.
-3. Sync protocol: exchange vectors/cursors, pull missing ops, fetch blobs by hash, AES-256-GCM encrypted payloads
-   signed by the device key; replay protection; idempotent apply with atomic writes; concurrent edits → conflict copies
-   (reuse resolveConflict); revocation list.
-4. Transports: LAN (HTTP on loopback/LAN with mDNS discovery optional) and a minimal relay server (`server/relay.ts`)
-   that stores only ciphertext; Docker file.
-5. Pairing: short-lived pairing code/QR payload (ephemeral X25519 + SAS confirmation), vault key transfer encrypted.
-6. Devices UI; multi-instance tests (two BRAINOS_HOME + two vault dirs + relay in-process).
+1. Audit the existing rules-based extractor and inbox (src/memory/*) and list gaps against the M9 spec.
+2. Optional local-LLM extractor via Ollama (detect availability, model choice in Settings, strict JSON schema, every
+   candidate carries evidence spans; falls back to rules when no model).
+3. Relationship suggestions (entity co-occurrence + embeddings) as proposals with reasons; accept/reject in the inbox.
+4. Consolidation: merge/supersede proposals for near-duplicates and contradictions, never automatic.
+5. Evaluation set + tests; docs (MEMORY_INTELLIGENCE.md).
 
 ## Commands
 ```bash
@@ -33,4 +28,4 @@ npm run typecheck
 ```
 
 ## Owner input required
-None for M8 implementation. Testing on two physical devices would need the owner.
+None. Physical two-device sync test (M8) still needs the owner's second device.

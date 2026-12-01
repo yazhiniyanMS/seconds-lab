@@ -9,7 +9,7 @@
 *{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:13px/1.45 var(--sans)}
 a{color:var(--acc);text-decoration:none;cursor:pointer}a:hover{text-decoration:underline}
 button{background:var(--bg3);color:var(--fg);border:1px solid var(--line);border-radius:4px;padding:4px 10px;font:inherit;cursor:pointer}button:hover{border-color:var(--dim)}
-button.primary{background:#24324d;border-color:#35507f}button.danger{color:var(--err)}
+button.primary{background:#24324d;border-color:#35507f}button.danger{color:var(--err)}.card{border:1px solid var(--line,#2a2f38);border-radius:8px;padding:12px;margin:8px 0}
 input,select,textarea{background:var(--bg2);color:var(--fg);border:1px solid var(--line);border-radius:4px;padding:5px 8px;font:inherit}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--acc)}
 textarea{font-family:var(--mono);font-size:12.5px;width:100%;resize:vertical}
@@ -118,7 +118,7 @@ document.addEventListener('click', (e) => {
 
 // ---- router ----
 const VIEWS = [['overview', 'Overview'], ['search', 'Search & Context'], ['graph', 'Graph'], ['vault', 'Vault'], ['projects', 'Projects'], ['sessions', 'Sessions'], ['people', 'People'],
-  ['goals', 'Goals'], ['manuals', 'Manuals'], ['inbox', 'Memory Inbox'], ['health', 'Health'], ['sync', 'Sync'], ['ai', 'AI Connections'], ['settings', 'Settings']];
+  ['goals', 'Goals'], ['manuals', 'Manuals'], ['inbox', 'Memory Inbox'], ['health', 'Health'], ['sync', 'Sync & Devices'], ['ai', 'AI Connections'], ['settings', 'Settings']];
 let counts = {};
 function nav(cur) {
   $('#nav').innerHTML = h`<div class="brand">BrainOS</div>${VIEWS.map(([k, l]) => h`<a class="${k === cur ? 'on' : ''}" href="#/${k}">${l}<span class="n">${counts[k] ?? ''}</span></a>`)}<div class="foot" id="foot"></div>`;
@@ -317,9 +317,17 @@ V.health = async () => {
    <div class="row" style="margin-bottom:10px">${Object.entries(r.summary).map(([k, v]) => h`<span class="tag">${k} ${v}</span>`)}</div>
    <table><tr><th></th><th>Check</th><th>Finding</th><th>Suggestion</th></tr>${r.findings.map((f) => h`<tr><td class="${f.severity === 'error' ? 'err' : f.severity === 'warn' ? 'warn' : 'faint'}">●</td><td class="mono">${f.check}</td><td>${f.message} ${f.refs.filter((x) => x.startsWith('n_')).map((x) => h`<a data-neuron="${x}">open</a> `)}</td><td class="dim">${f.suggestion}</td></tr>`)}</table>${r.findings.length ? '' : raw('<div class="empty ok">No issues found.</div>')}`);
 };
+const devicesBlock = (d) => !d.configured ? h`<h2>Encrypted device sync</h2><p class="dim">Sync this vault end-to-end encrypted through a relay you run (<span class="mono">brain relay</span>). The relay only ever stores ciphertext.</p>
+   <div class="row"><input id="relay" placeholder="https://relay.example.com" style="flex:1"><button id="setup" class="primary">Set up sync</button></div><div id="rk"></div>`
+  : h`<h2>Encrypted device sync</h2><div class="kv"><div>Status</div><div><span class="tag ${d.summary === 'up to date' ? 'ok' : d.summary === 'failed' || d.summary === 'conflict detected' ? 'err' : 'warn'}">${d.summary}</span>${d.last_error ? h` <span class="err">${d.last_error}</span>` : ''}</div>
+   <div>Relay</div><div class="mono">${d.relay ?? ''}</div><div>Vault id</div><div class="mono">${d.vault_id} <span class="faint">(needed with the recovery key)</span></div><div>Last sync</div><div class="mono">${d.last_sync ?? 'never'}</div><div>Pending uploads</div><div>${d.pending}</div><div>Tracked files</div><div>${d.tracked_files}</div>${d.next_sync ? h`<div>Next sync</div><div class="mono">${d.next_sync}</div>` : ''}</div>
+   <div class="row" style="margin-top:8px"><button id="snow" class="primary">Sync now</button><button id="pair">Add a device</button></div><div id="pairbox"></div>
+   <h2>Devices (${d.devices.filter((x) => !x.revoked).length} active)</h2><table><tr><th>Name</th><th>Type</th><th>OS</th><th>Added</th><th>Status</th><th></th></tr>${d.devices.map((x) => h`<tr><td>${x.name}${x.self ? raw(' <span class="tag">this device</span>') : ''}</td><td>${x.type}</td><td class="dim">${x.os}</td><td class="mono">${String(x.added).slice(0, 10)}</td><td>${x.revoked ? raw('<span class="err">revoked</span>') : 'active'}</td>
+     <td class="row"><button data-ren="${x.device_id}">Rename</button>${x.self || x.revoked ? '' : h`<button data-rev="${x.device_id}" class="danger">Revoke</button>`}</td></tr>`)}</table>`;
 V.sync = async () => {
   const s = await api('/api/sync');
-  M(h`<h1>Sync</h1><div class="kv"><div>Vault</div><div class="mono">${s.vault}</div><div>Sync tool</div><div>${s.sync_tool}</div><div>This device</div><div>${s.device_name} <span class="faint mono">${s.device}</span></div>
+  const d = await api('/api/sync/devices').catch(() => ({ configured: false }));
+  M(h`<h1>Sync</h1>${devicesBlock(d)}<h2>This vault</h2><div class="kv"><div>Vault</div><div class="mono">${s.vault}</div><div>Sync tool</div><div>${s.sync_tool}</div><div>This device</div><div>${s.device_name} <span class="faint mono">${s.device}</span></div>
    <div>Devices seen</div><div class="mono">${s.devices_seen.join(', ')}</div><div>Index</div><div>${s.index_location}</div><div>Last scan</div><div class="mono">${s.last_scan || ''}</div></div>
    <h2>Conflicts (${s.conflicts})</h2>${s.conflict_list.map((c) => h`<div class="list"><div><span class="tag">${c.kind}${c.tool ? '/' + c.tool : ''}</span><span class="mono">${c.conflict}</span>${c.original ? h` <span class="faint">vs ${c.original}</span>` : ''}
      <div class="row" style="margin-top:4px"><button data-diff="${c.conflict}">Diff</button><button data-res="keep-original" data-p="${c.conflict}">Keep original</button><button data-res="keep-conflict" data-p="${c.conflict}">Keep conflict copy</button><button data-res="keep-both" data-p="${c.conflict}">Keep both</button></div><div class="diff" data-out="${c.conflict}"></div></div></div>`)}
@@ -328,6 +336,22 @@ V.sync = async () => {
   document.querySelectorAll('[data-diff]').forEach((b) => (b.onclick = act(async () => { const d = await api('/api/sync/diff?path=' + encodeURIComponent(b.dataset.diff)); document.querySelector(`[data-out="${CSS.escape(b.dataset.diff)}"]`).innerHTML = d.diff.filter((x) => x.op !== ' ').map((x) => `<div class="${x.op === '+' ? 'p' : 'm'}">${x.op} ${esc(x.line)}</div>`).join(''); })));
   document.querySelectorAll('[data-res]').forEach((b) => (b.onclick = act(async () => { await api('/api/sync/resolve', { method: 'POST', body: { path: b.dataset.p, how: b.dataset.res } }); toast('Resolved'); V.sync(); })));
   $('#bk').onclick = act(async () => { const r = await api('/api/backup', { method: 'POST' }); toast(`Backup: ${r.file}`); });
+  if (!d.configured) { $('#setup').onclick = act(async () => { const r = await api('/api/sync/setup', { method: 'POST', body: { relay: $('#relay').value.trim() } });
+    $('#rk').innerHTML = h`<div class="card"><b>Recovery key — shown once.</b> Store it offline; it restores the vault if every device is lost.<div class="mono" style="font-size:16px;margin:8px 0">${r.recovery_key}</div><button id="rkdone">I have stored it</button></div>`;
+    $('#rkdone').onclick = () => V.sync(); }); return; }
+  $('#snow').onclick = act(async () => { const r = await api('/api/sync/now', { method: 'POST' }); toast(`Pushed ${r.report.pushed}, applied ${r.report.applied}${r.report.conflicts.length ? `, ${r.report.conflicts.length} conflict(s)` : ''}`); V.sync(); });
+  $('#pair').onclick = act(async () => {
+    const p = await api('/api/sync/pair', { method: 'POST' }); const box = $('#pairbox');
+    box.innerHTML = h`<div class="card"><div class="row" style="align-items:flex-start"><div style="width:200px;background:#fff;padding:6px;border-radius:6px">${raw(p.qr_svg)}</div><div><p>On the new device run:</p><div class="mono" style="word-break:break-all">brain sync join "${p.payload}" &lt;folder&gt;</div><p class="dim">Pairing code <span class="mono">${p.code}</span>, expires in 10 minutes.</p><div id="pst" class="dim">Waiting for the device…</div></div></div></div>`;
+    const poll = async () => { if (!document.body.contains(box)) return; const c = await api('/api/sync/pair/' + p.pairing_id).catch(() => null);
+      if (!c || c.status === 'open') return setTimeout(poll, 1500);
+      if (c.status !== 'joined') { $('#pst').textContent = `Pairing ${c.status}`; return; }
+      $('#pst').innerHTML = h`<b>${c.joiner.name ?? c.joiner.id}</b> (${c.joiner.type}, ${c.joiner.os}) wants to join.<br>Confirm the new device shows this code: <span class="mono" style="font-size:20px">${c.sas}</span><div class="row"><button id="pok" class="primary">Codes match — approve</button><button id="pno" class="danger">They differ — reject</button></div>`;
+      $('#pok').onclick = act(async () => { await api(`/api/sync/pair/${p.pairing_id}/approve`, { method: 'POST', body: { sas: c.sas } }); toast('Device approved'); V.sync(); });
+      $('#pno').onclick = act(async () => { await api(`/api/sync/pair/${p.pairing_id}/approve`, { method: 'POST', body: { sas: 'mismatch' } }).catch(() => {}); toast('Pairing rejected'); V.sync(); }); };
+    poll(); });
+  document.querySelectorAll('[data-rev]').forEach((b) => (b.onclick = act(async () => { if (!confirm('Revoke this device? It will no longer receive or send changes. Data already on it cannot be erased remotely.')) return; await api(`/api/sync/devices/${b.dataset.rev}/revoke`, { method: 'POST' }); toast('Revoked'); V.sync(); })));
+  document.querySelectorAll('[data-ren]').forEach((b) => (b.onclick = act(async () => { const n = prompt('Device name'); if (!n) return; await api(`/api/sync/devices/${b.dataset.ren}/rename`, { method: 'POST', body: { name: n } }); V.sync(); })));
 };
 V.ai = async () => {
   const m = await api('/api/mcp');

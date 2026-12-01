@@ -18,6 +18,7 @@ npm run typecheck
 | context.test.ts | **all presets within budget**, custom budget + omitted list, decisions always included, tiers, no cross-project leakage, dedup, sensitive exclusion, transparency |
 | inbox.test.ts | rule extraction (+code fences ignored), raw processing preserves originals, approve/reject, duplicate + conflict surfacing, consolidation keeps provenance |
 | health.test.ts | all detectors fire; health is read-only |
+| sync-devices.test.ts | crypto round trip/tamper, setup + relay registration, pairing with SAS in a separate process and key store, wrong SAS rejected, two-way replication, concurrent edits converge with one identical conflict copy, revocation blocks a device, recovery from relay with the recovery key, relay never sees plaintext |
 | sync.test.ts | conflict name patterns, two-device simulation with separate indexes, conflict detection + diff + keep-both/keep-conflict without loss, duplicate ids, disposable index |
 | backup.test.ts | verified round-trip, non-empty refusal, tamper detection, JSONL export, **offline: zero network calls** |
 | mcp.test.ts | **real stdio subprocess + official SDK client**: tool list/schemas, retrieval, sensitive exclusion, propose-by-default, denied delete/task writes, per-project direct write, read-only agent, audit entries, invalid input |
@@ -38,4 +39,4 @@ npm run typecheck
 | embeddings.test.ts | **plumbing only (stub vectors)**: fusion, caching, model switching; non-local endpoint refused |
 
 Last run (2026-12-01): 148 tests, 148 pass, 0 fail, 0 skipped. Typecheck clean. Real-client checks: Codex CLI 0.172.0 (MCP writes, cross-provider resume/handoff).
-Not covered by automated tests: real embedding model quality, real Claude Code/Codex clients, real multi-device sync, UI interactions beyond graph-core logic (graph UI was verified manually in a browser, see STATUS.md).
+Not covered by automated tests: real embedding model quality, real Claude Code/Codex clients, sync on two physical devices / real network (pairing and background sync were run manually with two installations on one machine), UI interactions beyond graph-core logic (graph UI was verified manually in a browser, see STATUS.md).

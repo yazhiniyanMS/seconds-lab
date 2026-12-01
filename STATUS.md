@@ -1,10 +1,21 @@
 # Status — 2026-12-01
 
 **Completed milestones (gates met, verified):** M1 Vault, M2 Neuron engine, M3 Knowledge graph & UI, M4 Hybrid retrieval,
-semantic search & context engine, M5 Project intelligence & evidence-based manuals, M6 Universal AI memory bridge (MCP), **M7 Session continuity**.
-**Partially done:** M8 (folder-sync
-conflict handling; no device pairing/encrypted relay), M9 (rules-based).
+semantic search & context engine, M5 Project intelligence & evidence-based manuals, M6 Universal AI memory bridge (MCP), M7 Session continuity, **M8 Encrypted device sync**.
+**Partially done:** M9 (rules-based).
 **Not started:** M10–M17.
+
+## Milestone 8 — what works (verified)
+* Device identity (Ed25519/X25519), vault key + HKDF subkeys, AES-256-GCM, recovery key (scrypt) with a recovery
+  authority as trust root; device registry stored in the vault.
+* Version vectors per file, durable outbox, signed requests with replay protection, relay storing ciphertext only
+  (`brain relay`, Dockerfile.relay), deterministic concurrent-edit resolution with identical conflict copies everywhere.
+* Pairing by QR/payload + 6-digit SAS, revoke, rename, recovery from relay with the recovery key.
+* Background sync in `brain ui` (on change + every 60 s, backoff when offline); Sync & Devices screen.
+* Verified: 9 multi-installation tests (separate key stores, child process joiner); manual run on this machine —
+  CLI setup/now/devices, UI QR pairing with matching SAS (second installation), watcher-triggered push pulled by the
+  second device. **Not verified:** two physical devices, a real network/HTTPS relay. Not implemented: LAN discovery,
+  vault key rotation after revocation.
 
 ## Milestone 7 — what works (verified)
 * Resume engine: project resolution from free text (ambiguity reported), latest handoff, changes since handoff,
