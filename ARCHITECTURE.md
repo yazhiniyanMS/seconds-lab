@@ -50,6 +50,7 @@ not whole files. Kinds from path/frontmatter: `project`, `manual`, `handoff`, `p
 (id, title, path, file stem) are resolved after each index pass; unresolved targets surface in health.
 
 ## Ranking (src/search/search.ts)
+_Superseded by docs/RETRIEVAL_ARCHITECTURE.md (Milestone 4); summary kept for history._
 Candidates = FTS5 BM25 matches (title ×5, tags ×2, body ×1, porter stemming) ∪ semantic top-100 (if enabled)
 ∪ entity neurons named in the query.
 
@@ -81,3 +82,7 @@ index is re-scanned incrementally (mtime+size, then SHA-256) on open, by the wat
 ## Knowledge graph
 See docs/KNOWLEDGE_GRAPH.md, GRAPH_API.md, GRAPH_RENDERING.md, GRAPH_INTERACTIONS.md, PERFORMANCE.md, ACCESSIBILITY.md,
 NEURON_MODEL.md and RELATIONSHIPS.md.
+
+## Retrieval & context
+See docs/RETRIEVAL_ARCHITECTURE.md, SEMANTIC_SEARCH.md, EMBEDDING_MODELS.md, INDEXING.md, CHUNKING.md, CONTEXT_ENGINE.md,
+CONTEXT_BUDGETS.md, RETRIEVAL_EVALUATION.md.

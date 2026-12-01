@@ -12,9 +12,9 @@ export interface ProjectMeta {
 
 const SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const FILES: Record<string, (m: ProjectMeta) => string> = {
-  'STATUS.md': (m) => `# ${m.name} — Status\n\n## Current state\n\n_Not yet recorded._\n\n## Next actions\n\n`,
+  'STATUS.md': (m) => `# ${m.name} — Status\n\n## Current state\n\n<!-- Not yet recorded. -->\n\n## Next actions\n\n`,
   'TASKS.md': (m) => `# ${m.name} — Tasks\n\n`,
-  'DECISIONS.md': (m) => `# ${m.name} — Decisions\n\nDecisions are stored as \`decision\` neurons in \`memory/decision/\`. Write free-form notes here.\n`,
+  'DECISIONS.md': (m) => `# ${m.name} — Decisions\n\n<!-- Decisions are stored as decision neurons in memory/decision/. Add free-form notes below. -->\n`,
   'ROADMAP.md': (m) => `# ${m.name} — Roadmap\n\n`,
   'ARCHITECTURE.md': (m) => `# ${m.name} — Architecture\n\n`,
   'HISTORY.md': (m) => `# ${m.name} — History\n\n- ${nowIso().slice(0, 10)}: project created\n`,

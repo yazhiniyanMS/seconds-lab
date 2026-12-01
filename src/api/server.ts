@@ -20,8 +20,14 @@ import { timeline, type EventKind } from '../graph/timeline.ts';
 import { loadGraphState, saveGraphState, resetGraphState } from '../graph/state.ts';
 import { nodeDetail } from '../graph/detail.ts';
 import { validateRel } from '../neurons/schema.ts';
+import { discoverModels, MODEL_PROFILES } from '../search/embeddings.ts';
+import { loadUiState, saveUiState } from '../vault/uistate.ts';
+import { CATEGORIES } from '../context/context.ts';
+import { stringify as yamlStringify, parse as yamlParse } from 'yaml';
 
 const USER = { by: 'user' as const };
+const num = (v: unknown) => (v === undefined || v === null || v === '' ? undefined : Number.isFinite(Number(v)) ? Number(v) : undefined);
+const arr = (v: unknown) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string').slice(0, 200) : undefined);
 const MAX_BODY = 2 * 1024 * 1024;
 const EDITABLE = /\.(md|markdown|txt)$/i;
 
@@ -53,9 +59,50 @@ export async function startApi(brain: Brain, opts: { port?: number; host?: strin
     return { recent, goals, sessions, projects: brain.projects.list(), inbox: brain.inbox.list().slice(0, 8), health: { total: h.findings.length, summary: h.summary,
       errors: h.findings.filter((f) => f.severity === 'error').length }, sync: (({ conflict_list, ...s }) => s)(syncStatus(brain)) };
   });
-  on('GET', '/api/search', async (q) => brain.search.search(q.get('q') ?? '', { project: q.get('project') || undefined, kinds: q.get('kinds')?.split(',').filter(Boolean),
-    types: q.get('types')?.split(',').filter(Boolean), limit: Number(q.get('limit') ?? 20), privacy: q.get('sensitive') ? ['public', 'normal', 'sensitive', 'secret'] : undefined }));
-  on('POST', '/api/context', async (_q, b) => brain.context.build({ task: String(b.task ?? ''), project: b.project || undefined, person: b.person || undefined, preset: b.preset, budget: b.budget ? Number(b.budget) : undefined, maxTier: b.maxTier !== undefined && b.maxTier !== '' ? Number(b.maxTier) : undefined }));
+  const searchOpts = (q: URLSearchParams) => ({ project: q.get('project') || undefined, kinds: q.get('kinds')?.split(',').filter(Boolean), types: q.get('types')?.split(',').filter(Boolean),
+    limit: Number(q.get('limit') ?? 20), offset: Number(q.get('offset') ?? 0), mode: (q.get('mode') || undefined) as any, includeProposed: q.get('proposed') === '1',
+    includeSuperseded: q.get('superseded') === '1', privacy: q.get('sensitive') ? ['public', 'normal', 'sensitive', 'secret'] as any : undefined });
+  on('GET', '/api/search', async (q) => brain.search.search(q.get('q') ?? '', searchOpts(q)));
+  const ctxReq = (b: any) => ({ task: String(b.task ?? ''), project: b.project || undefined, person: b.person || undefined, preset: b.preset || undefined,
+    budget: b.budget ? Number(b.budget) : undefined, maxTier: b.maxTier !== undefined && b.maxTier !== '' ? Number(b.maxTier) : undefined,
+    maxNeurons: num(b.maxNeurons), maxChunks: num(b.maxChunks), maxManuals: num(b.maxManuals), maxHistory: num(b.maxHistory), graphDepth: num(b.graphDepth),
+    include: arr(b.include), exclude: arr(b.exclude), excludeCategories: arr(b.excludeCategories)?.filter((c: string) => (CATEGORIES as readonly string[]).includes(c)) as any,
+    mode: b.mode || undefined, since: b.since || undefined, until: b.until || undefined });
+  on('POST', '/api/context', async (_q, b) => brain.context.build(ctxReq(b)));
+  on('POST', '/api/context/expand', (_q, b) => brain.context.expand(String(b.ref ?? ''), { surrounding: num(b.surrounding) }));
+  on('PUT', '/api/context/presets', (_q, b) => {
+    const name = String(b.name ?? '');
+    if (!/^[a-z][a-z0-9-]{1,30}$/.test(name)) throw new BrainError('VALIDATION', 'preset name: lowercase letters, digits, dashes');
+    const p = b.preset ?? {};
+    const preset = { budget: Math.max(100, Math.min(Number(p.budget) || 2500, 200000)), maxTier: Math.max(0, Math.min(Number(p.maxTier ?? 3), 4)), perTier: Array.isArray(p.perTier) && p.perTier.length === 5 ? p.perTier.map(Number) : [0.1, 0.25, 0.4, 0.4, 0.2],
+      maxNeurons: num(p.maxNeurons), maxChunks: num(p.maxChunks), maxManuals: num(p.maxManuals), maxHistory: num(p.maxHistory), graphDepth: num(p.graphDepth), exclude: arr(p.exclude), description: p.description ? String(p.description).slice(0, 200) : undefined };
+    const raw = yamlParse(brain.vault.read('system/settings.yaml')) ?? {};
+    raw.context = raw.context ?? {}; raw.context.presets = raw.context.presets ?? {};
+    raw.context.presets[name] = JSON.parse(JSON.stringify(preset));
+    brain.vault.write('system/settings.yaml', yamlStringify(raw));
+    brain.context.settings = brain.vault.settings();
+    return { saved: name, preset: brain.context.presets()[name] };
+  });
+  on('GET', '/api/context/categories', () => CATEGORIES);
+  // ---- Retrieval API v1 (stable shapes; also used by MCP in Milestone 6) ----
+  on('GET', '/api/retrieve/memories', async (q) => brain.search.search(q.get('q') ?? '', { ...searchOpts(q), kinds: ['neuron'] }));
+  on('GET', '/api/retrieve/documents', async (q) => brain.search.search(q.get('q') ?? '', { ...searchOpts(q), kinds: q.get('kinds')?.split(',') ?? ['manual', 'note', 'project', 'handoff'] }));
+  on('GET', '/api/retrieve/semantic', async (q) => brain.search.search(q.get('q') ?? '', { ...searchOpts(q), mode: 'semantic' }));
+  on('GET', '/api/retrieve/manual-sections', async (q) => brain.search.search(q.get('q') ?? '', { ...searchOpts(q), kinds: ['manual'] }));
+  on('POST', '/api/retrieve/context', async (_q, b) => brain.context.build(ctxReq(b)));
+  on('POST', '/api/retrieve/project', async (_q, b) => brain.context.build(ctxReq({ preset: 'engineering', ...b, task: b.task || `current state and next steps of ${b.project}` })));
+  on('POST', '/api/retrieve/task', async (_q, b) => brain.context.build(ctxReq({ preset: 'balanced', ...b })));
+  on('POST', '/api/retrieve/person', async (_q, b) => brain.context.build(ctxReq({ preset: 'balanced', ...b, task: b.task || `who is ${b.person} and how they relate to my work`, excludeCategories: ['manuals'] })));
+  on('POST', '/api/retrieve/expand', (_q, b) => brain.context.expand(String(b.ref ?? ''), { surrounding: num(b.surrounding) }));
+  // ---- Embeddings / semantic search ----
+  on('GET', '/api/embeddings', async () => ({ config: brain.device.embedding ?? { provider: 'none' }, coverage: brain.embeddings?.coverage() ?? null, job: brain.embedJob?.progress ?? null,
+    runtime: await discoverModels(brain.device.embedding?.endpoint), profiles: MODEL_PROFILES, cache: brain.search.cacheStats }));
+  on('POST', '/api/embeddings/config', (_q, b) => { const m = String(b.model ?? 'none'); if (m !== 'none' && !/^[\w.:-]{1,80}$/.test(m)) throw new BrainError('VALIDATION', 'bad model name'); brain.setEmbedding(m === 'none' ? { provider: 'none' } : { provider: 'ollama', model: m }); return { config: brain.device.embedding }; });
+  on('POST', '/api/embeddings/sync', () => brain.startEmbedding());
+  on('POST', '/api/embeddings/cancel', () => { brain.embedJob?.controller.abort(); return { cancelled: !!brain.embedJob }; });
+  on('POST', '/api/embeddings/prune', () => ({ removed: brain.embeddings?.prune() ?? 0 }));
+  on('GET', '/api/ui-state', () => loadUiState(brain.vault.meta.vault_id));
+  on('PUT', '/api/ui-state', (_q, b) => saveUiState(brain.vault.meta.vault_id, b));
   on('GET', '/api/presets', () => brain.context.presets());
   on('GET', '/api/neurons', (q) => brain.neurons.list({ type: q.get('type') || undefined, project: q.get('project') || undefined, status: q.get('status') || undefined, limit: Number(q.get('limit') ?? 100) }));
   on('POST', '/api/neurons', (_q, b) => brain.neurons.create(b, USER));

@@ -1,6 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { Vault } from './vault/vault.ts';
-import { deviceConfig, indexDir, type DeviceConfig } from './vault/home.ts';
+import { deviceConfig, saveDeviceConfig, indexDir, type DeviceConfig, type EmbeddingConfig } from './vault/home.ts';
+import type { SyncProgress } from './search/embeddings.ts';
 import { openDb } from './index/db.ts';
 import { Indexer } from './index/indexer.ts';
 import { NeuronStore } from './neurons/store.ts';
@@ -56,6 +57,29 @@ export class Brain {
   }
 
   static open(path?: string, opts: { scan?: boolean } = {}) { return new Brain(Vault.open(Brain.resolveVaultPath(path)), opts); }
+
+  /** Switch the embedding model at runtime (device-local setting). Existing vectors of other models stay until pruned. */
+  setEmbedding(cfg: EmbeddingConfig) {
+    const provider = makeProvider(cfg);
+    this.device = { ...deviceConfig(), embedding: cfg };
+    saveDeviceConfig(this.device);
+    this.embeddings = provider ? new EmbeddingIndex(this.db, provider) : null;
+    this.search.embeddings = this.embeddings;
+    this.embedJob = null;
+  }
+
+  /** Background embedding job: at most one at a time; progress is polled, cancellation via AbortController. */
+  embedJob: { progress: SyncProgress; controller: AbortController; promise: Promise<SyncProgress> } | null = null;
+  startEmbedding(): { started: boolean; progress?: SyncProgress; reason?: string } {
+    if (!this.embeddings) return { started: false, reason: 'Semantic search is disabled: choose an embedding model first.' };
+    if (this.embedJob && this.embedJob.progress.phase === 'embedding') return { started: false, progress: this.embedJob.progress, reason: 'already running' };
+    const controller = new AbortController();
+    const job = { progress: { done: 0, total: 0, embedded: 0, failed: 0, model: this.embeddings.provider.model, phase: 'scanning' } as SyncProgress, controller, promise: null as any };
+    job.promise = this.embeddings.sync({ signal: controller.signal, onProgress: (p) => { job.progress = p; } }).then((p) => (job.progress = p))
+      .catch((e) => (job.progress = { ...job.progress, phase: 'error', error: (e as Error).message }));
+    this.embedJob = job;
+    return { started: true, progress: job.progress };
+  }
 
   close() { try { this.db.close(); } catch { /* already closed */ } }
 }

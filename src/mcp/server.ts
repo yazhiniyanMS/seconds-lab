@@ -5,6 +5,7 @@ import { loadCapability, normalizeAgent, canWriteProject, canReadProject, visibl
 import { createHandoff, resumeContext } from '../projects/handoff.ts';
 import { estimateTokens } from '../core/text.ts';
 import { BUILTIN_TYPES, BUILTIN_RELATIONS } from '../neurons/schema.ts';
+import { CATEGORIES } from '../context/context.ts';
 import type { Brain } from '../brain.ts';
 
 export const VERSION = '0.1.0';
@@ -77,14 +78,26 @@ export function createMcpServer(brain: Brain, opts: { agent?: string } = {}) {
   };
 
   // ---------- Retrieval ----------
-  tool('memory_search', 'Hybrid search (keyword + optional local semantic + graph + importance/recency) over memories and documents. Returns ranked refs with snippets and reasons; use memory_get to expand.', {
+  tool('memory_search', 'Hybrid search (keyword + local semantic when enabled + entity/alias + graph + importance/recency) over memories and documents. ' +
+    'Query syntax: "exact phrase", prefix*, -exclude, project:X type:decision person:"Name" tag:T topic:T source:agent status:active since:2026-01 is:superseded. ' +
+    'Returns ranked refs with snippets, reasons, conflicts and paging; use memory_get or context_expand for full text.', {
     query: z.string().min(1).max(500), project: z.string().optional(), person: z.string().optional(),
     kinds: z.array(z.enum(['neuron', 'manual', 'note', 'project', 'handoff'])).optional(), types: z.array(z.string()).optional(),
-    since: z.string().optional(), until: z.string().optional(), limit: z.number().int().min(1).max(30).optional(), include_sensitive: sens,
+    mode: z.enum(['hybrid', 'keyword', 'semantic']).optional().describe('Default hybrid. semantic requires embeddings to be enabled.'),
+    since: z.string().optional(), until: z.string().optional(), limit: z.number().int().min(1).max(30).optional(), offset: z.number().int().min(0).max(500).optional(),
+    include_superseded: z.boolean().optional().describe('Include historical (superseded) memories.'), include_sensitive: sens,
   }, 'read', async (a, c) => {
-    const r = await brain.search.search(a.query, { ...a, privacy: privacyFor(c, a.include_sensitive), limit: a.limit ?? 10 });
-    return { semantic: r.semantic, results: filterHits(c, r.hits) };
+    const r = await brain.search.search(a.query, { project: a.project, person: a.person, kinds: a.kinds, types: a.types, mode: a.mode, since: a.since, until: a.until,
+      includeSuperseded: a.include_superseded, privacy: privacyFor(c, a.include_sensitive), limit: a.limit ?? 10, offset: a.offset ?? 0 });
+    const hits = filterHits(c, r.hits).map((h: any, i: number) => ({ ...h, confidence: r.hits[i]?.confidence, unconfirmed: r.hits[i]?.unconfirmed, conflicts: r.hits[i]?.conflicts,
+      source_lines: r.hits[i]?.lines ? `${r.hits[i].path}:${r.hits[i].lines![0]}-${r.hits[i].lines![1]}` : r.hits[i]?.path }));
+    return { mode: r.mode, semantic: r.semantic, total: r.total, offset: r.offset, next_offset: r.offset + hits.length < r.total ? r.offset + hits.length : null,
+      entities: r.entities, results: hits };
   });
+
+  tool('context_expand', 'Expand one item from a context package or search result: full text plus neighbouring sections of the same document (surrounding) or the memory\'s relationships.', {
+    ref: z.string().min(3).max(500), surrounding: z.number().int().min(0).max(5).optional(), include_sensitive: sens,
+  }, 'read', (a, c) => { guardRef(c, a.ref, a.include_sensitive); return brain.context.expand(a.ref, { surrounding: a.surrounding, privacy: privacyFor(c, a.include_sensitive) }); }, (a) => a.ref);
 
   tool('memory_get', 'Fetch one memory (neuron id) or document (doc:<path> or doc:<path>#<section>) in full, with metadata and graph links.', {
     ref: z.string().min(3).max(500), include_sensitive: sens,
@@ -100,14 +113,20 @@ export function createMcpServer(brain: Brain, opts: { agent?: string } = {}) {
 
   tool('memory_context', 'Build a compact, budgeted context package for a task (tiers: T0 preferences, T1 overview, T2 memories, T3 docs, T4 history). Prefer this over many searches. Shows what was included, why, and what was omitted.', {
     task: z.string().min(1).max(1000), project: z.string().optional(), person: z.string().optional(),
-    preset: z.enum(['minimal', 'balanced', 'engineering', 'deep', 'historical']).optional(), budget: z.number().int().min(200).max(50000).optional(),
-    max_tier: z.number().int().min(0).max(4).optional(), include_sensitive: sens,
+    preset: z.string().max(40).optional().describe(`Built-in: minimal, balanced, engineering, research, deep, historical (or a saved custom preset).`), budget: z.number().int().min(200).max(50000).optional(),
+    max_tier: z.number().int().min(0).max(4).optional(), max_neurons: z.number().int().min(0).max(100).optional(), max_chunks: z.number().int().min(0).max(100).optional(),
+    max_manuals: z.number().int().min(0).max(30).optional(), max_history: z.number().int().min(0).max(30).optional(), graph_depth: z.number().int().min(0).max(3).optional(),
+    exclude_categories: z.array(z.enum(CATEGORIES)).optional(), include: z.array(z.string()).max(20).optional().describe('Refs to force-include.'),
+    exclude: z.array(z.string()).max(100).optional().describe('Refs to leave out (e.g. already known).'), mode: z.enum(['hybrid', 'keyword', 'semantic']).optional(), include_sensitive: sens,
   }, 'read', async (a, c) => {
     if (a.project && !canReadProject(c, a.project)) throw err('PERMISSION_DENIED', `No read access to ${a.project}`);
-    const p = await brain.context.build({ task: a.task, project: a.project, person: a.person, preset: a.preset, budget: a.budget, maxTier: a.max_tier, privacy: privacyFor(c, a.include_sensitive) });
-    return { budget: p.budget, used_tokens: p.used, preset: p.preset, semantic: p.semantic,
-      included: p.items.map((i) => ({ tier: i.tier, ref: i.ref, title: i.title, tokens: i.tokens, truncated: i.truncated, why: i.why })),
-      omitted: p.omitted.slice(0, 20), context: p.text };
+    for (const r of a.include ?? []) guardRef(c, r, a.include_sensitive);
+    const p = await brain.context.build({ task: a.task, project: a.project, person: a.person, preset: a.preset, budget: a.budget, maxTier: a.max_tier, privacy: privacyFor(c, a.include_sensitive),
+      maxNeurons: a.max_neurons, maxChunks: a.max_chunks, maxManuals: a.max_manuals, maxHistory: a.max_history, graphDepth: a.graph_depth, excludeCategories: a.exclude_categories,
+      include: a.include, exclude: a.exclude, mode: a.mode });
+    return { budget: p.budget, used_tokens: p.used, token_estimate: p.tokenizer, preset: p.preset, semantic: p.semantic, interpretation: p.interpretation,
+      included: p.items.map((i) => ({ tier: i.tier, category: i.category, ref: i.ref, title: i.title, tokens: i.tokens, truncated: i.truncated, unverified: i.unconfirmed || undefined, conflicts: i.conflicts, why: i.why })),
+      contradictions: p.contradictions, omitted: p.omitted.slice(0, 20), omitted_total: p.omitted.length, context: p.text };
   }, (a) => a.project);
 
   tool('manual_search', 'Search manuals and documentation sections.', {
@@ -276,6 +295,6 @@ export function createMcpServer(brain: Brain, opts: { agent?: string } = {}) {
   return server;
 }
 
-export const TOOL_NAMES = ['memory_search', 'memory_get', 'memory_context', 'manual_search', 'manual_read', 'decision_search', 'project_list', 'project_status', 'project_resume',
+export const TOOL_NAMES = ['memory_search', 'memory_get', 'memory_context', 'context_expand', 'manual_search', 'manual_read', 'decision_search', 'project_list', 'project_status', 'project_resume',
   'goal_context', 'memory_graph', 'memory_save', 'memory_observe', 'memory_update', 'memory_link', 'memory_propose', 'project_handoff', 'project_update', 'task_update',
   'manual_propose_update', 'memory_archive'];

@@ -5,6 +5,7 @@ import { parseFrontmatter } from '../core/frontmatter.ts';
 import { sha256, nowIso, slugify } from '../core/ids.ts';
 import { isTempFile } from '../core/atomic.ts';
 import { tx } from './db.ts';
+import { chunkMarkdown } from './chunker.ts';
 import type { Vault } from '../vault/vault.ts';
 import type { Neuron } from '../neurons/schema.ts';
 
@@ -29,30 +30,6 @@ export function classify(rel: string, fm: Record<string, unknown>): FileKind {
   if (typeof fm.id === 'string' && typeof fm.type === 'string' && fm.kind === undefined) return 'neuron';
   if (rel.startsWith('manuals/') || /^projects\/[^/]+\/manuals\//.test(rel)) return 'manual';
   return 'note';
-}
-
-/** Split a Markdown body into heading sections (H1–H3) for section-level retrieval. */
-export function splitSections(body: string, fallbackTitle: string): { heading: string; anchor: string; content: string }[] {
-  const lines = body.split('\n');
-  const out: { heading: string; anchor: string; content: string }[] = [];
-  let heading = fallbackTitle, buf: string[] = [], inFence = false;
-  const flush = () => {
-    const content = buf.join('\n').trim();
-    const substantive = buf.filter((l) => !/^#{1,6}\s/.test(l)).join('').trim();
-    if (substantive) out.push({ heading, anchor: slugify(heading), content });
-    buf = [];
-  };
-  for (const line of lines) {
-    if (/^(```|~~~)/.test(line)) inFence = !inFence;
-    const m = !inFence && /^(#{1,3})\s+(.+?)\s*#*\s*$/.exec(line);
-    if (m) { flush(); heading = m[2]; buf.push(line); } else buf.push(line);
-  }
-  flush();
-  // Disambiguate duplicate anchors.
-  const seen = new Map<string, number>();
-  for (const s of out) { const n = seen.get(s.anchor) ?? 0; seen.set(s.anchor, n + 1); if (n) s.anchor = `${s.anchor}-${n}`; }
-  if (!out.length) out.push({ heading: fallbackTitle, anchor: slugify(fallbackTitle), content: body.trim() });
-  return out;
 }
 
 export class Indexer {
@@ -183,14 +160,17 @@ export class Indexer {
       const title = String(fm.title ?? fm.name ?? /^#\s+(.+)$/m.exec(parsed.body)?.[1] ?? rel.split('/').pop()!.replace(/\.\w+$/, ''));
       const privacy = str(fm.privacy) ?? 'normal';
       const updated = str(fm.updated) ?? str(fm.last_verified) ?? new Date(mtime).toISOString();
-      const sections = splitSections(parsed.body, title);
+      const firstLine = text.slice(0, text.length - parsed.body.length).split('\n').length;
+      // HTML comments are authoring notes (e.g. template help text), not knowledge: blank them, keeping line numbers.
+      const indexedBody = parsed.body.replace(/<!--[\s\S]*?-->/g, (c) => c.replace(/[^\n]/g, ''));
+      const sections = chunkMarkdown(indexedBody, title, { firstLine });
       const docRef = `doc:${rel}`;
       sections.forEach((s, i) => {
         const ref = i === 0 && sections.length === 1 ? docRef : `${docRef}#${s.anchor}`;
-        db.prepare('INSERT INTO docs(ref, path, kind, project, title, heading, anchor, ord, content, privacy, updated, frontmatter) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
-          .run(ref, rel, kind, project ?? null, title, s.heading, s.anchor, i, s.content, privacy, updated, i === 0 ? JSON.stringify(fm) : null);
+        db.prepare('INSERT INTO docs(ref, path, kind, project, title, heading, anchor, ord, content, privacy, updated, frontmatter, start_line, end_line, hierarchy, chunk_hash) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+          .run(ref, rel, kind, project ?? null, title, s.heading, s.anchor, i, s.content, privacy, updated, i === 0 ? JSON.stringify(fm) : null, s.startLine, s.endLine, JSON.stringify(s.hierarchy), s.hash);
         if (kind !== 'proposal') {
-          this.ftsInsert(rel, ref, kind, `${title} ${s.heading === title ? '' : s.heading}`.trim(), s.content,
+          this.ftsInsert(rel, ref, kind, [title, ...s.hierarchy.filter((h) => h !== title)].join(' › '), s.content,
             [kind, project ?? '', ...(Array.isArray(fm.tags) ? fm.tags : [])].join(' '));
         }
         refs.push(ref);

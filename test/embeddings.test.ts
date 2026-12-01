@@ -10,7 +10,7 @@ import { Search } from '../src/search/search.ts';
  */
 const CONCEPTS: Record<string, number> = { car: 0, automobile: 0, vehicle: 0, ocean: 1, sea: 1, marine: 1 };
 const stub = (model: string): EmbeddingProvider => ({
-  model, async embed(texts) {
+  model, calibration: { floor: 0.2, high: 0.9 }, async embed(texts) {
     return texts.map((t) => { const v = new Float32Array(4); for (const w of t.toLowerCase().split(/\W+/)) if (w in CONCEPTS) v[CONCEPTS[w]] += 1; v[3] = 0.05; return normalize(v); });
   },
 });
@@ -20,7 +20,12 @@ test('semantic signal retrieves a memory with no keyword overlap (stub provider)
   const n = b.neurons.create({ type: 'fact', title: 'Automobile maintenance interval', content: 'Service every 15k km.' }, USER);
   b.neurons.create({ type: 'fact', title: 'Marine biology notes', content: 'Coral reefs.' }, USER);
   const idx = new EmbeddingIndex(b.db, stub('stub:v1'));
-  assert.deepEqual(await idx.sync(), { embedded: b.graph.stats().neurons + (b.db.prepare('SELECT COUNT(*) c FROM fts WHERE kind != \'neuron\'').get() as any).c, total: (b.db.prepare('SELECT COUNT(*) c FROM fts').get() as any).c });
+  const total = (b.db.prepare('SELECT COUNT(*) c FROM fts').get() as any).c;
+  const progress: number[] = [];
+  const first = await idx.sync({ batch: 2, onProgress: (p) => progress.push(p.done) });
+  assert.equal(first.phase, 'done');
+  assert.equal(first.embedded, total);
+  assert.ok(progress.length > 2 && progress[progress.length - 1] === total, 'progress reported per batch');
   assert.equal((await idx.sync()).embedded, 0, 'unchanged items are not re-embedded');
   const s = new Search(b.db, b.graph, b.vault.settings().ranking, idx);
   const r = await s.search('car');

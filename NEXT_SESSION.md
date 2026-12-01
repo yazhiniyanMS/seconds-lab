@@ -1,38 +1,34 @@
 # Next session
 
 ## Current objective
-**Milestone 4 — Hybrid retrieval, semantic search and context assembly.**
+**Milestone 5 — Project intelligence, repository analysis and evidence-based technical manuals.**
 
 ## Current status
-M3 (graph) is complete and verified. Retrieval today: FTS5 BM25 + entity/alias + graph distance + metadata ranking
-(`src/search/search.ts`), tiered budgeted context (`src/context/context.ts`), optional Ollama embeddings
-(`src/search/embeddings.ts`) that have never run against a real model.
+M1–M4 complete and verified (see STATUS.md). Project intelligence today: projects, tasks, STATUS/HISTORY, handoffs,
+read-only git state, and one evidence-based generator (`src/projects/manuals.ts`: repository overview with hashed
+source citations, freshness, user-edit protection).
 
 ## Last completed step
-Milestone 3 committed; 103/103 tests pass; benchmarks in `bench/results-graph.json` and `docs/PERFORMANCE.md`.
+Milestone 4 committed and pushed; 127/127 tests; evaluation and benchmarks in `bench/results-*.json`.
 
 ## Immediate next actions
-1. Ask the owner before downloading an embedding model (size ~270 MB for `nomic-embed-text` via Ollama; Ollama 0.40 is
-   installed and running with no models). Alternative to evaluate: a small ONNX model (e.g. bge-small / all-MiniLM)
-   run in-process — compare quality, footprint, Apple Silicon + CPU support (document in EMBEDDING_MODELS.md).
-2. Build `bench/retrieval-eval.ts`: labelled synthetic dataset (≥200 memories, ≥30 queries covering facts, projects,
-   decisions, history, aliases, missing entities, relationship traversal, manuals, contradictions); report recall@k,
-   precision, MRR, unrelated-hit rate, latency — keyword-only vs hybrid. Record real numbers only.
-3. Chunking: replace heading-only sections (`splitSections` in `src/index/indexer.ts`) with heading+paragraph-aware
-   chunks that keep code blocks/tables intact and carry start/end lines, hierarchy and hash.
-4. Query syntax (`project:`, `type:`, `person:`, `tag:`, `source:`, `status:`, quoted phrases, prefix*), highlighting, pagination.
-5. Context preview interactions (remove/add/expand items, exclude categories, save retrieval presets) in the Search & Context screen.
-6. Contradiction surfacing in context packages (use `contradicts` edges and health's conflict detection).
+1. Source analysis without executing project code: language detection, module map from imports (TS/JS, Python, Rust,
+   Go, Swift via regex/lightweight parsers; evaluate tree-sitter WASM as an optional dependency), exported symbols,
+   entry points, test files, build/config files. Store as derived index tables (`symbols`, `modules`, `imports`), not in the vault.
+2. Generators (each cites file:line + hash, never invents): architecture/module map, API surface, dependency graph,
+   development commands, testing, history (commit groups by area), current state; all through the existing
+   user-edit protection and proposal flow.
+3. Git intelligence: changed files since last manual verification → stale sections; link commits to session handoffs.
+4. Project import/removal/reindex; manual folder selection; project dashboard in the UI (overview, freshness, sections).
+5. PDF text extraction (optional dependency, derived text only) — also closes the M4 indexing gap.
 
 ## Relevant files
-`src/search/search.ts` (ranking), `src/search/embeddings.ts`, `src/context/context.ts`, `src/index/indexer.ts`
-(sections/FTS), `src/index/db.ts` (migrations — add v4 for chunks), `src/api/server.ts`, `src/mcp/server.ts`
-(memory_context/memory_search), `src/ui/index.html` (Search & Context view), `docs/PERFORMANCE.md`.
+`src/projects/manuals.ts`, `src/projects/git.ts`, `src/projects/projects.ts`, `src/index/db.ts` (add migration v5),
+`src/api/server.ts`, `src/mcp/server.ts`, `src/ui/index.html` (Projects view).
 
 ## Important decisions (do not reverse unknowingly)
-* Files are the source of truth; indexes are per-device and rebuilt by migrations (see DECISIONS.md D3, D9).
-* Graph state is device-local, never in the vault (D10).
-* Never report semantic search as working unless a real model produced the vectors.
+D3 files are truth; D8 manuals only from cited evidence; D9 derived data may be rebuilt by migrations; D14 calibrated
+local embeddings; D17 durable knowledge does not decay. Git access stays read-only (`src/projects/git.ts` allow-list).
 
 ## Commands
 ```bash
@@ -42,12 +38,11 @@ npm test
 npm run typecheck
 ```
 ```bash
-node --expose-gc bench/graph-bench.ts 1000 5000 10000 25000
+node bench/retrieval-eval.ts --misses
 ```
 ```bash
-node examples/create-demo-vault.ts /tmp/demo && node bin/brain.js ui --vault /tmp/demo
+node bin/brain.js model list
 ```
 
 ## Owner input required
-* Approval to download an embedding model (disk + network).
-* Whether to keep working in the GitHub repo (`yazhiniyanMS/seconds-lab`) and push after each milestone.
+None for M5. (Pushes to github.com/yazhiniyanMS/seconds-lab are authorised.)

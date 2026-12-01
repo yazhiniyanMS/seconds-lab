@@ -53,3 +53,18 @@ Keeps each neuron file self-contained and versioned. Wikilink/field edges are ed
 ## D13 — Discovery is deterministic (2026-12-01)
 All discovery items come from graph queries with visible evidence; text-mention link suggestions are labelled
 "suggestion". No model-generated insights.
+
+## D14 — Local embeddings via Ollama, calibrated per model (2026-12-01)
+Ollama gives offline, cross-platform (Metal/CPU) embeddings without native addons in this app. Similarity thresholds are
+measured per model (bench/calibrate.ts), not guessed — the first guessed values made hybrid precision drop to 0.32.
+In-process ONNX remains a possible second provider.
+
+## D15 — Brute-force vector scan in memory (2026-12-01)
+26 ms at 25k × 768 dims; 107 ms at 100k. Simpler and exact; an ANN index is deferred until vaults exceed ~100k items.
+
+## D16 — Token counts are documented estimates (2026-12-01)
+No model tokenizer is bundled; packages state the estimator. Budgets are enforced on the estimate with a 10% fill margin.
+
+## D17 — Durable knowledge does not decay (2026-12-01)
+Decisions, preferences, constraints, concepts, lessons etc. keep recency ≥ 0.8 so old architectural decisions stay
+retrievable; tasks/observations/events/handoffs decay with a 45-day half-life.

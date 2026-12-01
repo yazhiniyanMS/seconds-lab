@@ -45,6 +45,8 @@ table{width:100%;border-collapse:collapse}td,th{padding:4px 8px 4px 0;border-bot
 <link rel="stylesheet" href="/ui/graph.css">
 <script src="/ui/graph-core.js"></script>
 <script src="/ui/graph.js"></script>
+<link rel="stylesheet" href="/ui/search.css">
+<script src="/ui/search.js"></script>
 </head>
 <body>
 <div id="app">
@@ -156,35 +158,7 @@ V.overview = async () => {
   $('#q').onkeydown = (e) => { if (e.key === 'Enter') go('search', e.target.value); };
 };
 
-V.search = async (q = '') => {
-  const projects = await api('/api/projects');
-  M(h`<h1>Search & Context</h1>
-  <div class="row"><input class="searchbox" style="flex:1" id="q" value="${q}" placeholder="Query or task description"></div>
-  <div class="row" style="margin:8px 0">
-    <select id="proj"><option value="">All projects</option>${projects.map((p) => h`<option>${p.slug}</option>`)}</select>
-    <select id="kind"><option value="">All kinds</option><option>neuron</option><option>manual</option><option>note</option><option>project</option><option>handoff</option></select>
-    <button class="primary" id="go">Search</button>
-    <span class="faint">|</span> Context preset <select id="preset"><option>minimal</option><option selected>balanced</option><option>engineering</option><option>deep</option><option>historical</option></select>
-    budget <input id="budget" style="width:80px" placeholder="auto"> <button id="ctx">Build context</button>
-  </div><div id="res"></div>`);
-  const run = act(async () => {
-    const qs = new URLSearchParams({ q: $('#q').value, project: $('#proj').value, kinds: $('#kind').value });
-    const r = await api('/api/search?' + qs);
-    $('#res').innerHTML = h`<div class="faint" style="margin-bottom:6px">${r.hits.length} results · ${r.candidates} candidates · ${r.ms} ms · semantic: ${r.semantic}${r.semantic === 'disabled' ? ' (keyword + graph + metadata ranking)' : ''}</div>
-    <div class="list">${r.hits.map((x) => h`<div><span class="score">${x.score.toFixed(3)}</span><span class="tag">${x.kind}${x.type ? '/' + x.type : ''}</span>${x.kind === 'neuron' ? h`<a data-neuron="${x.ref}">${x.title}</a>` : h`<a data-path="${x.path}">${x.title}${x.heading ? ' › ' + x.heading : ''}</a>`}
-      ${x.project ? h`<span class="tag">${x.project}</span>` : ''}<div class="dim" style="margin-left:48px">${x.snippet}</div><div class="faint" style="margin-left:48px;font-size:11px">${x.why.join(' · ')}</div></div>`)}</div>
-      ${r.hits.length ? '' : raw('<div class="empty">No relevant results. Nothing is padded in when nothing matches.</div>')}`;
-  });
-  const ctx = act(async () => {
-    const p = await api('/api/context', { method: 'POST', body: { task: $('#q').value, project: $('#proj').value, preset: $('#preset').value, budget: $('#budget').value || undefined } });
-    $('#res').innerHTML = h`<div class="row" style="gap:16px"><span>${p.used} / ${p.budget} tokens (est.)</span><div class="bar" style="width:200px"><i style="width:${Math.min(100, p.used / p.budget * 100)}%"></i></div><span class="faint">${p.items.length} items · ${p.omitted.length} omitted · ${p.ms} ms · semantic ${p.semantic}</span></div>
-    <h2>Assembled (why each item is included)</h2><table><tr><th>Tier</th><th>Tokens</th><th>Item</th><th>Why</th></tr>${p.items.map((i) => h`<tr><td class="tier">T${i.tier}</td><td class="mono">${i.tokens}${i.truncated ? '✂' : ''}</td><td>${i.title} <span class="faint mono">${i.ref}</span></td><td class="dim">${i.why.join(' · ')}</td></tr>`)}</table>
-    ${p.omitted.length ? h`<h2>Omitted</h2><div class="list">${p.omitted.map((o) => h`<div>${o.title} <span class="faint">— ${o.reason}</span></div>`)}</div>` : ''}
-    <h2>Package sent to the AI</h2><pre class="fm" style="max-height:420px;overflow:auto">${p.text}</pre>`;
-  });
-  $('#go').onclick = run; $('#ctx').onclick = ctx; $('#q').onkeydown = (e) => { if (e.key === 'Enter') run(); };
-  if (q) run();
-};
+V.search = async (q) => { unmountView = SearchView.mount($('#main'), { api, go, toast, esc, arg: q }); };
 
 V.neuron = async (id) => {
   const n = await api('/api/neuron/' + id);
@@ -325,10 +299,11 @@ V.settings = async () => {
   const s = await api('/api/settings');
   M(h`<h1>Settings</h1><div class="cols"><div><h2>Vault settings <span class="faint">system/settings.yaml (synced)</span></h2><textarea id="vs" rows="26">${s.raw}</textarea><button id="sv">Save</button></div>
    <div><h2>This device <span class="faint">~/.brainos/device.yaml (not synced)</span></h2><pre class="fm">${JSON.stringify(s.device, null, 2)}</pre>
-   <div class="dim">Semantic embeddings: ${s.device.embedding?.provider === 'none' || !s.device.embedding ? 'disabled' : JSON.stringify(s.device.embedding)}. Configure with <code>brain config embedding ollama nomic-embed-text</code> then <code>brain embed</code>. Embeddings run locally only.</div>
-   <h2>Effective context presets</h2><table><tr><th>Preset</th><th>Budget</th><th>Max tier</th></tr>${Object.entries(s.vault.context.presets).map(([k, p]) => h`<tr><td>${k}</td><td>${p.budget}</td><td>T${p.maxTier}</td></tr>`)}</table>
+   <div id="models"></div>
+   <h2>Effective context presets</h2><table><tr><th>Preset</th><th>Budget</th><th>Tier</th><th>Mem</th><th>Chunks</th><th>Manuals</th><th>Hist</th><th>Hops</th></tr>${Object.entries(s.vault.context.presets).map(([k, p]) => h`<tr><td>${k}<div class="faint">${p.description || ''}</div></td><td>${p.budget}</td><td>T${p.maxTier}</td><td>${p.maxNeurons ?? ''}</td><td>${p.maxChunks ?? ''}</td><td>${p.maxManuals ?? ''}</td><td>${p.maxHistory ?? ''}</td><td>${p.graphDepth ?? ''}</td></tr>`)}</table>
    <h2>Ranking weights</h2><div class="kv">${Object.entries(s.vault.ranking).map(([k, v]) => h`<div>${k}</div><div class="mono">${v}</div>`)}</div></div></div>`);
   $('#sv').onclick = act(async () => { const r = await api('/api/settings', { method: 'PUT', body: { text: $('#vs').value } }); toast(r.note); });
+  SearchView.renderModels($('#models'), { api, toast, esc }).catch((e) => { if (!(e instanceof StaleRender)) toast(e.message, true); });
 };
 
 (async () => {

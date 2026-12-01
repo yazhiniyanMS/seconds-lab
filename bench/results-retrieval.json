@@ -1,0 +1,3150 @@
+{
+ "date": "2026-12-01T02:24:51.925Z",
+ "machine": "darwin arm64 node v26.13.0",
+ "dataset": {
+  "memories": 180,
+  "documents": 4,
+  "queries": 33
+ },
+ "weights": {
+  "lexical": 0.45,
+  "semantic": 0.25,
+  "entity": 0.15,
+  "graph": 0.1,
+  "importance": 0.1,
+  "recency": 0.05,
+  "confidence": 0.05,
+  "source": 0.03,
+  "priority": 0.05
+ },
+ "results": [
+  {
+   "config": "keyword (FTS + entity + graph)",
+   "embed_ms": 0,
+   "recall_at_5": 0.828,
+   "hit_at_1": 0.828,
+   "mrr": 0.845,
+   "precision_at_5": 0.796,
+   "context_recall": 0.845,
+   "unrelated_queries_with_results": "0/4",
+   "p50_ms": 0.3,
+   "p95_ms": 1.5,
+   "by_category": {
+    "factual": 1,
+    "paraphrase": 0.5,
+    "project": 1,
+    "decision": 1,
+    "history": 1,
+    "alias": 1,
+    "entity": 1,
+    "manual": 0.833,
+    "handoff": 1,
+    "contradiction": 1,
+    "constraint": 1,
+    "unrelated": 1
+   },
+   "per": [
+    {
+     "q": "how much torque do the leg motors have",
+     "category": "factual",
+     "expect": [
+      "walker-motor"
+     ],
+     "got": [
+      "walker-motor"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 3.7891659999997955
+    },
+    {
+     "q": "penicillin allergy",
+     "category": "factual",
+     "expect": [
+      "health-allergy"
+     ],
+     "got": [
+      "health-allergy"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 0.31229099999995924
+    },
+    {
+     "q": "when does my passport expire",
+     "category": "factual",
+     "expect": [
+      "travel-passport"
+     ],
+     "got": [
+      "travel-passport"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 0.2624590000000353
+    },
+    {
+     "q": "perceptual hash duplicate photos",
+     "category": "factual",
+     "expect": [
+      "atlas-dup"
+     ],
+     "got": [
+      "atlas-dup"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 0.43200000000001637
+    },
+    {
+     "q": "do pictures get uploaded to the cloud for face recognition",
+     "category": "paraphrase",
+     "expect": [
+      "atlas-privacy"
+     ],
+     "got": [
+      "atlas-privacy"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 0.4387500000000273
+    },
+    {
+     "q": "why did the disk fill up with preview images",
+     "category": "paraphrase",
+     "expect": [
+      "atlas-thumb-bug",
+      "atlas-thumb-fix"
+     ],
+     "got": [],
+     "returned": 0,
+     "recall5": 0,
+     "precision5": null,
+     "rr": 0,
+     "hit1": 0,
+     "unrelatedHits": null,
+     "ctx": 0,
+     "ms": 0.38566599999990103
+    },
+    {
+     "q": "what happens when a vendor API call fails",
+     "category": "paraphrase",
+     "expect": [
+      "nexus-retry",
+      "nexus-retry5"
+     ],
+     "got": [
+      "nexus-adapter"
+     ],
+     "returned": 1,
+     "recall5": 0,
+     "precision5": 0,
+     "rr": 0,
+     "hit1": 0,
+     "unrelatedHits": null,
+     "ctx": 0,
+     "ms": 0.40374999999994543
+    },
+    {
+     "q": "the robot falls over on soft floors",
+     "category": "paraphrase",
+     "expect": [
+      "walker-fall"
+     ],
+     "got": [
+      "walker-fall"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 0.3778749999999036
+    },
+    {
+     "q": "how should I write my git history",
+     "category": "paraphrase",
+     "expect": [
+      "pref-commits"
+     ],
+     "got": [
+      null,
+      null,
+      null
+     ],
+     "returned": 3,
+     "recall5": 0,
+     "precision5": 0,
+     "rr": 0,
+     "hit1": 0,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 0.2847089999997934
+    },
+    {
+     "q": "my garden pile smells bad",
+     "category": "paraphrase",
+     "expect": [
+      "garden-compost"
+     ],
+     "got": [],
+     "returned": 0,
+     "recall5": 0,
+     "precision5": null,
+     "rr": 0,
+     "hit1": 0,
+     "unrelatedHits": null,
+     "ctx": 0,
+     "ms": 0.2496249999999236
+    },
+    {
+     "q": "how much sunlight do my vegetable plants need",
+     "category": "paraphrase",
+     "expect": [
+      "garden-tomato"
+     ],
+     "got": [
+      "garden-tomato"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 0.320084000000179
+    },
+    {
+     "q": "why did the last streamed message disappear",
+     "category": "paraphrase",
+     "expect": [
+      "nexus-sse",
+      "nexus-sse-fix"
+     ],
+     "got": [
+      "nexus-sse"
+     ],
+     "returned": 1,
+     "recall5": 0.5,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 0.39983299999994415
+    },
+    {
+     "q": "deadline for paying taxes",
+     "category": "paraphrase",
+     "expect": [
+      "finance-tax"
+     ],
+     "got": [
+      "finance-tax"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 0.22762499999998909
+    },
+    {
+     "q": "project:atlas where is metadata stored",
+     "category": "project",
+     "expect": [
+      "atlas-meta"
+     ],
+     "got": [
+      "atlas-meta"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 0.35287500000004
+    },
+    {
+     "q": "how are vendor function calling formats unified",
+     "category": "project",
+     "expect": [
+      "nexus-adapter"
+     ],
+     "got": [
+      "nexus-adapter"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 0.36379200000010314
+    },
+    {
+     "q": "how do we test controllers before hardware",
+     "category": "project",
+     "expect": [
+      "walker-sim"
+     ],
+     "got": [
+      "walker-sim",
+      "man-nexus-providers"
+     ],
+     "returned": 2,
+     "recall5": 1,
+     "precision5": 0.5,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 1.5370829999999387
+    },
+    {
+     "q": "type:decision database for photo catalogue",
+     "category": "decision",
+     "expect": [
+      "atlas-meta"
+     ],
+     "got": [
+      "atlas-meta"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 0.29004200000008495
+    },
+    {
+     "q": "what share of the context window is reserved for the answer",
+     "category": "decision",
+     "expect": [
+      "nexus-budget"
+     ],
+     "got": [
+      "nexus-budget"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 0.27808299999992414
+    },
+    {
+     "q": "is:superseded how did we store metadata before",
+     "category": "history",
+     "expect": [
+      "atlas-old-db"
+     ],
+     "got": [
+      "atlas-meta",
+      "atlas-old-db"
+     ],
+     "returned": 2,
+     "recall5": 1,
+     "precision5": 0.5,
+     "rr": 0.5,
+     "hit1": 0,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 0.5417919999999867
+    },
+    {
+     "q": "what is a CPG",
+     "category": "alias",
+     "expect": [
+      "walker-cpg"
+     ],
+     "got": [
+      "walker-cpg",
+      "walker-sim"
+     ],
+     "returned": 2,
+     "recall5": 1,
+     "precision5": 0.5,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 0.31349999999997635
+    },
+    {
+     "q": "what did DP build",
+     "category": "alias",
+     "expect": [
+      "devon",
+      "devon-link"
+     ],
+     "got": [
+      "devon",
+      "devon-link"
+     ],
+     "returned": 2,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 0.2643750000002001
+    },
+    {
+     "q": "who works with Mira Okafor on research",
+     "category": "entity",
+     "expect": [
+      "mira",
+      "walker-goal"
+     ],
+     "got": [
+      "mira",
+      "walker-goal"
+     ],
+     "returned": 2,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 0.35858299999995324
+    },
+    {
+     "q": "who owns the adapter tests",
+     "category": "entity",
+     "expect": [
+      "devon-link"
+     ],
+     "got": [
+      "devon-link",
+      "man-nexus-providers"
+     ],
+     "returned": 2,
+     "recall5": 1,
+     "precision5": 0.5,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 0.3324579999998605
+    },
+    {
+     "q": "how do I restore a photo library from backup",
+     "category": "manual",
+     "expect": [
+      "man-atlas-backup"
+     ],
+     "got": [
+      "man-atlas-backup",
+      null
+     ],
+     "returned": 2,
+     "recall5": 1,
+     "precision5": 0.5,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 0.2786670000000413
+    },
+    {
+     "q": "steps to flash the motor controller",
+     "category": "manual",
+     "expect": [
+      "man-walker-flash"
+     ],
+     "got": [
+      "man-walker-flash",
+      "man-walker-flash"
+     ],
+     "returned": 2,
+     "recall5": 1,
+     "precision5": 0.5,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 0.30549999999993815
+    },
+    {
+     "q": "which errors must provider adapters treat as retryable",
+     "category": "manual",
+     "expect": [
+      "man-nexus-providers",
+      "nexus-retry"
+     ],
+     "got": [
+      "man-nexus-providers"
+     ],
+     "returned": 1,
+     "recall5": 0.5,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 0.5,
+     "ms": 0.4187090000000353
+    },
+    {
+     "q": "what was left unfinished in the last streaming session",
+     "category": "handoff",
+     "expect": [
+      "handoff-nexus"
+     ],
+     "got": [
+      "handoff-nexus"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 0,
+     "ms": 0.32341699999983575
+    },
+    {
+     "q": "how many times does the agent loop retry",
+     "category": "contradiction",
+     "expect": [
+      "nexus-retry",
+      "nexus-retry5"
+     ],
+     "got": [
+      "nexus-retry",
+      "nexus-retry5"
+     ],
+     "returned": 2,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 0.7484170000000177
+    },
+    {
+     "q": "can the runtime run commands that a tool returns",
+     "category": "constraint",
+     "expect": [
+      "nexus-constraint"
+     ],
+     "got": [
+      "nexus-constraint",
+      null
+     ],
+     "returned": 2,
+     "recall5": 1,
+     "precision5": 0.5,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 0.6062919999999394
+    },
+    {
+     "q": "medieval french poetry meter",
+     "category": "unrelated",
+     "expect": [],
+     "got": [],
+     "returned": 0,
+     "recall5": null,
+     "precision5": null,
+     "rr": null,
+     "hit1": null,
+     "unrelatedHits": 0,
+     "ctx": null,
+     "ms": 0.13045899999997346
+    },
+    {
+     "q": "learning to play the bagpipes",
+     "category": "unrelated",
+     "expect": [],
+     "got": [],
+     "returned": 0,
+     "recall5": null,
+     "precision5": null,
+     "rr": null,
+     "hit1": null,
+     "unrelatedHits": 0,
+     "ctx": null,
+     "ms": 0.11612500000001091
+    },
+    {
+     "q": "how do volcanoes form",
+     "category": "unrelated",
+     "expect": [],
+     "got": [],
+     "returned": 0,
+     "recall5": null,
+     "precision5": null,
+     "rr": null,
+     "hit1": null,
+     "unrelatedHits": 0,
+     "ctx": null,
+     "ms": 0.10224999999991269
+    },
+    {
+     "q": "Kubernetes ingress controller setup",
+     "category": "unrelated",
+     "expect": [],
+     "got": [],
+     "returned": 0,
+     "recall5": null,
+     "precision5": null,
+     "rr": null,
+     "hit1": null,
+     "unrelatedHits": 0,
+     "ctx": null,
+     "ms": 0.2217080000000351
+    }
+   ]
+  },
+  {
+   "config": "hybrid + nomic-embed-text",
+   "embed_ms": 1898,
+   "recall_at_5": 0.914,
+   "hit_at_1": 0.862,
+   "mrr": 0.897,
+   "precision_at_5": 0.729,
+   "context_recall": 0.931,
+   "unrelated_queries_with_results": "0/4",
+   "p50_ms": 8.5,
+   "p95_ms": 14,
+   "by_category": {
+    "factual": 1,
+    "paraphrase": 0.722,
+    "project": 1,
+    "decision": 1,
+    "history": 1,
+    "alias": 1,
+    "entity": 1,
+    "manual": 1,
+    "handoff": 1,
+    "contradiction": 1,
+    "constraint": 1,
+    "unrelated": 1
+   },
+   "per": [
+    {
+     "q": "how much torque do the leg motors have",
+     "category": "factual",
+     "expect": [
+      "walker-motor"
+     ],
+     "got": [
+      "walker-motor"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 12.461166999999932
+    },
+    {
+     "q": "penicillin allergy",
+     "category": "factual",
+     "expect": [
+      "health-allergy"
+     ],
+     "got": [
+      "health-allergy"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 7.817708000000039
+    },
+    {
+     "q": "when does my passport expire",
+     "category": "factual",
+     "expect": [
+      "travel-passport"
+     ],
+     "got": [
+      "travel-passport"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 7.501082999999653
+    },
+    {
+     "q": "perceptual hash duplicate photos",
+     "category": "factual",
+     "expect": [
+      "atlas-dup"
+     ],
+     "got": [
+      "atlas-dup"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 7.705625000000055
+    },
+    {
+     "q": "do pictures get uploaded to the cloud for face recognition",
+     "category": "paraphrase",
+     "expect": [
+      "atlas-privacy"
+     ],
+     "got": [
+      "atlas-privacy",
+      null,
+      "atlas-meta"
+     ],
+     "returned": 3,
+     "recall5": 1,
+     "precision5": 0.3333333333333333,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 7.981999999999971
+    },
+    {
+     "q": "why did the disk fill up with preview images",
+     "category": "paraphrase",
+     "expect": [
+      "atlas-thumb-bug",
+      "atlas-thumb-fix"
+     ],
+     "got": [],
+     "returned": 0,
+     "recall5": 0,
+     "precision5": null,
+     "rr": 0,
+     "hit1": 0,
+     "unrelatedHits": null,
+     "ctx": 0,
+     "ms": 7.467541999999867
+    },
+    {
+     "q": "what happens when a vendor API call fails",
+     "category": "paraphrase",
+     "expect": [
+      "nexus-retry",
+      "nexus-retry5"
+     ],
+     "got": [
+      "nexus-adapter",
+      "nexus-retry"
+     ],
+     "returned": 2,
+     "recall5": 0.5,
+     "precision5": 0.5,
+     "rr": 0.5,
+     "hit1": 0,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 7.517166999999972
+    },
+    {
+     "q": "the robot falls over on soft floors",
+     "category": "paraphrase",
+     "expect": [
+      "walker-fall"
+     ],
+     "got": [
+      "walker-fall"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 7.3751250000000255
+    },
+    {
+     "q": "how should I write my git history",
+     "category": "paraphrase",
+     "expect": [
+      "pref-commits"
+     ],
+     "got": [
+      null,
+      null,
+      null
+     ],
+     "returned": 3,
+     "recall5": 0,
+     "precision5": 0,
+     "rr": 0,
+     "hit1": 0,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 7.351415999999972
+    },
+    {
+     "q": "my garden pile smells bad",
+     "category": "paraphrase",
+     "expect": [
+      "garden-compost"
+     ],
+     "got": [
+      "garden-compost"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 8.065958000000137
+    },
+    {
+     "q": "how much sunlight do my vegetable plants need",
+     "category": "paraphrase",
+     "expect": [
+      "garden-tomato"
+     ],
+     "got": [
+      "garden-tomato"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 7.491041000000223
+    },
+    {
+     "q": "why did the last streamed message disappear",
+     "category": "paraphrase",
+     "expect": [
+      "nexus-sse",
+      "nexus-sse-fix"
+     ],
+     "got": [
+      "nexus-sse",
+      "handoff-nexus",
+      "handoff-nexus",
+      "handoff-nexus",
+      "nexus-sse-fix"
+     ],
+     "returned": 5,
+     "recall5": 1,
+     "precision5": 0.4,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 7.578542000000198
+    },
+    {
+     "q": "deadline for paying taxes",
+     "category": "paraphrase",
+     "expect": [
+      "finance-tax"
+     ],
+     "got": [
+      "finance-tax"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 8.853207999999995
+    },
+    {
+     "q": "project:atlas where is metadata stored",
+     "category": "project",
+     "expect": [
+      "atlas-meta"
+     ],
+     "got": [
+      "atlas-meta"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 7.232833000000028
+    },
+    {
+     "q": "how are vendor function calling formats unified",
+     "category": "project",
+     "expect": [
+      "nexus-adapter"
+     ],
+     "got": [
+      "nexus-adapter"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 8.169209000000137
+    },
+    {
+     "q": "how do we test controllers before hardware",
+     "category": "project",
+     "expect": [
+      "walker-sim"
+     ],
+     "got": [
+      "walker-sim",
+      "man-nexus-providers",
+      "man-walker-flash",
+      "man-walker-flash"
+     ],
+     "returned": 4,
+     "recall5": 1,
+     "precision5": 0.25,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 10.01541700000007
+    },
+    {
+     "q": "type:decision database for photo catalogue",
+     "category": "decision",
+     "expect": [
+      "atlas-meta"
+     ],
+     "got": [
+      "atlas-meta"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 9.767166000000088
+    },
+    {
+     "q": "what share of the context window is reserved for the answer",
+     "category": "decision",
+     "expect": [
+      "nexus-budget"
+     ],
+     "got": [
+      "nexus-budget"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 16.788666999999805
+    },
+    {
+     "q": "is:superseded how did we store metadata before",
+     "category": "history",
+     "expect": [
+      "atlas-old-db"
+     ],
+     "got": [
+      "atlas-meta",
+      "atlas-old-db"
+     ],
+     "returned": 2,
+     "recall5": 1,
+     "precision5": 0.5,
+     "rr": 0.5,
+     "hit1": 0,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 10.23962500000016
+    },
+    {
+     "q": "what is a CPG",
+     "category": "alias",
+     "expect": [
+      "walker-cpg"
+     ],
+     "got": [
+      "walker-cpg",
+      "walker-sim"
+     ],
+     "returned": 2,
+     "recall5": 1,
+     "precision5": 0.5,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 10.875999999999749
+    },
+    {
+     "q": "what did DP build",
+     "category": "alias",
+     "expect": [
+      "devon",
+      "devon-link"
+     ],
+     "got": [
+      "devon",
+      "devon-link"
+     ],
+     "returned": 2,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 10.628791999999976
+    },
+    {
+     "q": "who works with Mira Okafor on research",
+     "category": "entity",
+     "expect": [
+      "mira",
+      "walker-goal"
+     ],
+     "got": [
+      "mira",
+      "walker-goal"
+     ],
+     "returned": 2,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 14.002874999999676
+    },
+    {
+     "q": "who owns the adapter tests",
+     "category": "entity",
+     "expect": [
+      "devon-link"
+     ],
+     "got": [
+      "devon-link",
+      "man-nexus-providers"
+     ],
+     "returned": 2,
+     "recall5": 1,
+     "precision5": 0.5,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 13.641415999999936
+    },
+    {
+     "q": "how do I restore a photo library from backup",
+     "category": "manual",
+     "expect": [
+      "man-atlas-backup"
+     ],
+     "got": [
+      "man-atlas-backup",
+      null
+     ],
+     "returned": 2,
+     "recall5": 1,
+     "precision5": 0.5,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 8.000999999999749
+    },
+    {
+     "q": "steps to flash the motor controller",
+     "category": "manual",
+     "expect": [
+      "man-walker-flash"
+     ],
+     "got": [
+      "man-walker-flash",
+      "man-walker-flash"
+     ],
+     "returned": 2,
+     "recall5": 1,
+     "precision5": 0.5,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 8.481791000000158
+    },
+    {
+     "q": "which errors must provider adapters treat as retryable",
+     "category": "manual",
+     "expect": [
+      "man-nexus-providers",
+      "nexus-retry"
+     ],
+     "got": [
+      "man-nexus-providers",
+      "nexus-retry",
+      "nexus-retry5"
+     ],
+     "returned": 3,
+     "recall5": 1,
+     "precision5": 0.6666666666666666,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 12.47479199999998
+    },
+    {
+     "q": "what was left unfinished in the last streaming session",
+     "category": "handoff",
+     "expect": [
+      "handoff-nexus"
+     ],
+     "got": [
+      "handoff-nexus",
+      "nexus-sse",
+      "handoff-nexus",
+      "handoff-nexus"
+     ],
+     "returned": 4,
+     "recall5": 1,
+     "precision5": 0.25,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 0,
+     "ms": 8.56775000000016
+    },
+    {
+     "q": "how many times does the agent loop retry",
+     "category": "contradiction",
+     "expect": [
+      "nexus-retry",
+      "nexus-retry5"
+     ],
+     "got": [
+      "nexus-retry",
+      "nexus-retry5"
+     ],
+     "returned": 2,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 8.784791999999925
+    },
+    {
+     "q": "can the runtime run commands that a tool returns",
+     "category": "constraint",
+     "expect": [
+      "nexus-constraint"
+     ],
+     "got": [
+      "nexus-constraint",
+      null
+     ],
+     "returned": 2,
+     "recall5": 1,
+     "precision5": 0.5,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 9.727792000000136
+    },
+    {
+     "q": "medieval french poetry meter",
+     "category": "unrelated",
+     "expect": [],
+     "got": [],
+     "returned": 0,
+     "recall5": null,
+     "precision5": null,
+     "rr": null,
+     "hit1": null,
+     "unrelatedHits": 0,
+     "ctx": null,
+     "ms": 8.895250000000033
+    },
+    {
+     "q": "learning to play the bagpipes",
+     "category": "unrelated",
+     "expect": [],
+     "got": [],
+     "returned": 0,
+     "recall5": null,
+     "precision5": null,
+     "rr": null,
+     "hit1": null,
+     "unrelatedHits": 0,
+     "ctx": null,
+     "ms": 7.695874999999887
+    },
+    {
+     "q": "how do volcanoes form",
+     "category": "unrelated",
+     "expect": [],
+     "got": [],
+     "returned": 0,
+     "recall5": null,
+     "precision5": null,
+     "rr": null,
+     "hit1": null,
+     "unrelatedHits": 0,
+     "ctx": null,
+     "ms": 7.799082999999882
+    },
+    {
+     "q": "Kubernetes ingress controller setup",
+     "category": "unrelated",
+     "expect": [],
+     "got": [],
+     "returned": 0,
+     "recall5": null,
+     "precision5": null,
+     "rr": null,
+     "hit1": null,
+     "unrelatedHits": 0,
+     "ctx": null,
+     "ms": 8.650916000000052
+    }
+   ]
+  },
+  {
+   "config": "semantic only (nomic-embed-text)",
+   "embed_ms": 3,
+   "recall_at_5": 0.862,
+   "hit_at_1": 0.862,
+   "mrr": 0.879,
+   "precision_at_5": 0.811,
+   "context_recall": 0.897,
+   "unrelated_queries_with_results": "0/4",
+   "p50_ms": 10.1,
+   "p95_ms": 14.9,
+   "by_category": {
+    "factual": 1,
+    "paraphrase": 0.667,
+    "project": 1,
+    "decision": 0.5,
+    "history": 1,
+    "alias": 1,
+    "entity": 1,
+    "manual": 1,
+    "handoff": 1,
+    "contradiction": 1,
+    "constraint": 1,
+    "unrelated": 1
+   },
+   "per": [
+    {
+     "q": "how much torque do the leg motors have",
+     "category": "factual",
+     "expect": [
+      "walker-motor"
+     ],
+     "got": [
+      "walker-motor"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 10.602416999999605
+    },
+    {
+     "q": "penicillin allergy",
+     "category": "factual",
+     "expect": [
+      "health-allergy"
+     ],
+     "got": [
+      "health-allergy"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 9.398791000000074
+    },
+    {
+     "q": "when does my passport expire",
+     "category": "factual",
+     "expect": [
+      "travel-passport"
+     ],
+     "got": [
+      "travel-passport"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 8.909415999999965
+    },
+    {
+     "q": "perceptual hash duplicate photos",
+     "category": "factual",
+     "expect": [
+      "atlas-dup"
+     ],
+     "got": [
+      "atlas-dup"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 9.191417000000001
+    },
+    {
+     "q": "do pictures get uploaded to the cloud for face recognition",
+     "category": "paraphrase",
+     "expect": [
+      "atlas-privacy"
+     ],
+     "got": [
+      "atlas-privacy",
+      null,
+      "atlas-meta"
+     ],
+     "returned": 3,
+     "recall5": 1,
+     "precision5": 0.3333333333333333,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 9.968792000000121
+    },
+    {
+     "q": "why did the disk fill up with preview images",
+     "category": "paraphrase",
+     "expect": [
+      "atlas-thumb-bug",
+      "atlas-thumb-fix"
+     ],
+     "got": [],
+     "returned": 0,
+     "recall5": 0,
+     "precision5": null,
+     "rr": 0,
+     "hit1": 0,
+     "unrelatedHits": null,
+     "ctx": 0,
+     "ms": 8.625082999999904
+    },
+    {
+     "q": "what happens when a vendor API call fails",
+     "category": "paraphrase",
+     "expect": [
+      "nexus-retry",
+      "nexus-retry5"
+     ],
+     "got": [
+      "nexus-retry",
+      "nexus-adapter"
+     ],
+     "returned": 2,
+     "recall5": 0.5,
+     "precision5": 0.5,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 10.658042000000023
+    },
+    {
+     "q": "the robot falls over on soft floors",
+     "category": "paraphrase",
+     "expect": [
+      "walker-fall"
+     ],
+     "got": [
+      "walker-fall"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 10.638167000000067
+    },
+    {
+     "q": "how should I write my git history",
+     "category": "paraphrase",
+     "expect": [
+      "pref-commits"
+     ],
+     "got": [],
+     "returned": 0,
+     "recall5": 0,
+     "precision5": null,
+     "rr": 0,
+     "hit1": 0,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 11.53041600000006
+    },
+    {
+     "q": "my garden pile smells bad",
+     "category": "paraphrase",
+     "expect": [
+      "garden-compost"
+     ],
+     "got": [
+      "garden-compost"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 10.095749999999953
+    },
+    {
+     "q": "how much sunlight do my vegetable plants need",
+     "category": "paraphrase",
+     "expect": [
+      "garden-tomato"
+     ],
+     "got": [
+      "garden-tomato"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 10.970291000000088
+    },
+    {
+     "q": "why did the last streamed message disappear",
+     "category": "paraphrase",
+     "expect": [
+      "nexus-sse",
+      "nexus-sse-fix"
+     ],
+     "got": [
+      "nexus-sse",
+      "handoff-nexus"
+     ],
+     "returned": 2,
+     "recall5": 0.5,
+     "precision5": 0.5,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 14.854084000000057
+    },
+    {
+     "q": "deadline for paying taxes",
+     "category": "paraphrase",
+     "expect": [
+      "finance-tax"
+     ],
+     "got": [
+      "finance-tax"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 14.088666000000103
+    },
+    {
+     "q": "project:atlas where is metadata stored",
+     "category": "project",
+     "expect": [
+      "atlas-meta"
+     ],
+     "got": [
+      "atlas-meta"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 13.380500000000211
+    },
+    {
+     "q": "how are vendor function calling formats unified",
+     "category": "project",
+     "expect": [
+      "nexus-adapter"
+     ],
+     "got": [
+      "nexus-adapter"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 7.765915999999834
+    },
+    {
+     "q": "how do we test controllers before hardware",
+     "category": "project",
+     "expect": [
+      "walker-sim"
+     ],
+     "got": [
+      "walker-sim",
+      "man-walker-flash",
+      "man-walker-flash"
+     ],
+     "returned": 3,
+     "recall5": 1,
+     "precision5": 0.3333333333333333,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 7.920166000000336
+    },
+    {
+     "q": "type:decision database for photo catalogue",
+     "category": "decision",
+     "expect": [
+      "atlas-meta"
+     ],
+     "got": [],
+     "returned": 0,
+     "recall5": 0,
+     "precision5": null,
+     "rr": 0,
+     "hit1": 0,
+     "unrelatedHits": null,
+     "ctx": 0,
+     "ms": 7.851374999999734
+    },
+    {
+     "q": "what share of the context window is reserved for the answer",
+     "category": "decision",
+     "expect": [
+      "nexus-budget"
+     ],
+     "got": [
+      "nexus-budget"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 13.497749999999996
+    },
+    {
+     "q": "is:superseded how did we store metadata before",
+     "category": "history",
+     "expect": [
+      "atlas-old-db"
+     ],
+     "got": [
+      "atlas-meta",
+      "atlas-old-db"
+     ],
+     "returned": 2,
+     "recall5": 1,
+     "precision5": 0.5,
+     "rr": 0.5,
+     "hit1": 0,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 9.588541000000077
+    },
+    {
+     "q": "what is a CPG",
+     "category": "alias",
+     "expect": [
+      "walker-cpg"
+     ],
+     "got": [
+      "walker-cpg",
+      "walker-sim"
+     ],
+     "returned": 2,
+     "recall5": 1,
+     "precision5": 0.5,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 7.870165999999699
+    },
+    {
+     "q": "what did DP build",
+     "category": "alias",
+     "expect": [
+      "devon",
+      "devon-link"
+     ],
+     "got": [
+      "devon",
+      "devon-link"
+     ],
+     "returned": 2,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 8.592000000000098
+    },
+    {
+     "q": "who works with Mira Okafor on research",
+     "category": "entity",
+     "expect": [
+      "mira",
+      "walker-goal"
+     ],
+     "got": [
+      "mira",
+      "walker-goal"
+     ],
+     "returned": 2,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 10.035499999999956
+    },
+    {
+     "q": "who owns the adapter tests",
+     "category": "entity",
+     "expect": [
+      "devon-link"
+     ],
+     "got": [
+      "devon-link"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 7.844625000000178
+    },
+    {
+     "q": "how do I restore a photo library from backup",
+     "category": "manual",
+     "expect": [
+      "man-atlas-backup"
+     ],
+     "got": [
+      "man-atlas-backup"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 8.881333000000268
+    },
+    {
+     "q": "steps to flash the motor controller",
+     "category": "manual",
+     "expect": [
+      "man-walker-flash"
+     ],
+     "got": [
+      "man-walker-flash",
+      "man-walker-flash"
+     ],
+     "returned": 2,
+     "recall5": 1,
+     "precision5": 0.5,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 10.129832999999962
+    },
+    {
+     "q": "which errors must provider adapters treat as retryable",
+     "category": "manual",
+     "expect": [
+      "man-nexus-providers",
+      "nexus-retry"
+     ],
+     "got": [
+      "man-nexus-providers",
+      "nexus-retry",
+      "nexus-retry5"
+     ],
+     "returned": 3,
+     "recall5": 1,
+     "precision5": 0.6666666666666666,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 15.59720900000002
+    },
+    {
+     "q": "what was left unfinished in the last streaming session",
+     "category": "handoff",
+     "expect": [
+      "handoff-nexus"
+     ],
+     "got": [
+      "handoff-nexus",
+      "handoff-nexus",
+      "nexus-sse",
+      "handoff-nexus"
+     ],
+     "returned": 4,
+     "recall5": 1,
+     "precision5": 0.25,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 0,
+     "ms": 11.153041999999914
+    },
+    {
+     "q": "how many times does the agent loop retry",
+     "category": "contradiction",
+     "expect": [
+      "nexus-retry",
+      "nexus-retry5"
+     ],
+     "got": [
+      "nexus-retry",
+      "nexus-retry5"
+     ],
+     "returned": 2,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 9.131333000000268
+    },
+    {
+     "q": "can the runtime run commands that a tool returns",
+     "category": "constraint",
+     "expect": [
+      "nexus-constraint"
+     ],
+     "got": [
+      "nexus-constraint"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 10.94170800000029
+    },
+    {
+     "q": "medieval french poetry meter",
+     "category": "unrelated",
+     "expect": [],
+     "got": [],
+     "returned": 0,
+     "recall5": null,
+     "precision5": null,
+     "rr": null,
+     "hit1": null,
+     "unrelatedHits": 0,
+     "ctx": null,
+     "ms": 10.470624999999927
+    },
+    {
+     "q": "learning to play the bagpipes",
+     "category": "unrelated",
+     "expect": [],
+     "got": [],
+     "returned": 0,
+     "recall5": null,
+     "precision5": null,
+     "rr": null,
+     "hit1": null,
+     "unrelatedHits": 0,
+     "ctx": null,
+     "ms": 12.371375000000171
+    },
+    {
+     "q": "how do volcanoes form",
+     "category": "unrelated",
+     "expect": [],
+     "got": [],
+     "returned": 0,
+     "recall5": null,
+     "precision5": null,
+     "rr": null,
+     "hit1": null,
+     "unrelatedHits": 0,
+     "ctx": null,
+     "ms": 10.249708000000282
+    },
+    {
+     "q": "Kubernetes ingress controller setup",
+     "category": "unrelated",
+     "expect": [],
+     "got": [],
+     "returned": 0,
+     "recall5": null,
+     "precision5": null,
+     "rr": null,
+     "hit1": null,
+     "unrelatedHits": 0,
+     "ctx": null,
+     "ms": 14.046291999999994
+    }
+   ]
+  },
+  {
+   "config": "hybrid + all-minilm",
+   "embed_ms": 843,
+   "recall_at_5": 0.914,
+   "hit_at_1": 0.897,
+   "mrr": 0.931,
+   "precision_at_5": 0.776,
+   "context_recall": 0.966,
+   "unrelated_queries_with_results": "0/4",
+   "p50_ms": 5.1,
+   "p95_ms": 7.4,
+   "by_category": {
+    "factual": 1,
+    "paraphrase": 0.778,
+    "project": 1,
+    "decision": 1,
+    "history": 1,
+    "alias": 1,
+    "entity": 1,
+    "manual": 0.833,
+    "handoff": 1,
+    "contradiction": 1,
+    "constraint": 1,
+    "unrelated": 1
+   },
+   "per": [
+    {
+     "q": "how much torque do the leg motors have",
+     "category": "factual",
+     "expect": [
+      "walker-motor"
+     ],
+     "got": [
+      "walker-motor"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 7.246625000000677
+    },
+    {
+     "q": "penicillin allergy",
+     "category": "factual",
+     "expect": [
+      "health-allergy"
+     ],
+     "got": [
+      "health-allergy"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 5.134208000000399
+    },
+    {
+     "q": "when does my passport expire",
+     "category": "factual",
+     "expect": [
+      "travel-passport"
+     ],
+     "got": [
+      "travel-passport"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 4.415750000000116
+    },
+    {
+     "q": "perceptual hash duplicate photos",
+     "category": "factual",
+     "expect": [
+      "atlas-dup"
+     ],
+     "got": [
+      "atlas-dup"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 4.5798750000003565
+    },
+    {
+     "q": "do pictures get uploaded to the cloud for face recognition",
+     "category": "paraphrase",
+     "expect": [
+      "atlas-privacy"
+     ],
+     "got": [
+      "atlas-privacy",
+      null
+     ],
+     "returned": 2,
+     "recall5": 1,
+     "precision5": 0.5,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 4.56920799999989
+    },
+    {
+     "q": "why did the disk fill up with preview images",
+     "category": "paraphrase",
+     "expect": [
+      "atlas-thumb-bug",
+      "atlas-thumb-fix"
+     ],
+     "got": [
+      "atlas-thumb-bug"
+     ],
+     "returned": 1,
+     "recall5": 0.5,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 6.028874999999971
+    },
+    {
+     "q": "what happens when a vendor API call fails",
+     "category": "paraphrase",
+     "expect": [
+      "nexus-retry",
+      "nexus-retry5"
+     ],
+     "got": [
+      "nexus-adapter",
+      "nexus-retry"
+     ],
+     "returned": 2,
+     "recall5": 0.5,
+     "precision5": 0.5,
+     "rr": 0.5,
+     "hit1": 0,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 4.561249999999745
+    },
+    {
+     "q": "the robot falls over on soft floors",
+     "category": "paraphrase",
+     "expect": [
+      "walker-fall"
+     ],
+     "got": [
+      "walker-fall"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 5.034832999999708
+    },
+    {
+     "q": "how should I write my git history",
+     "category": "paraphrase",
+     "expect": [
+      "pref-commits"
+     ],
+     "got": [
+      null,
+      null,
+      null
+     ],
+     "returned": 3,
+     "recall5": 0,
+     "precision5": 0,
+     "rr": 0,
+     "hit1": 0,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 4.827959000000192
+    },
+    {
+     "q": "my garden pile smells bad",
+     "category": "paraphrase",
+     "expect": [
+      "garden-compost"
+     ],
+     "got": [
+      "garden-compost"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 4.59479199999987
+    },
+    {
+     "q": "how much sunlight do my vegetable plants need",
+     "category": "paraphrase",
+     "expect": [
+      "garden-tomato"
+     ],
+     "got": [
+      "garden-tomato"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 4.813333000000057
+    },
+    {
+     "q": "why did the last streamed message disappear",
+     "category": "paraphrase",
+     "expect": [
+      "nexus-sse",
+      "nexus-sse-fix"
+     ],
+     "got": [
+      "nexus-sse",
+      "nexus-sse-fix"
+     ],
+     "returned": 2,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 5.018082999999933
+    },
+    {
+     "q": "deadline for paying taxes",
+     "category": "paraphrase",
+     "expect": [
+      "finance-tax"
+     ],
+     "got": [
+      "finance-tax"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 4.799750000000131
+    },
+    {
+     "q": "project:atlas where is metadata stored",
+     "category": "project",
+     "expect": [
+      "atlas-meta"
+     ],
+     "got": [
+      "atlas-meta"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 4.554333000000042
+    },
+    {
+     "q": "how are vendor function calling formats unified",
+     "category": "project",
+     "expect": [
+      "nexus-adapter"
+     ],
+     "got": [
+      "nexus-adapter"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 4.801583000000392
+    },
+    {
+     "q": "how do we test controllers before hardware",
+     "category": "project",
+     "expect": [
+      "walker-sim"
+     ],
+     "got": [
+      "walker-sim",
+      "man-nexus-providers"
+     ],
+     "returned": 2,
+     "recall5": 1,
+     "precision5": 0.5,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 6.11620799999946
+    },
+    {
+     "q": "type:decision database for photo catalogue",
+     "category": "decision",
+     "expect": [
+      "atlas-meta"
+     ],
+     "got": [
+      "atlas-meta"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 4.701000000000022
+    },
+    {
+     "q": "what share of the context window is reserved for the answer",
+     "category": "decision",
+     "expect": [
+      "nexus-budget"
+     ],
+     "got": [
+      "nexus-budget"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 5.63208399999985
+    },
+    {
+     "q": "is:superseded how did we store metadata before",
+     "category": "history",
+     "expect": [
+      "atlas-old-db"
+     ],
+     "got": [
+      "atlas-meta",
+      "atlas-old-db"
+     ],
+     "returned": 2,
+     "recall5": 1,
+     "precision5": 0.5,
+     "rr": 0.5,
+     "hit1": 0,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 5.809584000000541
+    },
+    {
+     "q": "what is a CPG",
+     "category": "alias",
+     "expect": [
+      "walker-cpg"
+     ],
+     "got": [
+      "walker-cpg",
+      "walker-sim"
+     ],
+     "returned": 2,
+     "recall5": 1,
+     "precision5": 0.5,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 5.0275000000001455
+    },
+    {
+     "q": "what did DP build",
+     "category": "alias",
+     "expect": [
+      "devon",
+      "devon-link"
+     ],
+     "got": [
+      "devon",
+      "devon-link"
+     ],
+     "returned": 2,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 5.371667000000343
+    },
+    {
+     "q": "who works with Mira Okafor on research",
+     "category": "entity",
+     "expect": [
+      "mira",
+      "walker-goal"
+     ],
+     "got": [
+      "mira",
+      "walker-goal"
+     ],
+     "returned": 2,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 5.935167000000547
+    },
+    {
+     "q": "who owns the adapter tests",
+     "category": "entity",
+     "expect": [
+      "devon-link"
+     ],
+     "got": [
+      "devon-link",
+      "man-nexus-providers"
+     ],
+     "returned": 2,
+     "recall5": 1,
+     "precision5": 0.5,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 6.047291999999288
+    },
+    {
+     "q": "how do I restore a photo library from backup",
+     "category": "manual",
+     "expect": [
+      "man-atlas-backup"
+     ],
+     "got": [
+      "man-atlas-backup",
+      null
+     ],
+     "returned": 2,
+     "recall5": 1,
+     "precision5": 0.5,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 7.383708000000297
+    },
+    {
+     "q": "steps to flash the motor controller",
+     "category": "manual",
+     "expect": [
+      "man-walker-flash"
+     ],
+     "got": [
+      "man-walker-flash",
+      "man-walker-flash"
+     ],
+     "returned": 2,
+     "recall5": 1,
+     "precision5": 0.5,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 5.488083999999617
+    },
+    {
+     "q": "which errors must provider adapters treat as retryable",
+     "category": "manual",
+     "expect": [
+      "man-nexus-providers",
+      "nexus-retry"
+     ],
+     "got": [
+      "man-nexus-providers",
+      "nexus-retry5"
+     ],
+     "returned": 2,
+     "recall5": 0.5,
+     "precision5": 0.5,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 6.253208000000086
+    },
+    {
+     "q": "what was left unfinished in the last streaming session",
+     "category": "handoff",
+     "expect": [
+      "handoff-nexus"
+     ],
+     "got": [
+      "handoff-nexus",
+      "handoff-nexus"
+     ],
+     "returned": 2,
+     "recall5": 1,
+     "precision5": 0.5,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 0,
+     "ms": 5.600749999999607
+    },
+    {
+     "q": "how many times does the agent loop retry",
+     "category": "contradiction",
+     "expect": [
+      "nexus-retry",
+      "nexus-retry5"
+     ],
+     "got": [
+      "nexus-retry",
+      "nexus-retry5"
+     ],
+     "returned": 2,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 7.430833999999777
+    },
+    {
+     "q": "can the runtime run commands that a tool returns",
+     "category": "constraint",
+     "expect": [
+      "nexus-constraint"
+     ],
+     "got": [
+      "nexus-constraint",
+      null
+     ],
+     "returned": 2,
+     "recall5": 1,
+     "precision5": 0.5,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 6.265542000000096
+    },
+    {
+     "q": "medieval french poetry meter",
+     "category": "unrelated",
+     "expect": [],
+     "got": [],
+     "returned": 0,
+     "recall5": null,
+     "precision5": null,
+     "rr": null,
+     "hit1": null,
+     "unrelatedHits": 0,
+     "ctx": null,
+     "ms": 5.031082999999853
+    },
+    {
+     "q": "learning to play the bagpipes",
+     "category": "unrelated",
+     "expect": [],
+     "got": [],
+     "returned": 0,
+     "recall5": null,
+     "precision5": null,
+     "rr": null,
+     "hit1": null,
+     "unrelatedHits": 0,
+     "ctx": null,
+     "ms": 4.989417000000685
+    },
+    {
+     "q": "how do volcanoes form",
+     "category": "unrelated",
+     "expect": [],
+     "got": [],
+     "returned": 0,
+     "recall5": null,
+     "precision5": null,
+     "rr": null,
+     "hit1": null,
+     "unrelatedHits": 0,
+     "ctx": null,
+     "ms": 6.582833000000392
+    },
+    {
+     "q": "Kubernetes ingress controller setup",
+     "category": "unrelated",
+     "expect": [],
+     "got": [],
+     "returned": 0,
+     "recall5": null,
+     "precision5": null,
+     "rr": null,
+     "hit1": null,
+     "unrelatedHits": 0,
+     "ctx": null,
+     "ms": 5.376416999999492
+    }
+   ]
+  },
+  {
+   "config": "semantic only (all-minilm)",
+   "embed_ms": 2,
+   "recall_at_5": 0.862,
+   "hit_at_1": 0.897,
+   "mrr": 0.914,
+   "precision_at_5": 0.907,
+   "context_recall": 0.931,
+   "unrelated_queries_with_results": "0/4",
+   "p50_ms": 5.2,
+   "p95_ms": 7,
+   "by_category": {
+    "factual": 1,
+    "paraphrase": 0.667,
+    "project": 1,
+    "decision": 1,
+    "history": 1,
+    "alias": 1,
+    "entity": 1,
+    "manual": 0.833,
+    "handoff": 1,
+    "contradiction": 0.5,
+    "constraint": 1,
+    "unrelated": 1
+   },
+   "per": [
+    {
+     "q": "how much torque do the leg motors have",
+     "category": "factual",
+     "expect": [
+      "walker-motor"
+     ],
+     "got": [
+      "walker-motor"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 5.927499999999782
+    },
+    {
+     "q": "penicillin allergy",
+     "category": "factual",
+     "expect": [
+      "health-allergy"
+     ],
+     "got": [
+      "health-allergy"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 5.0853750000005675
+    },
+    {
+     "q": "when does my passport expire",
+     "category": "factual",
+     "expect": [
+      "travel-passport"
+     ],
+     "got": [
+      "travel-passport"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 4.921666000000187
+    },
+    {
+     "q": "perceptual hash duplicate photos",
+     "category": "factual",
+     "expect": [
+      "atlas-dup"
+     ],
+     "got": [
+      "atlas-dup"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 6.972208000000137
+    },
+    {
+     "q": "do pictures get uploaded to the cloud for face recognition",
+     "category": "paraphrase",
+     "expect": [
+      "atlas-privacy"
+     ],
+     "got": [
+      "atlas-privacy",
+      null
+     ],
+     "returned": 2,
+     "recall5": 1,
+     "precision5": 0.5,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 5.3937919999998485
+    },
+    {
+     "q": "why did the disk fill up with preview images",
+     "category": "paraphrase",
+     "expect": [
+      "atlas-thumb-bug",
+      "atlas-thumb-fix"
+     ],
+     "got": [
+      "atlas-thumb-bug"
+     ],
+     "returned": 1,
+     "recall5": 0.5,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 5.29516700000022
+    },
+    {
+     "q": "what happens when a vendor API call fails",
+     "category": "paraphrase",
+     "expect": [
+      "nexus-retry",
+      "nexus-retry5"
+     ],
+     "got": [],
+     "returned": 0,
+     "recall5": 0,
+     "precision5": null,
+     "rr": 0,
+     "hit1": 0,
+     "unrelatedHits": null,
+     "ctx": 0,
+     "ms": 5.530042000000321
+    },
+    {
+     "q": "the robot falls over on soft floors",
+     "category": "paraphrase",
+     "expect": [
+      "walker-fall"
+     ],
+     "got": [
+      "walker-fall"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 5.46337499999936
+    },
+    {
+     "q": "how should I write my git history",
+     "category": "paraphrase",
+     "expect": [
+      "pref-commits"
+     ],
+     "got": [],
+     "returned": 0,
+     "recall5": 0,
+     "precision5": null,
+     "rr": 0,
+     "hit1": 0,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 5.629708999999821
+    },
+    {
+     "q": "my garden pile smells bad",
+     "category": "paraphrase",
+     "expect": [
+      "garden-compost"
+     ],
+     "got": [
+      "garden-compost"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 4.933207999999468
+    },
+    {
+     "q": "how much sunlight do my vegetable plants need",
+     "category": "paraphrase",
+     "expect": [
+      "garden-tomato"
+     ],
+     "got": [
+      "garden-tomato"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 5.2693749999998545
+    },
+    {
+     "q": "why did the last streamed message disappear",
+     "category": "paraphrase",
+     "expect": [
+      "nexus-sse",
+      "nexus-sse-fix"
+     ],
+     "got": [
+      "nexus-sse"
+     ],
+     "returned": 1,
+     "recall5": 0.5,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 5.407457999999679
+    },
+    {
+     "q": "deadline for paying taxes",
+     "category": "paraphrase",
+     "expect": [
+      "finance-tax"
+     ],
+     "got": [
+      "finance-tax"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 5.092249999999694
+    },
+    {
+     "q": "project:atlas where is metadata stored",
+     "category": "project",
+     "expect": [
+      "atlas-meta"
+     ],
+     "got": [
+      "atlas-meta"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 5.156833000000006
+    },
+    {
+     "q": "how are vendor function calling formats unified",
+     "category": "project",
+     "expect": [
+      "nexus-adapter"
+     ],
+     "got": [
+      "nexus-adapter"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 5.144333999999617
+    },
+    {
+     "q": "how do we test controllers before hardware",
+     "category": "project",
+     "expect": [
+      "walker-sim"
+     ],
+     "got": [
+      "walker-sim"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 5.226375000000189
+    },
+    {
+     "q": "type:decision database for photo catalogue",
+     "category": "decision",
+     "expect": [
+      "atlas-meta"
+     ],
+     "got": [
+      "atlas-meta"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 5.3512909999999465
+    },
+    {
+     "q": "what share of the context window is reserved for the answer",
+     "category": "decision",
+     "expect": [
+      "nexus-budget"
+     ],
+     "got": [
+      "nexus-budget"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 5.743916999999783
+    },
+    {
+     "q": "is:superseded how did we store metadata before",
+     "category": "history",
+     "expect": [
+      "atlas-old-db"
+     ],
+     "got": [
+      "atlas-meta",
+      "atlas-old-db"
+     ],
+     "returned": 2,
+     "recall5": 1,
+     "precision5": 0.5,
+     "rr": 0.5,
+     "hit1": 0,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 5.044041000000107
+    },
+    {
+     "q": "what is a CPG",
+     "category": "alias",
+     "expect": [
+      "walker-cpg"
+     ],
+     "got": [
+      "walker-cpg",
+      "walker-sim"
+     ],
+     "returned": 2,
+     "recall5": 1,
+     "precision5": 0.5,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 4.854792000000089
+    },
+    {
+     "q": "what did DP build",
+     "category": "alias",
+     "expect": [
+      "devon",
+      "devon-link"
+     ],
+     "got": [
+      "devon",
+      "devon-link"
+     ],
+     "returned": 2,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 5.105209000000286
+    },
+    {
+     "q": "who works with Mira Okafor on research",
+     "category": "entity",
+     "expect": [
+      "mira",
+      "walker-goal"
+     ],
+     "got": [
+      "mira",
+      "walker-goal"
+     ],
+     "returned": 2,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 5.606665999999677
+    },
+    {
+     "q": "who owns the adapter tests",
+     "category": "entity",
+     "expect": [
+      "devon-link"
+     ],
+     "got": [
+      "devon-link"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 5.001541000000543
+    },
+    {
+     "q": "how do I restore a photo library from backup",
+     "category": "manual",
+     "expect": [
+      "man-atlas-backup"
+     ],
+     "got": [
+      "man-atlas-backup"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 5.198457999999846
+    },
+    {
+     "q": "steps to flash the motor controller",
+     "category": "manual",
+     "expect": [
+      "man-walker-flash"
+     ],
+     "got": [
+      "man-walker-flash"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 4.996042000000671
+    },
+    {
+     "q": "which errors must provider adapters treat as retryable",
+     "category": "manual",
+     "expect": [
+      "man-nexus-providers",
+      "nexus-retry"
+     ],
+     "got": [
+      "man-nexus-providers",
+      "nexus-retry5"
+     ],
+     "returned": 2,
+     "recall5": 0.5,
+     "precision5": 0.5,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 5.291917000000467
+    },
+    {
+     "q": "what was left unfinished in the last streaming session",
+     "category": "handoff",
+     "expect": [
+      "handoff-nexus"
+     ],
+     "got": [
+      "handoff-nexus",
+      "handoff-nexus"
+     ],
+     "returned": 2,
+     "recall5": 1,
+     "precision5": 0.5,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 0,
+     "ms": 5.8292499999997744
+    },
+    {
+     "q": "how many times does the agent loop retry",
+     "category": "contradiction",
+     "expect": [
+      "nexus-retry",
+      "nexus-retry5"
+     ],
+     "got": [
+      "nexus-retry"
+     ],
+     "returned": 1,
+     "recall5": 0.5,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 6.982500000000073
+    },
+    {
+     "q": "can the runtime run commands that a tool returns",
+     "category": "constraint",
+     "expect": [
+      "nexus-constraint"
+     ],
+     "got": [
+      "nexus-constraint"
+     ],
+     "returned": 1,
+     "recall5": 1,
+     "precision5": 1,
+     "rr": 1,
+     "hit1": 1,
+     "unrelatedHits": null,
+     "ctx": 1,
+     "ms": 5.275583000000552
+    },
+    {
+     "q": "medieval french poetry meter",
+     "category": "unrelated",
+     "expect": [],
+     "got": [],
+     "returned": 0,
+     "recall5": null,
+     "precision5": null,
+     "rr": null,
+     "hit1": null,
+     "unrelatedHits": 0,
+     "ctx": null,
+     "ms": 4.821624999999585
+    },
+    {
+     "q": "learning to play the bagpipes",
+     "category": "unrelated",
+     "expect": [],
+     "got": [],
+     "returned": 0,
+     "recall5": null,
+     "precision5": null,
+     "rr": null,
+     "hit1": null,
+     "unrelatedHits": 0,
+     "ctx": null,
+     "ms": 5.1657920000006925
+    },
+    {
+     "q": "how do volcanoes form",
+     "category": "unrelated",
+     "expect": [],
+     "got": [],
+     "returned": 0,
+     "recall5": null,
+     "precision5": null,
+     "rr": null,
+     "hit1": null,
+     "unrelatedHits": 0,
+     "ctx": null,
+     "ms": 4.9701670000004015
+    },
+    {
+     "q": "Kubernetes ingress controller setup",
+     "category": "unrelated",
+     "expect": [],
+     "got": [],
+     "returned": 0,
+     "recall5": null,
+     "precision5": null,
+     "rr": null,
+     "hit1": null,
+     "unrelatedHits": 0,
+     "ctx": null,
+     "ms": 5.052708000000166
+    }
+   ]
+  }
+ ]
+}

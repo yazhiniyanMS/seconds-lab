@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.0 — 2026-12-01 — Milestone 4: hybrid retrieval and context engine
+* Local semantic search (Ollama: nomic-embed-text, all-minilm) with measured calibration, incremental/cancellable
+  embedding jobs, model discovery/versioning/migration, `brain model` commands and a Settings panel.
+* Query syntax, exact-title/alias/entity-neighbour signals, durable-knowledge recency, contradiction flags,
+  highlights, pagination, measured search/context caches, modular retrievers.
+* Structure-aware chunking (code/tables/lists intact, line ranges, hierarchy, hashes); index migration v4.
+* Context engine v2: interpretation, constraints, contradictions, graph expansion, per-category limits,
+  include/exclude, research preset, saved custom presets, expand; editable context preview UI.
+* Retrieval API v1, MCP `context_expand`, retrieval evaluation and semantic benchmarks.
+
 ## 0.2.0 — 2026-12-01 — Milestone 3: knowledge graph
 * Graph workspace: Global/Project/Person/Topic brains, combinable filters with presets, search with suggestions,
   four layouts, expand/collapse/focus, context menu, keyboard navigation, list view, diagnostics, timeline, discovery.

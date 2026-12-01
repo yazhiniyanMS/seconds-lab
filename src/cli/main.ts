@@ -14,7 +14,8 @@ import { generateRepoManual, manualFreshness } from '../projects/manuals.ts';
 import { mcpConfigs } from '../mcp/config.ts';
 import { TOOL_NAMES } from '../mcp/server.ts';
 import { watchVault } from '../sync/watcher.ts';
-import { makeProvider, EmbeddingIndex } from '../search/embeddings.ts';
+import { makeProvider, EmbeddingIndex, discoverModels, MODEL_PROFILES } from '../search/embeddings.ts';
+import { spawnSync } from 'node:child_process';
 import { indexDir } from '../vault/home.ts';
 import { rmSync } from 'node:fs';
 
@@ -28,8 +29,10 @@ Vault
   brain use <dir>                             set default vault for this device
   brain status                                vault, index and sync summary
 Search & context
-  brain search "<query>" [--project P] [--kind neuron,manual] [--type decision] [--limit N] [--json]
-  brain context [project] --task "<task>" [--preset minimal|balanced|engineering|deep|historical] [--budget N] [--json]
+  brain search "<query>" [--mode hybrid|keyword|semantic] [--page N] [--project P] [--kind neuron,manual] [--type decision] [--limit N] [--json]
+    query syntax: "exact phrase" prefix* -exclude project:X type:decision person:"Name" tag:T topic:T source:agent status:active since:2026-01 is:superseded
+  brain context [project] --task "<task>" [--preset minimal|balanced|engineering|research|deep|historical] [--budget N]
+    [--max-neurons N --max-chunks N --max-manuals N --max-history N --graph-depth N] [--include REF] [--exclude REF] [--exclude-category C] [--json]
 Memories (neurons)
   brain memory add --type T --title "…" [--content "…"] [--project P] [--tag t] [--importance 1-5] [--confidence 0-1] [--privacy sensitive]
   brain memory list [--type T] [--project P]   |  brain memory get <id>  |  brain memory history <id>
@@ -50,7 +53,9 @@ Inbox & maintenance
 Sync, backup
   brain sync status | conflicts | diff <conflict-path> | resolve <conflict-path> --keep original|conflict|both
   brain backup [--out DIR]  |  brain restore <archive.tar.gz> <new-dir>  |  brain export --jsonl FILE
-  brain index rebuild | status  |  brain embed   |  brain watch
+  brain index rebuild | status  |  brain watch
+Semantic search (local models only)
+  brain model list | pull <name> | use <name>|none | prune     brain embed [--prune]
 AI interoperability
   brain mcp config | serve | tools            |  brain audit [--limit N]
   brain api [--port 7878]                      local HTTP API + desktop UI
@@ -104,19 +109,24 @@ async function main(argv: string[]) {
       case 'search': {
         const q = [sub, ...rest].filter(Boolean).join(' ');
         if (!q) throw new BrainError('USAGE', 'brain search "<query>"');
-        const r = await brain.search.search(q, { project: str(a, 'project'), kinds: list(a, 'kind'), types: list(a, 'type'), limit: num(a, 'limit') ?? 10,
-          privacy: a.flags.sensitive ? ['public', 'normal', 'sensitive'] : undefined, includeSuperseded: !!a.flags.superseded });
+        const limit = num(a, 'limit') ?? 10;
+        const r = await brain.search.search(q, { project: str(a, 'project'), kinds: list(a, 'kind'), types: list(a, 'type'), limit, offset: ((num(a, 'page') ?? 1) - 1) * limit,
+          mode: str(a, 'mode') as any, privacy: a.flags.sensitive ? ['public', 'normal', 'sensitive'] : undefined, includeSuperseded: !!a.flags.superseded, includeProposed: !!a.flags.proposed });
         out(a, r, () => {
           if (!r.hits.length) console.log('No relevant results.');
           for (const h of r.hits) console.log(`${h.score.toFixed(3)}  ${h.ref}\n       ${h.kind}${h.type ? `/${h.type}` : ''}${h.project ? ` [${h.project}]` : ''}  ${h.title}${h.heading ? ` › ${h.heading}` : ''}\n       ${h.snippet}\n       why: ${h.why.join('; ')}`);
-          console.log(`\n${r.hits.length} result(s), ${r.candidates} candidates, ${r.ms} ms, semantic: ${r.semantic}`);
+          const mark = (s: string, hl: [number, number][]) => { let o = '', p = 0; for (const [x, y] of hl) { o += s.slice(p, x) + '\x1b[1m' + s.slice(x, y) + '\x1b[0m'; p = y; } return o + s.slice(p); };
+          void mark;
+          console.log(`\n${r.hits.length} of ${r.total} result(s), ${r.candidates} candidates, ${r.ms} ms, mode ${r.mode}, semantic: ${r.semantic}${r.semanticCoverage ? ` (${r.semanticCoverage.embedded}/${r.semanticCoverage.total} embedded)` : ''}${r.cached ? ', cached' : ''}`);
         });
         break;
       }
       case 'context': {
         const task = str(a, 'task');
         if (!task) throw new BrainError('USAGE', 'brain context [project] --task "<task>"');
-        const p = await brain.context.build({ task, project: sub, person: str(a, 'person'), preset: str(a, 'preset'), budget: num(a, 'budget'), maxTier: num(a, 'tier') });
+        const p = await brain.context.build({ task, project: sub, person: str(a, 'person'), preset: str(a, 'preset'), budget: num(a, 'budget'), maxTier: num(a, 'tier'),
+          maxNeurons: num(a, 'max-neurons'), maxChunks: num(a, 'max-chunks'), maxManuals: num(a, 'max-manuals'), maxHistory: num(a, 'max-history'), graphDepth: num(a, 'graph-depth'),
+          include: list(a, 'include'), exclude: list(a, 'exclude'), excludeCategories: list(a, 'exclude-category') as any, mode: str(a, 'mode') as any });
         out(a, p, () => {
           console.log(p.text);
           console.error(`\n--- ${p.items.length} items, ${p.used}/${p.budget} tokens (est.), ${p.omitted.length} omitted, ${p.ms} ms`);
@@ -224,9 +234,42 @@ async function main(argv: string[]) {
       }
       case 'embed': {
         const p = makeProvider(brain.device.embedding);
-        if (!p) { console.log('Semantic search is disabled. Enable with: brain config embedding ollama <model>   (requires a local Ollama model, e.g. `ollama pull nomic-embed-text`)'); break; }
-        const r = await new EmbeddingIndex(brain.db, p).sync();
-        console.log(`Embedded ${r.embedded} changed item(s); ${r.total} total with ${p.model}`);
+        if (!p) { console.log('Semantic search is disabled. Choose a model: `brain model list`, then `brain model use nomic-embed-text`.'); break; }
+        const ac = new AbortController();
+        process.on('SIGINT', () => { ac.abort(); });
+        const idx = new EmbeddingIndex(brain.db, p);
+        const r = await idx.sync({ signal: ac.signal, onProgress: (x) => { if (process.stderr.isTTY) process.stderr.write(`\r${x.phase} ${x.done}/${x.total} (${x.failed} failed) ${Math.round(x.ms / 1000)}s   `); } });
+        if (process.stderr.isTTY) process.stderr.write('\n');
+        const cov = idx.coverage();
+        console.log(`${r.phase}: embedded ${r.embedded} changed item(s), ${r.failed} failed, ${(r.ms / 1000).toFixed(1)} s with ${p.model}. Coverage ${cov.embedded}/${cov.total}, ${(cov.bytes / 1048576).toFixed(1)} MiB of vectors.${r.error ? ` Last error: ${r.error}` : ''}`);
+        if (a.flags.prune) console.log(`Pruned ${idx.prune()} vector(s) from other models.`);
+        break;
+      }
+      case 'model': {
+        if (!sub || sub === 'list' || sub === 'status') {
+          const d = await discoverModels(brain.device.embedding?.endpoint);
+          out(a, { active: brain.device.embedding, runtime: d, recommended: MODEL_PROFILES, coverage: brain.embeddings?.coverage() }, () => {
+            console.log(`Active: ${brain.device.embedding?.provider === 'ollama' ? brain.device.embedding.model : 'none (keyword + graph ranking only)'}`);
+            if (brain.embeddings) { const c = brain.embeddings.coverage(); console.log(`Coverage: ${c.embedded}/${c.total} items, ${(c.bytes / 1048576).toFixed(1)} MiB`); }
+            console.log(d.available ? `Local runtime (Ollama) models:\n${d.models.map((m) => `  ${m.embedding ? '✓' : ' '} ${m.name.padEnd(24)} ${String(m.sizeMB).padStart(5)} MB  ${m.digest}`).join('\n') || '  (none)'}` : `Local runtime: ${d.error}`);
+            console.log(`Recommended (download size, dims, context):\n${Object.entries(MODEL_PROFILES).map(([k, v]) => `  ${k.padEnd(20)} ${String(v.sizeMB).padStart(5)} MB  ${v.dims}d  ${v.ctx} tok  ${v.note}`).join('\n')}`);
+          });
+        } else if (sub === 'use') {
+          const m = rest[0];
+          if (!m) throw new BrainError('USAGE', 'brain model use <name>|none');
+          if (m !== 'none') { const d = await discoverModels(); if (!d.models.some((x) => x.name === m.replace(/:latest$/, ''))) throw new BrainError('MODEL_MISSING', `${m} is not installed locally. Download it explicitly: brain model pull ${m}`); }
+          brain.setEmbedding(m === 'none' ? { provider: 'none' } : { provider: 'ollama', model: m });
+          console.log(m === 'none' ? 'Semantic search disabled.' : `Using ${m}. Run \`brain embed\` to index (incremental, resumable, Ctrl-C to cancel).`);
+        } else if (sub === 'pull') {
+          const m = rest[0];
+          if (!m || !/^[\w.:-]+$/.test(m)) throw new BrainError('USAGE', 'brain model pull <name>');
+          const prof = MODEL_PROFILES[m];
+          console.log(`Downloading ${m}${prof ? ` (~${prof.sizeMB} MB)` : ''} with Ollama. This is the only command that downloads models.`);
+          const r = spawnSync('ollama', ['pull', m], { stdio: 'inherit' });
+          if (r.status !== 0) throw new BrainError('MODEL_PULL_FAILED', `ollama pull ${m} failed${r.error ? `: ${r.error.message}` : ''}. Is Ollama installed? https://ollama.com`);
+        } else if (sub === 'prune') {
+          console.log(`Removed ${brain.embeddings?.prune() ?? 0} vector(s) from inactive models.`);
+        } else throw new BrainError('USAGE', 'brain model list|use <name>|pull <name>|prune');
         break;
       }
       case 'config': {
@@ -260,7 +303,9 @@ async function main(argv: string[]) {
         const { startApi } = await import('../api/server.ts');
         const s = await startApi(brain, { port: num(a, 'port') ?? 7878 });
         console.log(`BrainOS UI: ${s.url}\n(local only; the token in the URL fragment authorizes this browser session)`);
-        watchVault(brain);
+        // Keep embeddings fresh in the background when semantic search is enabled (incremental).
+        watchVault(brain, { onChange: () => { if (brain.embeddings) brain.startEmbedding(); } });
+        if (brain.embeddings) brain.startEmbedding();
         await new Promise(() => {});
         break;
       }

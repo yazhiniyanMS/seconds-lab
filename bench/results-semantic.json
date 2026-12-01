@@ -1,0 +1,54 @@
+{
+ "date": "2026-12-01T02:28:00.797Z",
+ "machine": "darwin arm64 node v26.13.0",
+ "rows": [
+  {
+   "dims": 384,
+   "vectors": 10000,
+   "first_query_incl_load_ms": 27,
+   "query_median_ms": 6.5,
+   "matrix_mb": 15,
+   "heap_delta_mb": 16
+  },
+  {
+   "dims": 384,
+   "vectors": 25000,
+   "first_query_incl_load_ms": 66,
+   "query_median_ms": 16.3,
+   "matrix_mb": 37,
+   "heap_delta_mb": 15
+  },
+  {
+   "dims": 384,
+   "vectors": 100000,
+   "first_query_incl_load_ms": 255,
+   "query_median_ms": 69.3,
+   "matrix_mb": 146,
+   "heap_delta_mb": 119
+  },
+  {
+   "dims": 768,
+   "vectors": 10000,
+   "first_query_incl_load_ms": 35,
+   "query_median_ms": 10,
+   "matrix_mb": 29,
+   "heap_delta_mb": -88
+  },
+  {
+   "dims": 768,
+   "vectors": 25000,
+   "first_query_incl_load_ms": 79,
+   "query_median_ms": 25.7,
+   "matrix_mb": 73,
+   "heap_delta_mb": 38
+  },
+  {
+   "dims": 768,
+   "vectors": 100000,
+   "first_query_incl_load_ms": 326,
+   "query_median_ms": 106.6,
+   "matrix_mb": 293,
+   "heap_delta_mb": 200
+  }
+ ]
+}

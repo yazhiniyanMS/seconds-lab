@@ -47,6 +47,15 @@ const MIGRATIONS: string[] = [
   CREATE INDEX id_dupes_path ON id_dupes(path);
   DELETE FROM fts; DELETE FROM embeddings; DELETE FROM edges; DELETE FROM docs; DELETE FROM neurons; DELETE FROM id_dupes; DELETE FROM files;
   `,
+  // v4: structure-aware chunks carry location, hierarchy and hash (provenance for retrieval). Rebuilds derived data.
+  `
+  ALTER TABLE docs ADD COLUMN start_line INTEGER;
+  ALTER TABLE docs ADD COLUMN end_line INTEGER;
+  ALTER TABLE docs ADD COLUMN hierarchy TEXT;
+  ALTER TABLE docs ADD COLUMN chunk_hash TEXT;
+  CREATE TABLE IF NOT EXISTS cache_stats (k TEXT PRIMARY KEY, hits INTEGER, misses INTEGER);
+  DELETE FROM fts; DELETE FROM fts_rows; DELETE FROM embeddings; DELETE FROM edges; DELETE FROM docs; DELETE FROM neurons; DELETE FROM id_dupes; DELETE FROM files;
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

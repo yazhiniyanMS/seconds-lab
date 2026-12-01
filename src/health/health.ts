@@ -74,7 +74,7 @@ export function healthReport(brain: Brain): { findings: Finding[]; summary: Reco
     const st = db.prepare(`SELECT MAX(indexed_at) m, COUNT(*) c FROM files WHERE project = ?`).get(p.slug) as any;
     const status = db.prepare(`SELECT updated FROM docs WHERE path = ? AND ord = 0`).get(`projects/${p.slug}/STATUS.md`) as any;
     if (!status) f.push({ check: 'project-docs', severity: 'warn', message: `${p.slug}: STATUS.md missing`, refs: [`doc:projects/${p.slug}/PROJECT.md`], suggestion: 'Run `brain project status-set`.' });
-    else if (/Not yet recorded/.test((db.prepare(`SELECT content FROM docs WHERE path = ? AND ord <= 1 ORDER BY ord DESC LIMIT 1`).get(`projects/${p.slug}/STATUS.md`) as any)?.content ?? ''))
+    else if (/Not yet recorded|^\s*(#[^\n]*\n|\s)*$/.test((db.prepare(`SELECT content FROM docs WHERE path = ? AND ord <= 1 ORDER BY ord DESC LIMIT 1`).get(`projects/${p.slug}/STATUS.md`) as any)?.content ?? ''))
       f.push({ check: 'project-docs', severity: 'info', message: `${p.slug}: status never recorded`, refs: [`doc:projects/${p.slug}/STATUS.md`], suggestion: 'Record current state.' });
     if (p.status === 'active' && status?.updated && (now - Date.parse(status.updated)) / 864e5 > s.project_idle_days)
       f.push({ check: 'project-idle', severity: 'info', message: `${p.slug} is active but status is ${Math.floor((now - Date.parse(status.updated)) / 864e5)} days old`, refs: [], suggestion: 'Update status or mark paused.' });
