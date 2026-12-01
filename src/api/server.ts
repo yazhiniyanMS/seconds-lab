@@ -1,0 +1,159 @@
+import { createServer, type IncomingMessage, type ServerResponse, type Server } from 'node:http';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { BrainError, err } from '../core/errors.ts';
+import { apiToken, tokenOk } from './token.ts';
+import { healthReport } from '../health/health.ts';
+import { syncStatus, findConflicts, resolveConflict, lineDiff, type Resolution } from '../sync/sync.ts';
+import { manualFreshness, generateRepoManual } from '../projects/manuals.ts';
+import { createHandoff, resumeContext } from '../projects/handoff.ts';
+import { mcpConfigs } from '../mcp/config.ts';
+import { TOOL_NAMES } from '../mcp/server.ts';
+import { parseFrontmatter } from '../core/frontmatter.ts';
+import { backup } from '../backup/backup.ts';
+import { appHome } from '../vault/home.ts';
+import { join } from 'node:path';
+import type { Brain } from '../brain.ts';
+
+const USER = { by: 'user' as const };
+const MAX_BODY = 2 * 1024 * 1024;
+const EDITABLE = /\.(md|markdown|txt)$/i;
+
+type Handler = (q: URLSearchParams, body: any, m: RegExpMatchArray) => unknown | Promise<unknown>;
+
+/**
+ * Local HTTP API + UI. Security model (see SECURITY.md):
+ *  - binds 127.0.0.1 only; Host header must be loopback (blocks DNS rebinding)
+ *  - every /api call needs the per-device bearer token; cross-origin requests are rejected
+ *  - request body limit, simple rate limit, vault path confinement
+ *  - the API acts as the local user (full capability); agents use MCP, which is permission-scoped
+ */
+export async function startApi(brain: Brain, opts: { port?: number; host?: string } = {}): Promise<{ url: string; server: Server; token: string; close: () => Promise<void> }> {
+  const token = apiToken();
+  const host = opts.host ?? '127.0.0.1';
+  if (!['127.0.0.1', '::1', 'localhost'].includes(host)) throw err('UNSAFE_BIND', 'API binds to loopback only');
+  const ui = readFileSync(fileURLToPath(new URL('../ui/index.html', import.meta.url)), 'utf8');
+  const routes: [string, RegExp, Handler][] = [];
+  const on = (method: string, path: string, h: Handler) => routes.push([method, new RegExp(`^${path}$`), h]);
+
+  on('GET', '/api/status', () => ({ vault: brain.vault.root, name: brain.vault.meta.name, graph: brain.graph.stats(), projects: brain.projects.list().length,
+    inbox: brain.inbox.list().length, semantic: brain.embeddings ? brain.embeddings.coverage() : 'disabled', sync: (({ conflict_list, ...s }) => s)(syncStatus(brain)) }));
+  on('GET', '/api/overview', () => {
+    const recent = brain.neurons.list({ limit: 12 });
+    const goals = brain.db.prepare(`SELECT id, title, status, project FROM neurons WHERE type = 'goal' AND status = 'active' ORDER BY importance DESC LIMIT 8`).all();
+    const sessions = brain.db.prepare(`SELECT path, title, project, frontmatter FROM docs WHERE kind = 'handoff' AND ord = 0 ORDER BY path DESC LIMIT 8`).all()
+      .map((r: any) => ({ path: r.path, title: r.title, project: r.project, ...(r.frontmatter ? (({ date, agent }) => ({ date, agent }))(JSON.parse(r.frontmatter)) : {}) }));
+    const h = healthReport(brain);
+    return { recent, goals, sessions, projects: brain.projects.list(), inbox: brain.inbox.list().slice(0, 8), health: { total: h.findings.length, summary: h.summary,
+      errors: h.findings.filter((f) => f.severity === 'error').length }, sync: (({ conflict_list, ...s }) => s)(syncStatus(brain)) };
+  });
+  on('GET', '/api/search', async (q) => brain.search.search(q.get('q') ?? '', { project: q.get('project') || undefined, kinds: q.get('kinds')?.split(',').filter(Boolean),
+    types: q.get('types')?.split(',').filter(Boolean), limit: Number(q.get('limit') ?? 20), privacy: q.get('sensitive') ? ['public', 'normal', 'sensitive', 'secret'] : undefined }));
+  on('POST', '/api/context', async (_q, b) => brain.context.build({ task: String(b.task ?? ''), project: b.project || undefined, person: b.person || undefined, preset: b.preset, budget: b.budget ? Number(b.budget) : undefined, maxTier: b.maxTier !== undefined && b.maxTier !== '' ? Number(b.maxTier) : undefined }));
+  on('GET', '/api/presets', () => brain.context.presets());
+  on('GET', '/api/neurons', (q) => brain.neurons.list({ type: q.get('type') || undefined, project: q.get('project') || undefined, status: q.get('status') || undefined, limit: Number(q.get('limit') ?? 100) }));
+  on('POST', '/api/neurons', (_q, b) => brain.neurons.create(b, USER));
+  on('GET', '/api/neuron/([\\w]+)', (_q, _b, m) => ({ ...brain.neurons.get(m[1]), edges: brain.graph.edgesOf(m[1]), history: brain.neurons.history(m[1]) }));
+  on('PATCH', '/api/neuron/([\\w]+)', (_q, b, m) => brain.neurons.update(m[1], b.patch ?? {}, USER, b.expected_updated));
+  on('DELETE', '/api/neuron/([\\w]+)', (_q, _b, m) => ({ archived_to: brain.neurons.archive(m[1]) }));
+  on('GET', '/api/neuron/([\\w]+)/version/([\\w-]+)', (_q, _b, m) => ({ text: brain.neurons.readVersion(m[1], m[2]) }));
+  on('POST', '/api/link', (_q, b) => brain.neurons.link(b.src, b.rel, b.dst, USER, b.status ?? 'confirmed', b.note));
+  on('POST', '/api/unlink', (_q, b) => brain.neurons.unlink(b.src, b.rel, b.dst, USER));
+  on('GET', '/api/graph', (q) => brain.graph.neighborhood(q.get('ref') ?? '', Math.min(Number(q.get('depth') ?? 1), 3), Math.min(Number(q.get('limit') ?? 80), 200), { includeProposed: true }));
+  on('GET', '/api/graph/seeds', (q) => {
+    const type = q.get('type'), project = q.get('project');
+    return brain.db.prepare(`SELECT n.id, n.title, n.type, n.project, (SELECT COUNT(*) FROM edges e WHERE e.src = n.id OR e.dst_ref = n.id) AS degree FROM neurons n
+      WHERE n.status = 'active' ${type ? 'AND n.type = ?' : ''} ${project ? 'AND n.project = ?' : ''} ORDER BY degree DESC, importance DESC LIMIT 40`).all(...[type, project].filter(Boolean) as string[]);
+  });
+  on('GET', '/api/files', (q) => brain.vault.listFiles(q.get('dir') ?? ''));
+  on('GET', '/api/file', (q) => { const p = q.get('path') ?? ''; return { path: p, text: brain.vault.read(p) }; });
+  on('PUT', '/api/file', (_q, b) => {
+    if (!EDITABLE.test(b.path ?? '')) throw err('VALIDATION', 'Only Markdown/text files can be edited');
+    if (/^system\//.test(b.path)) throw err('PERMISSION_DENIED', 'system/ files are edited via settings');
+    if (b.expected !== undefined && brain.vault.exists(b.path) && brain.vault.read(b.path) !== b.expected) throw err('CONFLICT', 'File changed on disk since it was opened');
+    brain.vault.write(b.path, String(b.text ?? ''));
+    brain.indexer.indexPath(b.path);
+    return { saved: b.path };
+  });
+  on('POST', '/api/file/move', (_q, b) => { brain.vault.move(b.from, b.to); brain.indexer.scan(); return { moved: b.to }; });
+  on('POST', '/api/file/archive', (_q, b) => { const t = brain.vault.softDelete(b.path); brain.indexer.scan(); return { archived_to: t }; });
+  on('GET', '/api/projects', () => brain.projects.list());
+  on('POST', '/api/projects', (_q, b) => brain.projects.create(b));
+  on('GET', '/api/project/([a-z0-9-]+)', (_q, _b, m) => ({ ...brain.projects.status(m[1]), tasks: brain.projects.tasks(m[1]),
+    manuals: brain.db.prepare(`SELECT DISTINCT path, title FROM docs WHERE project = ? AND kind = 'manual'`).all(m[1]),
+    docs: ['ARCHITECTURE.md', 'ROADMAP.md', 'DECISIONS.md', 'HISTORY.md'].map((f) => ({ file: f, text: brain.vault.exists(`projects/${m[1]}/${f}`) ? parseFrontmatter(brain.vault.read(`projects/${m[1]}/${f}`)).body : '' })) }));
+  on('POST', '/api/project/([a-z0-9-]+)/status', (_q, b, m) => { brain.projects.setStatus(m[1], b.state, b.next, 'user'); return { ok: true }; });
+  on('POST', '/api/project/([a-z0-9-]+)/task', (_q, b, m) => brain.projects.updateTask(m[1], b, 'user'));
+  on('POST', '/api/project/([a-z0-9-]+)/handoff', (_q, b, m) => createHandoff(brain, { ...b, project: m[1], agent: 'user' }));
+  on('GET', '/api/project/([a-z0-9-]+)/resume', (_q, _b, m) => resumeContext(brain, m[1]));
+  on('POST', '/api/project/([a-z0-9-]+)/manual', (_q, _b, m) => generateRepoManual(brain, m[1]));
+  on('GET', '/api/people', () => brain.db.prepare(`SELECT id, title, content, entity, updated FROM neurons WHERE type = 'person' AND status = 'active' ORDER BY title`).all()
+    .map((p: any) => ({ ...p, links: brain.graph.edgesOf(p.id).length })));
+  on('GET', '/api/goals', () => brain.db.prepare(`SELECT id, title, content, status, project, importance, updated, valid_to FROM neurons WHERE type IN ('goal','milestone') ORDER BY status, importance DESC`).all());
+  on('GET', '/api/manuals', () => ({ manuals: brain.db.prepare(`SELECT path, title, project, updated, COUNT(*) AS sections FROM docs WHERE kind = 'manual' GROUP BY path ORDER BY path`).all(), freshness: manualFreshness(brain) }));
+  on('GET', '/api/inbox', () => brain.inbox.list());
+  on('POST', '/api/inbox/(p_[a-z0-9]+)/approve', (_q, b, m) => brain.inbox.approve(m[1], b.edits ?? {}, USER));
+  on('POST', '/api/inbox/(p_[a-z0-9]+)/reject', (_q, b, m) => { brain.inbox.reject(m[1], b.reason); return { ok: true }; });
+  on('POST', '/api/inbox/process', () => brain.inbox.processRaw());
+  on('POST', '/api/inbox/consolidate', () => ({ proposals: brain.inbox.suggestConsolidation() }));
+  on('GET', '/api/health', () => healthReport(brain));
+  on('GET', '/api/sync', () => syncStatus(brain));
+  on('GET', '/api/sync/diff', (q) => { const c = findConflicts(brain).find((x) => x.conflict === q.get('path')); if (!c) throw err('NOT_FOUND', 'No such conflict'); const o = c.original ?? c.paths![0]; return { original: o, diff: lineDiff(brain.vault.read(o), brain.vault.read(c.conflict)) }; });
+  on('POST', '/api/sync/resolve', (_q, b) => { const c = findConflicts(brain).find((x) => x.conflict === b.path); return resolveConflict(brain, b.path, b.how as Resolution, c?.original ?? c?.paths?.[0]); });
+  on('GET', '/api/audit', (q) => brain.audit.recent(Number(q.get('limit') ?? 100)));
+  on('GET', '/api/mcp', () => {
+    const recent = brain.audit.recent(300).filter((e) => e.action.startsWith('mcp.'));
+    const clients = [...new Set(recent.map((e) => e.actor))].map((actor) => ({ agent: actor, last_seen: recent.find((e) => e.actor === actor)?.at, calls: recent.filter((e) => e.actor === actor).length }));
+    return { tools: TOOL_NAMES, configs: mcpConfigs(brain.vault.root), clients, recent: recent.slice(0, 40),
+      permissions: brain.vault.read('system/permissions.yaml'), note: 'Clients appear here only after they have actually called a tool.' };
+  });
+  on('PUT', '/api/permissions', (_q, b) => { brain.vault.write('system/permissions.yaml', String(b.text)); brain.audit.log({ actor: 'user', action: 'permissions.update', outcome: 'ok' }); return { ok: true }; });
+  on('GET', '/api/settings', () => ({ vault: brain.vault.settings(), device: brain.device, raw: brain.vault.read('system/settings.yaml') }));
+  on('PUT', '/api/settings', (_q, b) => { brain.vault.write('system/settings.yaml', String(b.text)); return { ok: true, note: 'Restart the app to apply ranking/preset changes.' }; });
+  on('POST', '/api/backup', () => backup(brain.vault, join(appHome(), 'backups')));
+  on('POST', '/api/index/scan', () => brain.indexer.scan());
+
+  const hits = new Map<number, number>();
+  const server = createServer(async (req: IncomingMessage, res: ServerResponse) => {
+    const send = (code: number, body: unknown, type = 'application/json') => {
+      res.writeHead(code, { 'content-type': type, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer',
+        'content-security-policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'" });
+      res.end(type === 'application/json' ? JSON.stringify(body) : body);
+    };
+    try {
+      const hostHdr = (req.headers.host ?? '').replace(/:\d+$/, '');
+      if (!['127.0.0.1', 'localhost', '[::1]'].includes(hostHdr)) return send(421, { error: 'BAD_HOST' });
+      const origin = req.headers.origin;
+      if (origin && !/^http:\/\/(127\.0\.0\.1|localhost|\[::1\]):\d+$/.test(origin)) return send(403, { error: 'BAD_ORIGIN' });
+      const sec = Math.floor(Date.now() / 1000);
+      hits.set(sec, (hits.get(sec) ?? 0) + 1);
+      if (hits.size > 5) for (const k of hits.keys()) if (k < sec - 2) hits.delete(k);
+      if ((hits.get(sec) ?? 0) > 200) return send(429, { error: 'RATE_LIMITED' });
+      const url = new URL(req.url ?? '/', 'http://127.0.0.1');
+      if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) return send(200, ui, 'text/html; charset=utf-8');
+      if (!url.pathname.startsWith('/api/')) return send(404, { error: 'NOT_FOUND' });
+      const auth = req.headers.authorization?.replace(/^Bearer\s+/i, '');
+      if (!tokenOk(auth, token)) return send(401, { error: 'UNAUTHORIZED' });
+      let body: any = {};
+      if (req.method !== 'GET') {
+        const chunks: Buffer[] = []; let size = 0;
+        for await (const c of req) { size += c.length; if (size > MAX_BODY) return send(413, { error: 'BODY_TOO_LARGE' }); chunks.push(c); }
+        if (size) { if (!/json/.test(req.headers['content-type'] ?? '')) return send(415, { error: 'JSON_REQUIRED' }); body = JSON.parse(Buffer.concat(chunks).toString('utf8')); }
+      }
+      for (const [m, re, h] of routes) {
+        if (m !== req.method) continue;
+        const match = url.pathname.match(re);
+        if (match) return send(200, await h(url.searchParams, body, match));
+      }
+      send(404, { error: 'NOT_FOUND' });
+    } catch (e) {
+      const be = e instanceof BrainError ? e : null;
+      const code = be ? ({ NOT_FOUND: 404, PERMISSION_DENIED: 403, CONFLICT: 409, VALIDATION: 400, PATH_TRAVERSAL: 400, INVALID_PATH: 400, EXISTS: 409, TARGET_EXISTS: 409 } as Record<string, number>)[be.code] ?? 400 : e instanceof SyntaxError ? 400 : 500;
+      send(code, { error: be?.code ?? (code === 400 ? 'BAD_REQUEST' : 'INTERNAL'), message: (e as Error).message });
+    }
+  });
+  await new Promise<void>((r, j) => { server.once('error', j); server.listen(opts.port ?? 7878, host, () => r()); });
+  const port = (server.address() as any).port;
+  const url = `http://127.0.0.1:${port}/#token=${token}`;
+  return { url, server, token, close: () => new Promise((r) => server.close(() => r())) };
+}

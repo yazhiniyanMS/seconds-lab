@@ -1,0 +1,198 @@
+import { readdirSync, existsSync, readFileSync } from 'node:fs';
+import { basename } from 'node:path';
+import { parseFrontmatter, serializeFrontmatter } from '../core/frontmatter.ts';
+import { newId, nowIso } from '../core/ids.ts';
+import { err } from '../core/errors.ts';
+import { shingles, jaccard } from '../core/text.ts';
+import { extractCandidates } from './extract.ts';
+import { bodyHash } from '../projects/manuals.ts';
+import type { Brain } from '../brain.ts';
+import type { NeuronInput, Provenance, Link } from '../neurons/schema.ts';
+
+export type ProposalKind = 'neuron' | 'link' | 'update' | 'manual_update' | 'merge';
+export interface ProposalInput {
+  kind: ProposalKind; title: string; reason?: string; evidence?: string[];
+  neuron?: NeuronInput;                                         // kind=neuron
+  link?: { src: string; rel: string; dst: string; note?: string }; // kind=link
+  target?: string; patch?: Record<string, unknown>;             // kind=update (neuron id) / manual_update (doc path)
+  content?: string;                                             // manual_update new body
+  merge?: { ids: string[]; title: string; content: string; type: string }; // kind=merge
+}
+export interface Proposal extends ProposalInput { id: string; status: 'pending' | 'approved' | 'rejected'; created: string; provenance: Provenance; duplicates?: { id: string; title: string; similarity: number }[]; conflicts?: { id: string; title: string }[]; path: string }
+
+/**
+ * Review queue. Proposals are Markdown files in inbox/proposals/ so they are visible and editable outside the app.
+ * Approved/rejected proposals are archived with their decision (archive/proposals/), never deleted.
+ */
+export class Inbox {
+  brain: Brain;
+  constructor(brain: Brain) { this.brain = brain; }
+
+  propose(input: ProposalInput, prov: Omit<Provenance, 'at'>): Proposal {
+    const id = newId('p');
+    const p: Proposal = { ...input, id, status: 'pending', created: nowIso(), provenance: { ...prov, at: nowIso() }, path: `inbox/proposals/${id}.md` };
+    if (input.kind === 'neuron' && input.neuron) {
+      p.duplicates = this.findDuplicates(`${input.neuron.title}\n${input.neuron.content ?? ''}`, input.neuron.type);
+      p.conflicts = this.findConflicts(input.neuron);
+    }
+    if (input.kind === 'link' && input.link) {
+      this.brain.neurons.pathOf(input.link.src);
+    }
+    const { path, ...fm } = p;
+    const body = `# Proposal: ${p.title}\n\n${p.reason ? `**Why:** ${p.reason}\n\n` : ''}${input.neuron ? `## Proposed memory (${input.neuron.type})\n\n${input.neuron.content ?? input.neuron.title}\n` : ''}${input.content ? `## Proposed content\n\n${input.content}\n` : ''}`;
+    this.brain.vault.write(path, serializeFrontmatter({ ...fm, kind: 'proposal', proposal_kind: fm.kind }, body));
+    this.brain.indexer.indexPath(path);
+    return p;
+  }
+
+  list(status: Proposal['status'] = 'pending'): Proposal[] {
+    const dir = this.brain.vault.path('inbox/proposals');
+    if (!existsSync(dir)) return [];
+    return readdirSync(dir).filter((f) => f.endsWith('.md')).map((f) => this.read(`inbox/proposals/${f}`)).filter((p) => p.status === status)
+      .sort((a, b) => a.created.localeCompare(b.created));
+  }
+
+  get(id: string): Proposal {
+    if (!/^p_[a-z0-9]+$/.test(id)) throw err('VALIDATION', 'bad proposal id');
+    const path = `inbox/proposals/${id}.md`;
+    if (!this.brain.vault.exists(path)) throw err('NOT_FOUND', `No pending proposal ${id}`);
+    return this.read(path);
+  }
+
+  private read(path: string): Proposal {
+    const { data } = parseFrontmatter<any>(this.brain.vault.read(path));
+    const { proposal_kind, ...rest } = data;
+    return { ...rest, kind: proposal_kind, path } as Proposal;
+  }
+
+  /** Apply a proposal (optionally with user edits to the neuron fields), then archive it. */
+  approve(id: string, edits: Partial<NeuronInput> = {}, actor: Omit<Provenance, 'at'> = { by: 'user' }) {
+    const p = this.get(id);
+    let result: unknown;
+    const prov: Omit<Provenance, 'at'> = { by: p.provenance.by, agent: p.provenance.agent, via: `approved by ${actor.by}${actor.agent ? ':' + actor.agent : ''}` };
+    switch (p.kind) {
+      case 'neuron': {
+        const n = { ...p.neuron!, ...edits, status: 'active' as const, provenance: [{ ...p.provenance }] };
+        result = this.brain.neurons.create(n as NeuronInput, prov);
+        break;
+      }
+      case 'link': {
+        const l = p.link!;
+        result = this.brain.neurons.link(l.src, l.rel, l.dst, prov, 'confirmed', l.note);
+        break;
+      }
+      case 'update':
+        result = this.brain.neurons.update(p.target!, p.patch as any, prov);
+        break;
+      case 'manual_update': {
+        const target = p.target!;
+        if (this.brain.vault.exists(target)) this.brain.vault.write(`system/history/docs/${nowIso().replace(/[:.]/g, '-')}-${basename(target)}`, this.brain.vault.read(target));
+        const cur = this.brain.vault.exists(target) ? parseFrontmatter<any>(this.brain.vault.read(target)) : { data: {}, body: '' };
+        const fm = { ...cur.data, last_verified: nowIso(), body_hash: bodyHash(p.content ?? '') };
+        this.brain.vault.write(target, serializeFrontmatter(fm, p.content ?? ''));
+        this.brain.indexer.indexPath(target);
+        result = { path: target };
+        break;
+      }
+      case 'merge': {
+        const m = p.merge!;
+        const originals = m.ids.map((i) => this.brain.neurons.get(i));
+        const merged = this.brain.neurons.create({
+          type: m.type, title: m.title, content: m.content, project: originals[0].project,
+          importance: Math.max(...originals.map((o) => o.importance ?? 3)), confidence: Math.max(...originals.map((o) => o.confidence ?? 0.7)),
+          tags: [...new Set(originals.flatMap((o) => o.tags ?? []))], links: m.ids.map((i) => ({ rel: 'derived_from', to: i, status: 'confirmed' as const })),
+          provenance: originals.flatMap((o) => o.provenance ?? []),
+        }, prov);
+        for (const o of originals) this.brain.neurons.supersede(o.id, merged.id, prov);
+        result = merged;
+        break;
+      }
+      default: throw err('VALIDATION', `Unknown proposal kind ${(p as any).kind}`);
+    }
+    this.close(p, 'approved', actor);
+    return result;
+  }
+
+  reject(id: string, reason?: string, actor: Omit<Provenance, 'at'> = { by: 'user' }) {
+    const p = this.get(id);
+    this.close(p, 'rejected', actor, reason);
+  }
+
+  private close(p: Proposal, status: 'approved' | 'rejected', actor: Omit<Provenance, 'at'>, reason?: string) {
+    const raw = parseFrontmatter<any>(this.brain.vault.read(p.path));
+    const fm = { ...raw.data, status, decided: nowIso(), decided_by: actor.agent ?? actor.by, decision_reason: reason };
+    this.brain.vault.write(`archive/proposals/${p.id}.md`, serializeFrontmatter(fm, raw.body));
+    this.brain.vault.softDelete(p.path); // keep nothing pending; original stays recoverable in archive/deleted
+    this.brain.indexer.indexPath(p.path);
+  }
+
+  /** Near-duplicates among active neurons (same type preferred). */
+  findDuplicates(text: string, type?: string, threshold = 0.5): { id: string; title: string; similarity: number }[] {
+    const sh = shingles(text);
+    const rows = this.brain.db.prepare(`SELECT id, title, content, type FROM neurons WHERE status IN ('active','proposed')`).all() as any[];
+    return rows.map((r) => ({ id: r.id, title: r.title, similarity: jaccard(sh, shingles(`${r.title}\n${r.content}`)) * (type && r.type !== type ? 0.8 : 1) }))
+      .filter((r) => r.similarity >= threshold).sort((a, b) => b.similarity - a.similarity).slice(0, 5)
+      .map((r) => ({ ...r, similarity: Math.round(r.similarity * 100) / 100 }));
+  }
+
+  /** Possible conflicts: same type + entity/title, still active, but different content. */
+  findConflicts(n: NeuronInput): { id: string; title: string }[] {
+    if (!n.entity && !n.title) return [];
+    const rows = this.brain.db.prepare(`SELECT id, title, content FROM neurons WHERE status = 'active' AND type = ? AND (lower(title) = lower(?) OR (entity IS NOT NULL AND lower(entity) = lower(?) AND type IN ('fact','preference','decision')))`)
+      .all(n.type, n.title, n.entity ?? '\u0000') as any[];
+    return rows.filter((r) => r.content.trim() !== (n.content ?? '').trim()).map((r) => ({ id: r.id, title: r.title }));
+  }
+
+  /** Ingest raw files from inbox/raw: preserve original in archive/imported, create proposals for extracted candidates. */
+  processRaw(opts: { project?: string } = {}): { files: number; proposals: number; skipped_duplicates: number } {
+    const dir = this.brain.vault.path('inbox/raw');
+    let files = 0, proposals = 0, skipped = 0;
+    for (const f of existsSync(dir) ? readdirSync(dir) : []) {
+      if (f.startsWith('.') || !/\.(md|txt|markdown)$/i.test(f)) continue;
+      const rel = `inbox/raw/${f}`;
+      const text = readFileSync(this.brain.vault.path(rel), 'utf8');
+      const stamp = nowIso().slice(0, 10);
+      const archived = `archive/imported/${stamp}/${f}`;
+      const r = this.ingestText(text, archived, opts.project);
+      this.brain.vault.move(rel, this.brain.vault.exists(archived) ? `archive/imported/${stamp}/${newId('f')}-${f}` : archived);
+      files++; proposals += r.proposals; skipped += r.skipped;
+    }
+    return { files, proposals, skipped_duplicates: skipped };
+  }
+
+  ingestText(text: string, sourceRef: string, project?: string): { proposals: number; skipped: number } {
+    let proposals = 0, skipped = 0;
+    for (const c of extractCandidates(text)) {
+      const dups = this.findDuplicates(c.content, c.type, 0.8);
+      if (dups.length) { skipped++; continue; }
+      this.propose({ kind: 'neuron', title: c.title, reason: `Extracted by rule "${c.rule}" from ${sourceRef}:${c.line}`, evidence: [`${sourceRef}:${c.line}`],
+        neuron: { type: c.type, title: c.title, content: c.content, confidence: c.confidence, source: sourceRef, source_ref: `${sourceRef}:${c.line}`, project } },
+        { by: 'rule', agent: `extract:${c.rule}` });
+      proposals++;
+    }
+    return { proposals, skipped };
+  }
+
+  /** Suggest merges for clusters of near-duplicate active neurons (consolidation). Proposals only. */
+  suggestConsolidation(threshold = 0.6): number {
+    const rows = this.brain.db.prepare(`SELECT id, title, content, type FROM neurons WHERE status = 'active'`).all() as any[];
+    const pending = new Set(this.list().flatMap((p) => p.merge?.ids ?? []));
+    const used = new Set<string>();
+    let n = 0;
+    const sh = rows.map((r) => shingles(`${r.title}\n${r.content}`));
+    for (let i = 0; i < rows.length; i++) {
+      if (used.has(rows[i].id) || pending.has(rows[i].id)) continue;
+      const group = [i];
+      for (let j = i + 1; j < rows.length; j++) if (!used.has(rows[j].id) && !pending.has(rows[j].id) && rows[j].type === rows[i].type && jaccard(sh[i], sh[j]) >= threshold) group.push(j);
+      if (group.length < 2) continue;
+      for (const g of group) used.add(rows[g].id);
+      const longest = group.map((g) => rows[g]).sort((a, b) => b.content.length - a.content.length)[0];
+      this.propose({ kind: 'merge', title: `Merge ${group.length} similar ${rows[i].type} memories`, reason: 'Near-duplicate content; merged memory keeps derived_from links to the originals, which are marked superseded.',
+        merge: { ids: group.map((g) => rows[g].id), title: longest.title, content: longest.content, type: rows[i].type } }, { by: 'rule', agent: 'consolidate' });
+      n++;
+    }
+    return n;
+  }
+}
+
+export type { Link };

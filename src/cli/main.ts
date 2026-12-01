@@ -1,0 +1,337 @@
+#!/usr/bin/env node
+import { resolve, basename, join } from 'node:path';
+import { copyFileSync, existsSync, statSync, readdirSync } from 'node:fs';
+import { Vault } from '../vault/vault.ts';
+import { Brain } from '../brain.ts';
+import { deviceConfig, saveDeviceConfig, appHome } from '../vault/home.ts';
+import { BrainError } from '../core/errors.ts';
+import { parseArgs, str, list, num, type Args } from './args.ts';
+import { healthReport } from '../health/health.ts';
+import { syncStatus, findConflicts, resolveConflict, lineDiff, type Resolution } from '../sync/sync.ts';
+import { backup, restore, exportJsonl } from '../backup/backup.ts';
+import { createHandoff, resumeContext } from '../projects/handoff.ts';
+import { generateRepoManual, manualFreshness } from '../projects/manuals.ts';
+import { mcpConfigs } from '../mcp/config.ts';
+import { TOOL_NAMES } from '../mcp/server.ts';
+import { watchVault } from '../sync/watcher.ts';
+import { makeProvider, EmbeddingIndex } from '../search/embeddings.ts';
+import { indexDir } from '../vault/home.ts';
+import { rmSync } from 'node:fs';
+
+const USER = { by: 'user' as const };
+const BOOL = ['json', 'force', 'default', 'done', 'undo', 'proposed', 'superseded', 'git', 'sensitive', 'help'];
+
+const HELP = `brain — local-first personal memory OS
+
+Vault
+  brain init <dir> [--name N] [--default]     create a vault (and make it the default)
+  brain use <dir>                             set default vault for this device
+  brain status                                vault, index and sync summary
+Search & context
+  brain search "<query>" [--project P] [--kind neuron,manual] [--type decision] [--limit N] [--json]
+  brain context [project] --task "<task>" [--preset minimal|balanced|engineering|deep|historical] [--budget N] [--json]
+Memories (neurons)
+  brain memory add --type T --title "…" [--content "…"] [--project P] [--tag t] [--importance 1-5] [--confidence 0-1] [--privacy sensitive]
+  brain memory list [--type T] [--project P]   |  brain memory get <id>  |  brain memory history <id>
+  brain memory edit <id> [--title …] [--content …] [--status …] [--importance N]
+  brain memory link <src> <rel> <dst>         |  brain memory archive <id>
+  brain graph <ref> [--depth N]
+Projects
+  brain project create <slug> [--name N] [--description D] [--repo PATH]
+  brain project list | status <slug> | status-set <slug> "<state>" [--next "…"]... | task <slug> --add "…" | --done "<match>"
+  brain handoff <slug> --objective "…" [--completed "…"]... [--next "…"]... [--unfinished "…"]... [--agent A]
+  brain resume <slug>
+Manuals
+  brain manual generate <slug> | search "<q>" | freshness
+Inbox & maintenance
+  brain inbox list | approve <id> | reject <id> [--reason R] | process [--project P] | consolidate
+  brain import <file|dir>...                  copy files into inbox/raw (originals preserved)
+  brain health [--json]
+Sync, backup
+  brain sync status | conflicts | diff <conflict-path> | resolve <conflict-path> --keep original|conflict|both
+  brain backup [--out DIR]  |  brain restore <archive.tar.gz> <new-dir>  |  brain export --jsonl FILE
+  brain index rebuild | status  |  brain embed   |  brain watch
+AI interoperability
+  brain mcp config | serve | tools            |  brain audit [--limit N]
+  brain api [--port 7878]                      local HTTP API + desktop UI
+Global: --vault DIR (or BRAIN_VAULT)`;
+
+function out(a: Args, v: unknown, human?: () => void) {
+  if (a.flags.json || !human) console.log(JSON.stringify(v, null, 2)); else human();
+}
+
+async function main(argv: string[]) {
+  const a = parseArgs(argv, BOOL);
+  const [cmd, sub, ...rest] = a._;
+  if (!cmd || cmd === 'help' || a.flags.help) { console.log(HELP); return; }
+  const vaultArg = str(a, 'vault');
+
+  if (cmd === 'init') {
+    if (!sub) throw new BrainError('USAGE', 'brain init <dir>');
+    const v = Vault.create(sub, str(a, 'name'));
+    const cfg = deviceConfig();
+    if (a.flags.default || !cfg.default_vault) { cfg.default_vault = v.root; saveDeviceConfig(cfg); }
+    console.log(`Created vault ${v.meta.name} at ${v.root}${cfg.default_vault === v.root ? ' (default)' : ''}`);
+    return;
+  }
+  if (cmd === 'use') {
+    const v = Vault.open(sub);
+    const cfg = deviceConfig(); cfg.default_vault = v.root; saveDeviceConfig(cfg);
+    console.log(`Default vault: ${v.root}`); return;
+  }
+  if (cmd === 'restore') {
+    if (!sub || !rest[0]) throw new BrainError('USAGE', 'brain restore <archive> <new-dir>');
+    const r = restore(resolve(sub), rest[0]);
+    console.log(`Restored ${r.files} files to ${r.root} (verified against manifest)`); return;
+  }
+
+  const brain = Brain.open(vaultArg);
+  try {
+    switch (cmd) {
+      case 'status': {
+        const g = brain.graph.stats();
+        const s = syncStatus(brain);
+        out(a, { vault: brain.vault.root, name: brain.vault.meta.name, ...g, projects: brain.projects.list().length, inbox: brain.inbox.list().length,
+          semantic: brain.embeddings ? brain.embeddings.coverage() : 'disabled', sync: { tool: s.sync_tool, conflicts: s.conflicts }, device: s.device_name, index: indexDir(brain.vault.meta.vault_id) }, () => {
+          console.log(`Vault     ${brain.vault.meta.name}  ${brain.vault.root}`);
+          console.log(`Memories  ${g.neurons} neurons, ${g.documents} documents, ${g.edges} links (${g.unresolved} unresolved)`);
+          console.log(`Projects  ${brain.projects.list().length}   Inbox ${brain.inbox.list().length} pending`);
+          console.log(`Semantic  ${brain.embeddings ? JSON.stringify(brain.embeddings.coverage()) : 'disabled (keyword + graph ranking only)'}`);
+          console.log(`Sync      ${s.sync_tool}, ${s.conflicts} conflict(s); device ${s.device_name}`);
+        });
+        break;
+      }
+      case 'search': {
+        const q = [sub, ...rest].filter(Boolean).join(' ');
+        if (!q) throw new BrainError('USAGE', 'brain search "<query>"');
+        const r = await brain.search.search(q, { project: str(a, 'project'), kinds: list(a, 'kind'), types: list(a, 'type'), limit: num(a, 'limit') ?? 10,
+          privacy: a.flags.sensitive ? ['public', 'normal', 'sensitive'] : undefined, includeSuperseded: !!a.flags.superseded });
+        out(a, r, () => {
+          if (!r.hits.length) console.log('No relevant results.');
+          for (const h of r.hits) console.log(`${h.score.toFixed(3)}  ${h.ref}\n       ${h.kind}${h.type ? `/${h.type}` : ''}${h.project ? ` [${h.project}]` : ''}  ${h.title}${h.heading ? ` › ${h.heading}` : ''}\n       ${h.snippet}\n       why: ${h.why.join('; ')}`);
+          console.log(`\n${r.hits.length} result(s), ${r.candidates} candidates, ${r.ms} ms, semantic: ${r.semantic}`);
+        });
+        break;
+      }
+      case 'context': {
+        const task = str(a, 'task');
+        if (!task) throw new BrainError('USAGE', 'brain context [project] --task "<task>"');
+        const p = await brain.context.build({ task, project: sub, person: str(a, 'person'), preset: str(a, 'preset'), budget: num(a, 'budget'), maxTier: num(a, 'tier') });
+        out(a, p, () => {
+          console.log(p.text);
+          console.error(`\n--- ${p.items.length} items, ${p.used}/${p.budget} tokens (est.), ${p.omitted.length} omitted, ${p.ms} ms`);
+          for (const i of p.items) console.error(`  T${i.tier} ${String(i.tokens).padStart(5)}t ${i.ref}  ${i.why.join('; ')}${i.truncated ? ' [truncated]' : ''}`);
+          for (const o of p.omitted.slice(0, 10)) console.error(`  omitted ${o.ref}: ${o.reason}`);
+        });
+        break;
+      }
+      case 'memory': return memoryCmd(brain, a, sub, rest);
+      case 'graph': {
+        if (!sub) throw new BrainError('USAGE', 'brain graph <ref>');
+        const g = brain.graph.neighborhood(sub, num(a, 'depth') ?? 1, num(a, 'limit') ?? 40, { includeProposed: true });
+        out(a, g, () => { for (const n of g.nodes) console.log(`${n.id}  ${n.label}  (${n.type ?? n.kind})`); for (const e of g.edges) console.log(`  ${e.src} -${e.rel}${e.status === 'proposed' ? '?' : ''}-> ${e.dst}`); });
+        break;
+      }
+      case 'project': return projectCmd(brain, a, sub, rest);
+      case 'handoff': {
+        if (!sub) throw new BrainError('USAGE', 'brain handoff <slug> --objective "…"');
+        const r = createHandoff(brain, { project: sub, agent: str(a, 'agent') ?? 'user', objective: str(a, 'objective') ?? '', completed: list(a, 'completed'),
+          unfinished: list(a, 'unfinished'), next_actions: list(a, 'next'), decisions: list(a, 'decision'), problems: list(a, 'problem'), files_modified: list(a, 'file'), test_results: str(a, 'tests') });
+        console.log(`Handoff written: ${r.path}`); break;
+      }
+      case 'resume': {
+        if (!sub) throw new BrainError('USAGE', 'brain resume <slug>');
+        const r = resumeContext(brain, sub);
+        out(a, r, () => {
+          console.log(`# ${r.project.name} (${r.project.status})\n\n${r.status.trim()}\n\n## Open tasks\n${r.open_tasks.map((t) => `- [ ] ${t.text}`).join('\n') || '_none_'}`);
+          console.log(`\n## Latest handoff\n${r.latest_handoff ? `${r.latest_handoff.path}\n${(r.latest_handoff as any).body}` : '_none_'}`);
+        });
+        break;
+      }
+      case 'manual': {
+        if (sub === 'generate') { const r = generateRepoManual(brain, rest[0]); out(a, r, () => console.log(`${r.action}: ${r.path} (${r.sources} cited sources)`)); }
+        else if (sub === 'freshness') { const r = manualFreshness(brain); out(a, r, () => { if (!r.length) console.log('No generated manuals.'); for (const m of r) console.log(`${m.status.padEnd(12)} ${m.path}${m.changed.length ? `  changed: ${m.changed.join(', ')}` : ''}${m.missing.length ? `  missing: ${m.missing.join(', ')}` : ''}`); }); }
+        else if (sub === 'search') { const r = await brain.search.search(rest.join(' '), { kinds: ['manual'], project: str(a, 'project') }); out(a, r.hits, () => { for (const h of r.hits) console.log(`${h.score.toFixed(3)} ${h.ref}\n      ${h.snippet}`); if (!r.hits.length) console.log('No relevant manual sections.'); }); }
+        else throw new BrainError('USAGE', 'brain manual generate|freshness|search');
+        break;
+      }
+      case 'inbox': {
+        if (!sub || sub === 'list') { const ps = brain.inbox.list(); out(a, ps, () => { if (!ps.length) console.log('Inbox empty.'); for (const p of ps) console.log(`${p.id}  [${p.kind}] ${p.title}\n    by ${p.provenance.by}${p.provenance.agent ? ':' + p.provenance.agent : ''}${p.reason ? ` — ${p.reason}` : ''}${p.duplicates?.length ? `\n    possible duplicates: ${p.duplicates.map((d) => `${d.id} (${d.similarity})`).join(', ')}` : ''}${p.conflicts?.length ? `\n    conflicts with: ${p.conflicts.map((c) => c.id).join(', ')}` : ''}`); }); }
+        else if (sub === 'approve') { const r = brain.inbox.approve(rest[0], {}, USER); out(a, r, () => console.log(`Approved ${rest[0]}`)); }
+        else if (sub === 'reject') { brain.inbox.reject(rest[0], str(a, 'reason')); console.log(`Rejected ${rest[0]}`); }
+        else if (sub === 'process') { const r = brain.inbox.processRaw({ project: str(a, 'project') }); out(a, r, () => console.log(`Processed ${r.files} file(s): ${r.proposals} proposal(s), ${r.skipped_duplicates} duplicate(s) skipped`)); }
+        else if (sub === 'consolidate') { const n = brain.inbox.suggestConsolidation(); console.log(`${n} merge proposal(s) created`); }
+        else throw new BrainError('USAGE', 'brain inbox list|approve|reject|process|consolidate');
+        break;
+      }
+      case 'import': {
+        const paths = [sub, ...rest].filter(Boolean);
+        let n = 0;
+        const copy = (p: string) => {
+          if (statSync(p).isDirectory()) { for (const f of readdirSync(p)) copy(join(p, f)); return; }
+          if (!/\.(md|txt|markdown)$/i.test(p)) { console.error(`skip (unsupported type): ${p}`); return; }
+          let target = brain.vault.path(`inbox/raw/${basename(p)}`);
+          if (existsSync(target)) target = brain.vault.path(`inbox/raw/${Date.now()}-${basename(p)}`);
+          copyFileSync(p, target); n++;
+        };
+        for (const p of paths) copy(resolve(p));
+        console.log(`Copied ${n} file(s) to inbox/raw. Run \`brain inbox process\` to extract candidate memories.`);
+        break;
+      }
+      case 'health': {
+        const r = healthReport(brain);
+        out(a, r, () => {
+          if (!r.findings.length) console.log('No issues found.');
+          for (const f of r.findings) console.log(`${f.severity.toUpperCase().padEnd(5)} ${f.check.padEnd(16)} ${f.message}\n      → ${f.suggestion}`);
+          console.log(`\n${r.findings.length} finding(s): ${Object.entries(r.summary).map(([k, v]) => `${k} ${v}`).join(', ') || 'none'}`);
+        });
+        break;
+      }
+      case 'sync': {
+        if (!sub || sub === 'status') { const s = syncStatus(brain); out(a, s, () => { const { conflict_list, ...rest2 } = s; for (const [k, v] of Object.entries(rest2)) console.log(`${k.padEnd(14)} ${Array.isArray(v) ? v.join(', ') : v}`); void conflict_list; }); }
+        else if (sub === 'conflicts') { const c = findConflicts(brain); out(a, c, () => { if (!c.length) console.log('No conflicts.'); for (const x of c) console.log(`${x.kind}${x.tool ? `/${x.tool}` : ''}: ${x.conflict}${x.original ? `  (original ${x.original})` : ''}${x.paths ? `  paths: ${x.paths.join(', ')}` : ''}`); }); }
+        else if (sub === 'diff') {
+          const c = findConflicts(brain).find((x) => x.conflict === rest[0]);
+          if (!c?.original && !c?.paths) throw new BrainError('NOT_FOUND', 'No such conflict');
+          const orig = c.original ?? c.paths![0];
+          for (const d of lineDiff(brain.vault.read(orig), brain.vault.read(rest[0]))) if (d.op !== ' ') console.log(`${d.op} ${d.line}`);
+        } else if (sub === 'resolve') {
+          const keep = str(a, 'keep');
+          const how = ({ original: 'keep-original', conflict: 'keep-conflict', both: 'keep-both' } as Record<string, Resolution>)[keep ?? ''];
+          if (!how) throw new BrainError('USAGE', '--keep original|conflict|both');
+          const c = findConflicts(brain).find((x) => x.conflict === rest[0]);
+          const r = resolveConflict(brain, rest[0], how, c?.original ?? c?.paths?.[0]);
+          out(a, r, () => console.log(`Kept ${r.kept.join(', ')}; archived ${r.archived.join(', ')}`));
+        } else throw new BrainError('USAGE', 'brain sync status|conflicts|diff|resolve');
+        break;
+      }
+      case 'backup': { const r = backup(brain.vault, str(a, 'out') ?? join(appHome(), 'backups')); console.log(`Backup ${r.file} (${r.files} files, ${(r.bytes / 1024).toFixed(0)} KiB)`); break; }
+      case 'export': { const f = str(a, 'jsonl'); if (!f) throw new BrainError('USAGE', 'brain export --jsonl FILE'); const r = exportJsonl(brain, resolve(f)); console.log(`Exported ${r.neurons} neurons to ${f}`); break; }
+      case 'index': {
+        if (sub === 'rebuild') {
+          brain.close();
+          const dir = indexDir(brain.vault.meta.vault_id);
+          for (const f of readdirSync(dir)) if (f.startsWith('index.db')) rmSync(join(dir, f));
+          const b2 = Brain.open(vaultArg, { scan: false });
+          const s = b2.indexer.scan({ force: true });
+          b2.close();
+          console.log(`Rebuilt index: ${s.indexed} files in ${s.ms} ms${s.errors.length ? `, ${s.errors.length} error(s)` : ''}`);
+          return;
+        }
+        const s = brain.indexer.scan();
+        out(a, { ...s, ...brain.graph.stats() }, () => console.log(`Index up to date: ${s.scanned} files scanned, ${s.indexed} re-indexed, ${s.removed} removed (${s.ms} ms)`));
+        break;
+      }
+      case 'embed': {
+        const p = makeProvider(brain.device.embedding);
+        if (!p) { console.log('Semantic search is disabled. Enable with: brain config embedding ollama <model>   (requires a local Ollama model, e.g. `ollama pull nomic-embed-text`)'); break; }
+        const r = await new EmbeddingIndex(brain.db, p).sync();
+        console.log(`Embedded ${r.embedded} changed item(s); ${r.total} total with ${p.model}`);
+        break;
+      }
+      case 'config': {
+        if (sub === 'embedding') {
+          const cfg = deviceConfig();
+          cfg.embedding = rest[0] === 'none' ? { provider: 'none' } : { provider: 'ollama', model: rest[1] ?? 'nomic-embed-text', endpoint: str(a, 'endpoint') };
+          saveDeviceConfig(cfg);
+          console.log(`Embedding provider: ${JSON.stringify(cfg.embedding)}. Run \`brain embed\`.`);
+        } else out(a, { device: deviceConfig(), vault_settings: brain.vault.settings() });
+        break;
+      }
+      case 'watch': {
+        console.log(`Watching ${brain.vault.root} (Ctrl-C to stop)`);
+        watchVault(brain, { onChange: (p) => console.log(`${new Date().toLocaleTimeString()} re-indexed: ${p.join(', ') || '(periodic scan)'}`) });
+        await new Promise(() => {});
+        break;
+      }
+      case 'mcp': {
+        if (sub === 'serve') { brain.close(); await import('../mcp/stdio.ts'); return; }
+        if (sub === 'tools') { console.log(TOOL_NAMES.join('\n')); break; }
+        const c = mcpConfigs(brain.vault.root);
+        out(a, c, () => {
+          console.log(`# Claude Code\n${c.claude_code.command}\n# ${c.claude_code.note}\n`);
+          console.log(`# Codex (${c.codex.file})\n${c.codex.toml}# ${c.codex.note}\n`);
+          console.log(`# Other MCP clients (JSON)\n${JSON.stringify(c.generic_json, null, 2)}`);
+        });
+        break;
+      }
+      case 'audit': { const r = brain.audit.recent(num(a, 'limit') ?? 30); out(a, r, () => { for (const e of r) console.log(`${e.at} ${e.actor.padEnd(16)} ${e.outcome.padEnd(8)} ${e.action} ${e.target ?? ''}${e.detail ? ` (${e.detail})` : ''}`); }); break; }
+      case 'api': case 'ui': {
+        const { startApi } = await import('../api/server.ts');
+        const s = await startApi(brain, { port: num(a, 'port') ?? 7878 });
+        console.log(`BrainOS UI: ${s.url}\n(local only; the token in the URL fragment authorizes this browser session)`);
+        watchVault(brain);
+        await new Promise(() => {});
+        break;
+      }
+      default: throw new BrainError('USAGE', `Unknown command: ${cmd}. Run \`brain help\`.`);
+    }
+  } finally {
+    if (!['api', 'ui', 'watch'].includes(cmd)) brain.close();
+  }
+}
+
+function memoryCmd(brain: Brain, a: Args, sub: string | undefined, rest: string[]) {
+  switch (sub) {
+    case 'add': {
+      const n = brain.neurons.create({ type: str(a, 'type') ?? 'fact', title: str(a, 'title') ?? '', content: str(a, 'content'), project: str(a, 'project'), entity: str(a, 'entity'),
+        tags: list(a, 'tag'), topics: list(a, 'topic'), people: list(a, 'person'), importance: num(a, 'importance'), confidence: num(a, 'confidence'), source: str(a, 'source'),
+        privacy: str(a, 'privacy') as any, valid_to: str(a, 'valid-to'), expires: str(a, 'expires') }, USER);
+      out(a, n, () => console.log(`Saved ${n.id}: ${brain.neurons.pathOf(n.id)}`));
+      break;
+    }
+    case 'list': case undefined: {
+      const rows = brain.neurons.list({ type: str(a, 'type'), project: str(a, 'project'), status: str(a, 'status'), limit: num(a, 'limit') });
+      out(a, rows, () => { for (const r of rows) console.log(`${r.id}  ${r.type.padEnd(11)} ${r.status === 'active' ? '' : `(${r.status}) `}${r.title}${r.project ? ` [${r.project}]` : ''}`); });
+      break;
+    }
+    case 'get': { const n = brain.neurons.get(rest[0]); out(a, { ...n, graph: brain.graph.edgesOf(n.id) }, () => console.log(brain.vault.read(n.path))); break; }
+    case 'edit': {
+      const patch: Record<string, unknown> = {};
+      for (const k of ['title', 'content', 'status', 'entity', 'privacy', 'valid_to', 'expires']) if (str(a, k) !== undefined) patch[k] = str(a, k);
+      for (const k of ['importance', 'confidence', 'priority']) if (num(a, k) !== undefined) patch[k] = num(a, k);
+      if (list(a, 'tag')) patch.tags = list(a, 'tag');
+      const n = brain.neurons.update(rest[0], patch, USER);
+      console.log(`Updated ${n.id}`); break;
+    }
+    case 'link': { if (rest.length < 3) throw new BrainError('USAGE', 'brain memory link <src> <rel> <dst>'); brain.neurons.link(rest[0], rest[1], rest[2], USER); console.log('Linked'); break; }
+    case 'unlink': { brain.neurons.unlink(rest[0], rest[1], rest[2], USER); console.log('Unlinked'); break; }
+    case 'history': { const h = brain.neurons.history(rest[0]); out(a, h, () => { if (!h.length) console.log('No previous versions.'); for (const v of h) console.log(`${v.at}  ${v.path}`); }); break; }
+    case 'archive': { console.log(`Archived to ${brain.neurons.archive(rest[0])}`); break; }
+    case 'supersede': { brain.neurons.supersede(rest[0], rest[1], USER); console.log(`${rest[0]} superseded by ${rest[1]}`); break; }
+    default: throw new BrainError('USAGE', 'brain memory add|list|get|edit|link|unlink|history|archive|supersede');
+  }
+}
+
+function projectCmd(brain: Brain, a: Args, sub: string | undefined, rest: string[]) {
+  switch (sub) {
+    case 'create': {
+      const p = brain.projects.create({ slug: rest[0], name: str(a, 'name'), description: str(a, 'description'), repo_path: str(a, 'repo') ? resolve(str(a, 'repo')!) : undefined,
+        repo_url: str(a, 'repo-url'), stack: list(a, 'stack'), goals: list(a, 'goal'), people: list(a, 'person'), priority: num(a, 'priority') });
+      console.log(`Created project ${p.slug} at projects/${p.slug}/`); break;
+    }
+    case 'list': case undefined: { const ps = brain.projects.list(); out(a, ps, () => { if (!ps.length) console.log('No projects.'); for (const p of ps) console.log(`${p.slug.padEnd(20)} ${p.status.padEnd(9)} ${p.name}`); }); break; }
+    case 'status': {
+      const s = brain.projects.status(rest[0]);
+      out(a, s, () => {
+        console.log(`# ${s.meta.name}  (${s.meta.status})\n${s.status.trim()}\n\nOpen tasks (${s.open_tasks.length}, ${s.done_tasks} done):\n${s.open_tasks.map((t) => `  - [ ] ${t.text}`).join('\n') || '  none'}`);
+        console.log(`\nRecent decisions:\n${(s.decisions as any[]).map((d) => `  - ${d.title}${d.status !== 'active' ? ` (${d.status})` : ''}`).join('\n') || '  none'}`);
+        console.log(`\nHandoffs:\n${s.handoffs.map((h) => `  - ${h.date?.slice(0, 16)} ${h.agent}: ${h.path}`).join('\n') || '  none'}`);
+        if (s.git) console.log(`\nGit: ${'error' in s.git ? s.git.error : `${s.git.branch} @ ${s.git.head}, ${s.git.dirty.length} uncommitted`}`);
+      });
+      break;
+    }
+    case 'status-set': { brain.projects.setStatus(rest[0], rest[1] ?? str(a, 'state') ?? '', list(a, 'next')); console.log('Status updated'); break; }
+    case 'task': {
+      const add = str(a, 'add'), done = str(a, 'done'), undo = str(a, 'undo');
+      const ts = brain.projects.updateTask(rest[0], add ? { add } : { match: done ?? undo, done: !undo });
+      for (const t of ts) console.log(`${t.done ? '[x]' : '[ ]'} ${t.text}`); break;
+    }
+    default: throw new BrainError('USAGE', 'brain project create|list|status|status-set|task');
+  }
+}
+
+main(process.argv.slice(2)).catch((e) => {
+  if (e instanceof BrainError) { console.error(`error [${e.code}]: ${e.message}`); if (Array.isArray(e.details)) for (const d of e.details) console.error(`  - ${d}`); process.exit(e.code === 'USAGE' ? 2 : 1); }
+  console.error(e); process.exit(1);
+});
