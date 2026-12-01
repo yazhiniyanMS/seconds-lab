@@ -30,7 +30,7 @@ import { indexDir } from '../vault/home.ts';
 import { rmSync } from 'node:fs';
 
 const USER = { by: 'user' as const };
-const BOOL = ['show-token', 'json', 'force', 'default', 'done', 'undo', 'proposed', 'superseded', 'git', 'sensitive', 'help', 'yes', 'reanalyze', 'no-manuals', 'prune'];
+const BOOL = ['llm', 'show-token', 'json', 'force', 'default', 'done', 'undo', 'proposed', 'superseded', 'git', 'sensitive', 'help', 'yes', 'reanalyze', 'no-manuals', 'prune'];
 
 const HELP = `brain — local-first personal memory OS
 
@@ -59,7 +59,7 @@ Manuals
   brain project import <repo> [--slug S] | reindex <slug> | remove <slug> --yes     brain code <slug> [symbol]
   brain manual generate <slug> [--only overview,architecture,api,development,history] [--reanalyze] | search "<q>" | freshness
 Inbox & maintenance
-  brain inbox list | approve <id> | reject <id> [--reason R] | process [--project P] | consolidate
+  brain inbox list | approve <id> | reject <id> [--reason R] | process [--project P] [--llm] | consolidate | suggest [--only links|contradictions]
   brain import <file|dir>...                  copy files into inbox/raw (originals preserved)
   brain health [--json]
 Sync, backup
@@ -69,7 +69,7 @@ Sync, backup
   brain backup [--out DIR]  |  brain restore <archive.tar.gz> <new-dir>  |  brain export --jsonl FILE
   brain index rebuild | status  |  brain watch
 Semantic search (local models only)
-  brain model list | pull <name> | use <name>|none | prune     brain embed [--prune]
+  brain model list | pull <name> | use <name>|none | extractor <name>|none | prune     brain embed [--prune]
 AI interoperability
   brain mcp config | serve | tools            |  brain audit [--limit N]
   brain api [--port 7878]                      local HTTP API + desktop UI
@@ -253,9 +253,22 @@ async function main(argv: string[]) {
         if (!sub || sub === 'list') { const ps = brain.inbox.list(); out(a, ps, () => { if (!ps.length) console.log('Inbox empty.'); for (const p of ps) console.log(`${p.id}  [${p.kind}] ${p.title}\n    by ${p.provenance.by}${p.provenance.agent ? ':' + p.provenance.agent : ''}${p.reason ? ` — ${p.reason}` : ''}${p.duplicates?.length ? `\n    possible duplicates: ${p.duplicates.map((d) => `${d.id} (${d.similarity})`).join(', ')}` : ''}${p.conflicts?.length ? `\n    conflicts with: ${p.conflicts.map((c) => c.id).join(', ')}` : ''}`); }); }
         else if (sub === 'approve') { const r = brain.inbox.approve(rest[0], {}, USER); out(a, r, () => console.log(`Approved ${rest[0]}`)); }
         else if (sub === 'reject') { brain.inbox.reject(rest[0], str(a, 'reason')); console.log(`Rejected ${rest[0]}`); }
-        else if (sub === 'process') { const r = brain.inbox.processRaw({ project: str(a, 'project') }); out(a, r, () => console.log(`Processed ${r.files} file(s): ${r.proposals} proposal(s), ${r.skipped_duplicates} duplicate(s) skipped`)); }
+        else if (sub === 'process') {
+          const useLlm = a.flags.llm === true, llm = useLlm ? brain.device.extractor : undefined;
+          if (useLlm && llm?.provider !== 'ollama') throw new BrainError('NO_EXTRACTOR', 'No local extraction model set. brain model extractor <name> (e.g. qwen2.5:1.5b)');
+          const r = await brain.inbox.processRawSmart({ project: str(a, 'project'), llm });
+          out(a, r, () => console.log(`Processed ${r.files} file(s): ${r.proposals} proposal(s) (${r.llm_proposals} from the local model, ${r.llm_dropped_unsupported} unsupported dropped), ${r.skipped_duplicates} duplicate(s) skipped${r.llm_errors.length ? `\nModel errors (rules still ran): ${r.llm_errors.join('; ')}` : ''}`));
+        }
+        else if (sub === 'suggest') {
+          const { suggestLinks, suggestSupersessions } = await import('../memory/suggest.ts');
+          const only = str(a, 'only');
+          const l = only === 'contradictions' ? null : suggestLinks(brain, { project: str(a, 'project'), limit: num(a, 'limit') });
+          const c = only === 'links' ? null : suggestSupersessions(brain, { project: str(a, 'project') });
+          const m = only ? 0 : brain.inbox.suggestConsolidation();
+          out(a, { links: l, contradictions: c, merges: m }, () => console.log(`${l ? `${l.proposals} link proposal(s) (mentions ${l.signals.mention}, semantic ${l.signals.semantic}, lexical ${l.signals.lexical}; semantic: ${l.semantic})\n` : ''}${c ? `${c.proposals} possible contradiction(s)\n` : ''}${only ? '' : `${m} merge proposal(s)\n`}Review them with: brain inbox list`));
+        }
         else if (sub === 'consolidate') { const n = brain.inbox.suggestConsolidation(); console.log(`${n} merge proposal(s) created`); }
-        else throw new BrainError('USAGE', 'brain inbox list|approve|reject|process|consolidate');
+        else throw new BrainError('USAGE', 'brain inbox list|approve|reject|process [--llm]|consolidate|suggest [--only links|contradictions]');
         break;
       }
       case 'import': {
@@ -363,6 +376,12 @@ async function main(argv: string[]) {
             console.log(d.available ? `Local runtime (Ollama) models:\n${d.models.map((m) => `  ${m.embedding ? '✓' : ' '} ${m.name.padEnd(24)} ${String(m.sizeMB).padStart(5)} MB  ${m.digest}`).join('\n') || '  (none)'}` : `Local runtime: ${d.error}`);
             console.log(`Recommended (download size, dims, context):\n${Object.entries(MODEL_PROFILES).map(([k, v]) => `  ${k.padEnd(20)} ${String(v.sizeMB).padStart(5)} MB  ${v.dims}d  ${v.ctx} tok  ${v.note}`).join('\n')}`);
           });
+        } else if (sub === 'extractor') {
+          const m = rest[0];
+          if (!m) { console.log(`Extraction model: ${brain.device.extractor?.provider === 'ollama' ? brain.device.extractor.model : 'none (rules only)'}`); break; }
+          if (m !== 'none') { const d = await discoverModels(); const found = d.models.find((x) => x.name === m.replace(/:latest$/, '')); if (!found) throw new BrainError('MODEL_MISSING', `${m} is not installed locally. Download it explicitly: brain model pull ${m}`); if (found.embedding) throw new BrainError('VALIDATION', `${m} is an embedding model; extraction needs a chat model (e.g. qwen2.5:1.5b)`); }
+          const cfg = deviceConfig(); cfg.extractor = m === 'none' ? { provider: 'none' } : { provider: 'ollama', model: m }; saveDeviceConfig(cfg);
+          console.log(m === 'none' ? 'Extraction: rules only' : `Extraction model: ${m} (used by brain inbox process --llm; results are proposals)`);
         } else if (sub === 'use') {
           const m = rest[0];
           if (!m) throw new BrainError('USAGE', 'brain model use <name>|none');

@@ -11,5 +11,5 @@
 | M6 MCP | **done** — 38 tools, stdio + Streamable HTTP, attribution, conflict-safe writes, verified with Codex CLI |
 | M7 Session continuity | **done** — sessions, resume engine, interrupted recovery, Sessions UI, verified cross-provider with Codex |
 | M8 Sync | **done** — E2E-encrypted relay sync, pairing (QR + SAS), revoke, recovery, background sync, Devices UI; ⏳ LAN/mDNS, key rotation, physical-device test |
-| M9 Memory automation | **next** — rules-based done; ⏳ optional local-LLM extractor, relationship suggestions |
-| M10 Hardening & release | ⏳ Tauri shell, packaging/installer, PDF indexing, encryption at rest, accessibility pass, perf tests |
+| M9 Memory automation | **done** — local-model extraction (quote-verified), link/contradiction suggestions, measured floors (docs/MEMORY_INTELLIGENCE.md); was: rules-based done; ⏳ optional local-LLM extractor, relationship suggestions |
+| M10 Hardening & release | **next** — ⏳ Tauri shell, packaging/installer, PDF indexing, encryption at rest, accessibility pass, perf tests |

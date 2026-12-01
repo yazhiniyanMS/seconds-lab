@@ -95,3 +95,9 @@ authority key derived from the recovery key, and each later device by an already
 neither the relay nor the network can add a device. Concurrent edits resolve deterministically (higher content hash
 wins, loser kept as a conflict copy named from its own metadata) so all devices converge without coordination.
 LAN discovery and key rotation are deferred.
+
+## D25 — Model-extracted memories must quote their source (2026-12-01)
+A local chat model may propose memories only with an exact quote from the note; the quote is located in the source
+(whitespace/case-insensitive) and becomes the evidence line. Unlocatable quotes are dropped. Model output is
+`inferred`, confidence 0.6, and always goes through the inbox. Semantic link floors are measured per model and set
+for precision, because every suggestion costs the user a review.

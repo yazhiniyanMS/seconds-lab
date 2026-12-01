@@ -1,9 +1,15 @@
 # Status — 2026-12-01
 
 **Completed milestones (gates met, verified):** M1 Vault, M2 Neuron engine, M3 Knowledge graph & UI, M4 Hybrid retrieval,
-semantic search & context engine, M5 Project intelligence & evidence-based manuals, M6 Universal AI memory bridge (MCP), M7 Session continuity, **M8 Encrypted device sync**.
-**Partially done:** M9 (rules-based).
+semantic search & context engine, M5 Project intelligence & evidence-based manuals, M6 Universal AI memory bridge (MCP), M7 Session continuity, M8 Encrypted device sync, **M9 Memory intelligence**.
 **Not started:** M10–M17.
+
+## Milestone 9 — what works (verified)
+* Optional local-model extraction (Ollama chat model) with verbatim-quote verification; rules always run; model
+  errors reported, never fatal. Real run with qwen2.5:1.5b: recall 0.9 on labelled notes, 1 extra, 1 invented quote dropped.
+* Relationship suggestions (mentions, embeddings with measured floors, IDF lexical overlap), contradiction →
+  supersede proposals (reject keeps both), near-linear consolidation. All are reviewable proposals, never re-proposed.
+* `brain model extractor`, `brain inbox process --llm`, `brain inbox suggest`; Memory Inbox buttons; API endpoints.
 
 ## Milestone 8 — what works (verified)
 * Device identity (Ed25519/X25519), vault key + HKDF subkeys, AES-256-GCM, recovery key (scrypt) with a recovery

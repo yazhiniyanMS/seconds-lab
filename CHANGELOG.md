@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.0 — 2026-12-01 — Milestone 9: memory intelligence
+* Optional local-model extraction through Ollama; every memory must quote its source verbatim or it is dropped.
+* Relationship suggestions from mentions, embeddings (measured per-model floors) and IDF lexical overlap.
+* Contradiction detection proposes supersession; rejecting keeps both memories.
+* Consolidation finds near-duplicates without comparing every pair.
+* `brain model extractor`, `brain inbox process --llm`, `brain inbox suggest`; inbox UI buttons; bench/memory-intel-eval.ts.
+
 ## 0.7.0 — 2026-12-01 — Milestone 8: encrypted device sync
 * End-to-end encrypted sync through a self-hosted relay that stores ciphertext only (`brain relay`, Dockerfile.relay).
 * Device keys, vault key, recovery key and recovery authority; signed requests with replay protection.

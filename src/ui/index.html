@@ -296,7 +296,7 @@ V.manuals = async () => {
 V.inbox = async () => {
   const ps = await api('/api/inbox');
   counts.inbox = ps.length || ''; nav('inbox');
-  M(h`<h1>Memory inbox <span class="sub">${ps.length} pending</span><button id="proc">Process inbox/raw</button><button id="cons">Suggest consolidation</button></h1>
+  M(h`<h1>Memory inbox <span class="sub">${ps.length} pending</span><button id="proc">Process inbox/raw</button><label class="faint" title="Also use the local extraction model (brain model extractor)"><input type="checkbox" id="usellm"> local model</label><button id="sugg">Suggest links &amp; fixes</button><button id="cons">Suggest consolidation</button></h1>
   <div class="list">${ps.map((p) => h`<div data-id="${p.id}"><div class="row"><span class="tag">${p.kind}</span><b>${p.title}</b><span class="faint">${p.provenance.by}${p.provenance.agent ? ':' + p.provenance.agent : ''} · ${day(p.created)}</span></div>
      ${p.neuron ? h`<div class="row" style="margin:4px 0"><select class="ty">${[p.neuron.type, 'fact', 'decision', 'preference', 'lesson', 'observation', 'task', 'goal', 'problem', 'solution'].filter((v, i, a) => a.indexOf(v) === i).map((t) => h`<option>${t}</option>`)}</select><input class="ti" value="${p.neuron.title}" style="flex:1"></div><textarea class="co" rows="2">${p.neuron.content || ''}</textarea><div class="faint">confidence ${p.neuron.confidence ?? '–'} · source ${p.neuron.source_ref || p.neuron.source || '–'}</div>` : ''}
      ${p.link ? h`<div class="mono">${p.link.src} —${p.link.rel}→ ${p.link.dst}</div>` : ''}${p.merge ? h`<div class="dim">merge: ${p.merge.ids.join(', ')}</div><div>${p.merge.content}</div>` : ''}${p.content ? h`<details><summary class="dim">proposed content for ${p.target}</summary><div class="md">${raw(md(p.content))}</div></details>` : ''}
@@ -308,7 +308,8 @@ V.inbox = async () => {
     el.querySelector('.ap').onclick = act(async () => { const edits = el.querySelector('.ti') ? { type: el.querySelector('.ty').value, title: el.querySelector('.ti').value, content: el.querySelector('.co').value } : {}; await api(`/api/inbox/${id}/approve`, { method: 'POST', body: { edits } }); toast('Approved'); V.inbox(); });
     el.querySelector('.rj').onclick = act(async () => { await api(`/api/inbox/${id}/reject`, { method: 'POST', body: { reason: prompt('Reason (optional)') || undefined } }); V.inbox(); });
   });
-  $('#proc').onclick = act(async () => { const r = await api('/api/inbox/process', { method: 'POST' }); toast(`${r.files} file(s), ${r.proposals} proposal(s)`); V.inbox(); });
+  $('#proc').onclick = act(async () => { const r = await api('/api/inbox/process', { method: 'POST', body: { llm: $('#usellm').checked } }); toast(`${r.files} file(s), ${r.proposals} proposal(s)${r.llm_proposals ? ` (${r.llm_proposals} from local model)` : ''}${r.llm_errors.length ? ' — model error: ' + r.llm_errors[0] : ''}`); V.inbox(); });
+  $('#sugg').onclick = act(async () => { const r = await api('/api/inbox/suggest', { method: 'POST' }); toast(`${r.links.proposals} link(s), ${r.contradictions.proposals} possible contradiction(s), ${r.merges} merge(s)`); V.inbox(); });
   $('#cons').onclick = act(async () => { const r = await api('/api/inbox/consolidate', { method: 'POST' }); toast(`${r.proposals} merge proposal(s)`); V.inbox(); });
 };
 V.health = async () => {

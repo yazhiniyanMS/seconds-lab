@@ -204,7 +204,9 @@ export async function startApi(brain: Brain, opts: { port?: number; host?: strin
   on('GET', '/api/inbox', () => brain.inbox.list());
   on('POST', '/api/inbox/(p_[a-z0-9]+)/approve', (_q, b, m) => brain.inbox.approve(m[1], b.edits ?? {}, USER));
   on('POST', '/api/inbox/(p_[a-z0-9]+)/reject', (_q, b, m) => { brain.inbox.reject(m[1], b.reason); return { ok: true }; });
-  on('POST', '/api/inbox/process', () => brain.inbox.processRaw());
+  on('POST', '/api/inbox/process', (_q, b) => brain.inbox.processRawSmart({ llm: b?.llm ? deviceConfig().extractor : undefined }));
+  on('POST', '/api/inbox/suggest', async () => { const { suggestLinks, suggestSupersessions } = await import('../memory/suggest.ts'); return { links: suggestLinks(brain), contradictions: suggestSupersessions(brain), merges: brain.inbox.suggestConsolidation() }; });
+  on('GET', '/api/extractor', () => ({ extractor: deviceConfig().extractor ?? { provider: 'none' } }));
   on('POST', '/api/inbox/consolidate', () => ({ proposals: brain.inbox.suggestConsolidation() }));
   on('GET', '/api/health', () => healthReport(brain));
   on('GET', '/api/sync', () => syncStatus(brain));

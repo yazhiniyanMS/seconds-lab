@@ -16,7 +16,7 @@ Status key: ✅ implemented + tested · 🟡 partial · ⏳ not started
 | R10 | MCP server, all listed tools, schemas, permissions, logs, config generation | ✅ (+ project_list, project_resume, memory_graph, memory_archive) |
 | R11 | Handoffs and resume without transcript | ✅ |
 | R12 | Projects first-class, read-only git | ✅ |
-| R13 | Memory formation pipeline, dedup, conflicts, consolidation, approval | ✅ rules-based; ⏳ local-LLM extraction |
+| R13 | Memory formation pipeline, dedup, conflicts, consolidation, approval | ✅ rules-based + optional local-LLM extraction (quote-verified), link/contradiction suggestions |
 | R14 | Memory health | ✅ |
 | R15 | Sync-tool compatibility, conflicts, resolution UI, device id, backups | ✅ (simulated two-device test; real devices not verified) |
 | R16 | Local API (auth, limits) and CLI | ✅ |

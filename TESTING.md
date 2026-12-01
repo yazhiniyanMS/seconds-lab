@@ -18,6 +18,7 @@ npm run typecheck
 | context.test.ts | **all presets within budget**, custom budget + omitted list, decisions always included, tiers, no cross-project leakage, dedup, sensitive exclusion, transparency |
 | inbox.test.ts | rule extraction (+code fences ignored), raw processing preserves originals, approve/reject, duplicate + conflict surfacing, consolidation keeps provenance |
 | health.test.ts | all detectors fire; health is read-only |
+| memory-intel.test.ts | quote location/chunking, invented quotes and bad types dropped, rule+model merge, model failure falls back to rules, mention/lexical/semantic link suggestions, no re-proposal of linked/pending/rejected pairs, contradiction proposals (reject keeps both, approve supersedes), **real qwen2.5:1.5b extraction** |
 | sync-devices.test.ts | crypto round trip/tamper, setup + relay registration, pairing with SAS in a separate process and key store, wrong SAS rejected, two-way replication, concurrent edits converge with one identical conflict copy, revocation blocks a device, recovery from relay with the recovery key, relay never sees plaintext |
 | sync.test.ts | conflict name patterns, two-device simulation with separate indexes, conflict detection + diff + keep-both/keep-conflict without loss, duplicate ids, disposable index |
 | backup.test.ts | verified round-trip, non-empty refusal, tamper detection, JSONL export, **offline: zero network calls** |

@@ -1,31 +1,31 @@
 # Next session
 
 ## Current objective
-**Milestone 9 — Memory intelligence:** extraction, consolidation and relationship suggestions on top of the
-rules-based pipeline, with an optional local LLM (Ollama) and everything landing as reviewable proposals.
+**Milestone 10 — Hardening & release:** desktop shell, packaging/installer, encryption at rest, accessibility pass,
+performance and failure testing.
 
 ## Current status
-M1–M8 complete (STATUS.md). M8: encrypted relay sync, pairing, revoke, recovery, background sync, Devices UI.
-157/157 tests. Rules-based extraction/consolidation exists (Memory Inbox, `memory_consolidate`).
+M1–M9 complete (STATUS.md). M9: quote-verified local-model extraction, link/contradiction suggestions with measured
+floors, faster consolidation. 165/165 tests passing.
 
 ## Last completed step
-Milestone 8 committed and pushed.
+Milestone 9 committed and pushed.
 
 ## Immediate next actions
-1. Audit the existing rules-based extractor and inbox (src/memory/*) and list gaps against the M9 spec.
-2. Optional local-LLM extractor via Ollama (detect availability, model choice in Settings, strict JSON schema, every
-   candidate carries evidence spans; falls back to rules when no model).
-3. Relationship suggestions (entity co-occurrence + embeddings) as proposals with reasons; accept/reject in the inbox.
-4. Consolidation: merge/supersede proposals for near-duplicates and contradictions, never automatic.
-5. Evaluation set + tests; docs (MEMORY_INTELLIGENCE.md).
+1. Re-read the M10 section of the master directive; list release blockers (install, first run, upgrade, uninstall).
+2. Desktop shell decision (Tauri vs Electron vs browser + tray) recorded in DECISIONS.md with measured size/startup.
+3. Optional encryption at rest for the index and secrets (OS keychain where available).
+4. Accessibility pass on all screens (keyboard, focus, contrast, screen reader labels).
+5. Failure tests: disk full, corrupt index, killed mid-write, relay down; upgrade/migration test from 0.1 vault.
 
 ## Commands
 ```bash
 npm test
 ```
 ```bash
-npm run typecheck
+node bench/memory-intel-eval.ts qwen2.5:1.5b
 ```
 
 ## Owner input required
-None. Physical two-device sync test (M8) still needs the owner's second device.
+None to start. Code signing for installers would need the owner's developer certificates. Physical two-device sync
+test (M8) still needs a second device.

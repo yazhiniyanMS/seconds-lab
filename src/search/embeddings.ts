@@ -176,6 +176,13 @@ export class EmbeddingIndex {
     return this.matrix;
   }
 
+  /** Unit vectors for the given refs that are embedded with the current model (for neuron-to-neuron similarity). */
+  vectors(refs: Set<string>): Map<string, Float32Array> {
+    const m = this.load(), out = new Map<string, Float32Array>();
+    m.refs.forEach((r, i) => { if (refs.has(r)) out.set(r, normalize(m.data.slice(i * m.dim, (i + 1) * m.dim))); });
+    return out;
+  }
+
   /** Top-k cosine over the in-memory matrix (brute force; see PERFORMANCE.md for measured latency). */
   async query(text: string, k = 50): Promise<Map<string, number>> {
     let q = this.qcache.get(text);

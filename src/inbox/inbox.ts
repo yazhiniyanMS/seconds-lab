@@ -3,7 +3,9 @@ import { basename } from 'node:path';
 import { parseFrontmatter, serializeFrontmatter } from '../core/frontmatter.ts';
 import { newId, nowIso } from '../core/ids.ts';
 import { err } from '../core/errors.ts';
-import { shingles, jaccard } from '../core/text.ts';
+import { shingles, jaccard, candidatePairs } from '../core/text.ts';
+import { extractWithLlm, type ExtractorConfig, type LlmResult } from '../memory/llm-extract.ts';
+import type { Candidate } from './extract.ts';
 import { extractCandidates } from './extract.ts';
 import { bodyHash } from '../projects/manuals.ts';
 import type { Brain } from '../brain.ts';
@@ -17,7 +19,7 @@ export interface ProposalInput {
   target?: string; patch?: Record<string, unknown>;             // kind=update (neuron id) / manual_update (doc path)
   content?: string;                                             // manual_update new body
   merge?: { ids: string[]; title: string; content: string; type: string }; // kind=merge
-  supersede?: { old: string; new: string };                    // kind=supersede: approve = new replaces old; reject = new is archived
+  supersede?: { old: string; new: string; keep_on_reject?: boolean }; // kind=supersede: approve = new replaces old; reject = new is archived (or both kept when keep_on_reject)
 }
 export interface Proposal extends ProposalInput { id: string; status: 'pending' | 'approved' | 'rejected'; created: string; provenance: Provenance; duplicates?: { id: string; title: string; similarity: number }[]; conflicts?: { id: string; title: string }[]; path: string }
 
@@ -124,7 +126,7 @@ export class Inbox {
   reject(id: string, reason?: string, actor: Omit<Provenance, 'at'> = { by: 'user' }) {
     const p = this.get(id);
     // Rejecting a conflict resolution keeps the existing memory and archives the competing new one (recoverable).
-    if (p.kind === 'supersede' && p.supersede) { try { this.brain.neurons.archive(p.supersede.new); } catch { /* already gone */ } }
+    if (p.kind === 'supersede' && p.supersede && !p.supersede.keep_on_reject) { try { this.brain.neurons.archive(p.supersede.new); } catch { /* already gone */ } }
     this.close(p, 'rejected', actor, reason);
   }
 
@@ -170,17 +172,55 @@ export class Inbox {
     return { files, proposals, skipped_duplicates: skipped };
   }
 
-  ingestText(text: string, sourceRef: string, project?: string): { proposals: number; skipped: number } {
-    let proposals = 0, skipped = 0;
-    for (const c of extractCandidates(text)) {
+  /**
+   * Rules plus (optionally) the local extraction model. LLM candidates that restate a rule candidate are dropped;
+   * if the model is unavailable the rules still run and the error is reported, never swallowed.
+   */
+  async ingestTextSmart(text: string, sourceRef: string, project?: string, llm?: ExtractorConfig): Promise<{ proposals: number; skipped: number; llm?: Omit<LlmResult, 'candidates'> & { proposed: number }; llm_error?: string }> {
+    const rules = extractCandidates(text);
+    let extra: Candidate[] = [], info: any, llmError: string | undefined;
+    if (llm && llm.provider === 'ollama') {
+      try {
+        const r = await extractWithLlm(text, llm);
+        const rs = rules.map((c) => shingles(c.content));
+        extra = r.candidates.filter((c) => !rs.some((s) => jaccard(s, shingles(c.content)) >= 0.5) && !rules.some((x) => x.line === c.line && x.type === c.type));
+        const { candidates, ...rest } = r; info = { ...rest, proposed: 0 };
+      } catch (e) { llmError = (e as Error).message; }
+    }
+    const res = this.ingestText(text, sourceRef, project, [...rules, ...extra]);
+    if (info) info.proposed = res.by_llm;
+    return { proposals: res.proposals, skipped: res.skipped, ...(info ? { llm: info } : {}), ...(llmError ? { llm_error: llmError } : {}) };
+  }
+
+  async processRawSmart(opts: { project?: string; llm?: ExtractorConfig } = {}) {
+    const dir = this.brain.vault.path('inbox/raw');
+    let files = 0, proposals = 0, skipped = 0, llmProposals = 0, dropped = 0; const errors: string[] = [];
+    for (const f of existsSync(dir) ? readdirSync(dir) : []) {
+      if (f.startsWith('.') || !/\.(md|txt|markdown)$/i.test(f)) continue;
+      const rel = `inbox/raw/${f}`;
+      const text = readFileSync(this.brain.vault.path(rel), 'utf8');
+      const stamp = nowIso().slice(0, 10);
+      const archived = `archive/imported/${stamp}/${f}`;
+      const r = await this.ingestTextSmart(text, archived, opts.project, opts.llm);
+      this.brain.vault.move(rel, this.brain.vault.exists(archived) ? `archive/imported/${stamp}/${newId('f')}-${f}` : archived);
+      files++; proposals += r.proposals; skipped += r.skipped; llmProposals += r.llm?.proposed ?? 0; dropped += r.llm?.dropped_unsupported ?? 0;
+      if (r.llm_error) errors.push(`${f}: ${r.llm_error}`);
+    }
+    return { files, proposals, skipped_duplicates: skipped, llm_proposals: llmProposals, llm_dropped_unsupported: dropped, llm_errors: errors };
+  }
+
+  ingestText(text: string, sourceRef: string, project?: string, candidates?: Candidate[]): { proposals: number; skipped: number; by_llm: number } {
+    let proposals = 0, skipped = 0, byLlm = 0;
+    for (const c of candidates ?? extractCandidates(text)) {
       const dups = this.findDuplicates(c.content, c.type, 0.8);
       if (dups.length) { skipped++; continue; }
-      this.propose({ kind: 'neuron', title: c.title, reason: `Extracted by rule "${c.rule}" from ${sourceRef}:${c.line}`, evidence: [`${sourceRef}:${c.line}`],
+      const isLlm = c.rule.startsWith('llm:');
+      this.propose({ kind: 'neuron', title: c.title, reason: isLlm ? `Extracted by local model ${c.rule.slice(4)} from ${sourceRef}:${c.line} (quote verified in source)` : `Extracted by rule "${c.rule}" from ${sourceRef}:${c.line}`, evidence: [`${sourceRef}:${c.line}`],
         neuron: { type: c.type, title: c.title, content: c.content, confidence: c.confidence, source: sourceRef, source_ref: `${sourceRef}:${c.line}`, project } },
-        { by: 'rule', agent: `extract:${c.rule}` });
-      proposals++;
+        isLlm ? { by: 'agent', agent: `extract:${c.rule.slice(4)}`, provider: 'ollama', model: c.rule.slice(4), origin: 'inferred' as const } : { by: 'rule', agent: `extract:${c.rule}` });
+      proposals++; if (isLlm) byLlm++;
     }
-    return { proposals, skipped };
+    return { proposals, skipped, by_llm: byLlm };
   }
 
   /** Suggest merges for clusters of near-duplicate active neurons (consolidation). Proposals only. */
@@ -190,10 +230,13 @@ export class Inbox {
     const used = new Set<string>();
     let n = 0;
     const sh = rows.map((r) => shingles(`${r.title}\n${r.content}`));
+    // Candidate pairs via shared shingles (near-linear) instead of comparing every pair.
+    const nb = new Map<number, number[]>();
+    for (const [a, b] of candidatePairs(sh, rows.map((r) => r.type), 2)) if (jaccard(sh[a], sh[b]) >= threshold) { nb.set(a, [...(nb.get(a) ?? []), b]); nb.set(b, [...(nb.get(b) ?? []), a]); }
     for (let i = 0; i < rows.length; i++) {
-      if (used.has(rows[i].id) || pending.has(rows[i].id)) continue;
+      if (used.has(rows[i].id) || pending.has(rows[i].id) || !nb.has(i)) continue;
       const group = [i];
-      for (let j = i + 1; j < rows.length; j++) if (!used.has(rows[j].id) && !pending.has(rows[j].id) && rows[j].type === rows[i].type && jaccard(sh[i], sh[j]) >= threshold) group.push(j);
+      for (const j of (nb.get(i) ?? []).sort((x, y) => x - y)) if (!used.has(rows[j].id) && !pending.has(rows[j].id)) group.push(j);
       if (group.length < 2) continue;
       for (const g of group) used.add(rows[g].id);
       const longest = group.map((g) => rows[g]).sort((a, b) => b.content.length - a.content.length)[0];

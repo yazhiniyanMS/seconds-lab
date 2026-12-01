@@ -16,7 +16,7 @@ export function appHome(): string {
   return h;
 }
 
-export interface DeviceConfig { device_id: string; device_name: string; default_vault?: string; embedding?: EmbeddingConfig; mcp?: { http_enabled?: boolean } }
+export interface DeviceConfig { device_id: string; device_name: string; default_vault?: string; embedding?: EmbeddingConfig; extractor?: import('../memory/llm-extract.ts').ExtractorConfig; mcp?: { http_enabled?: boolean } }
 export interface EmbeddingConfig { provider: 'none' | 'ollama'; model?: string; endpoint?: string }
 
 export function deviceConfig(): DeviceConfig {
