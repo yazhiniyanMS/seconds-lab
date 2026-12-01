@@ -6,7 +6,9 @@ semantic search & context engine, M5 Project intelligence & evidence-based manua
 
 ## Milestone 10 — what works (verified)
 * Install: `npm install -g <release tarball>` → `brain start` creates the vault and opens the app; `--example` data;
-  verified by installing the packed tarball into a clean prefix on this Mac (CI repeats it on Linux/macOS, Node 24/26).
+  verified by installing the packed tarball into a clean prefix on this Mac. CI green on Linux + macOS × Node 24 + 26
+  (170 tests + tarball install). Release v0.10.0 published by the workflow; installing it from the GitHub URL and the
+  SHA256SUMS check both verified.
 * Integrity: corrupt index auto-rebuilt (old file kept); sync state split into `sync.db`; `brain doctor [--fix]`;
   SIGKILL mid-write test leaves only complete notes.
 * Security audit (docs/SECURITY_AUDIT.md): relay vault-id squatting fixed, registration token, retryable setup.
