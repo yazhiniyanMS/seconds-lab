@@ -4,7 +4,7 @@
   "description": "Local-first personal memory operating system: Markdown vault, neuron graph, hybrid retrieval, context engine, MCP server, CLI.",
   "type": "module",
   "private": true,
-  "license": "UNLICENSED",
+  "license": "MIT",
   "engines": {
     "node": ">=24"
   },
