@@ -25,6 +25,8 @@ import { loadUiState, saveUiState } from '../vault/uistate.ts';
 import { CATEGORIES } from '../context/context.ts';
 import { importRepo, reindexProject, removeProject, codeSummary } from '../projects/lifecycle.ts';
 import { generateManuals, GENERATORS } from '../projects/generators.ts';
+import { mcpHttpHandler, mcpToken } from '../mcp/http.ts';
+import { deviceConfig, saveDeviceConfig } from '../vault/home.ts';
 import { stringify as yamlStringify, parse as yamlParse } from 'yaml';
 
 const USER = { by: 'user' as const };
@@ -202,15 +204,23 @@ export async function startApi(brain: Brain, opts: { port?: number; host?: strin
   on('GET', '/api/mcp', () => {
     const recent = brain.audit.recent(300).filter((e) => e.action.startsWith('mcp.'));
     const clients = [...new Set(recent.map((e) => e.actor))].map((actor) => ({ agent: actor, last_seen: recent.find((e) => e.actor === actor)?.at, calls: recent.filter((e) => e.actor === actor).length }));
-    return { tools: TOOL_NAMES, configs: mcpConfigs(brain.vault.root), clients, recent: recent.slice(0, 40),
+    const write = new Set(['memory_save', 'memory_observe', 'memory_update', 'memory_link', 'memory_propose', 'project_handoff', 'project_update', 'task_update', 'manual_propose_update',
+      'memory_archive', 'memory_create', 'memory_unlink', 'memory_consolidate', 'project_update_status', 'session_start', 'session_update', 'session_handoff']);
+    const port = (server.address() as any)?.port;
+    return { tools: TOOL_NAMES.map((t) => ({ name: t, kind: t === 'memory_archive' || t === 'memory_unlink' ? 'destructive' : write.has(t) ? 'write' : 'read' })),
+      transports: { stdio: { entry: mcpConfigs(brain.vault.root).entry, note: 'launched by each client; works without the app running' }, http: { url: `http://127.0.0.1:${port}/mcp`, enabled: deviceConfig().mcp?.http_enabled !== false } },
+      configs: mcpConfigs(brain.vault.root, { httpUrl: `http://127.0.0.1:${port}/mcp` }), clients, recent: recent.slice(0, 40),
       permissions: brain.vault.read('system/permissions.yaml'), note: 'Clients appear here only after they have actually called a tool.' };
   });
+  on('POST', '/api/mcp/http', (_q, b) => { const cfg = deviceConfig(); cfg.mcp = { ...(cfg.mcp ?? {}), http_enabled: !!b.enabled }; saveDeviceConfig(cfg); brain.audit.log({ actor: 'user', action: 'mcp.http.' + (b.enabled ? 'enable' : 'disable'), outcome: 'ok' }); return { enabled: !!b.enabled }; });
+  on('GET', '/api/mcp/token', () => ({ token: mcpToken() }));
   on('PUT', '/api/permissions', (_q, b) => { brain.vault.write('system/permissions.yaml', String(b.text)); brain.audit.log({ actor: 'user', action: 'permissions.update', outcome: 'ok' }); return { ok: true }; });
   on('GET', '/api/settings', () => ({ vault: brain.vault.settings(), device: brain.device, raw: brain.vault.read('system/settings.yaml') }));
   on('PUT', '/api/settings', (_q, b) => { brain.vault.write('system/settings.yaml', String(b.text)); return { ok: true, note: 'Restart the app to apply ranking/preset changes.' }; });
   on('POST', '/api/backup', () => backup(brain.vault, join(appHome(), 'backups')));
   on('POST', '/api/index/scan', () => brain.indexer.scan());
 
+  const mcp = mcpHttpHandler(brain);
   const hits = new Map<number, number>();
   const server = createServer(async (req: IncomingMessage, res: ServerResponse) => {
     const send = (code: number, body: unknown, type = 'application/json') => {
@@ -228,6 +238,7 @@ export async function startApi(brain: Brain, opts: { port?: number; host?: strin
       if (hits.size > 5) for (const k of hits.keys()) if (k < sec - 2) hits.delete(k);
       if ((hits.get(sec) ?? 0) > 200) return send(429, { error: 'RATE_LIMITED' });
       const url = new URL(req.url ?? '/', 'http://127.0.0.1');
+      if (url.pathname === '/mcp') return await mcp(req, res); // MCP Streamable HTTP (own token)
       if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) return send(200, ui, 'text/html; charset=utf-8');
       const asset = /^\/ui\/([a-z0-9-]+\.(js|css))$/.exec(url.pathname);
       if (req.method === 'GET' && asset) {

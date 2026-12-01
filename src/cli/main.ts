@@ -22,7 +22,7 @@ import { indexDir } from '../vault/home.ts';
 import { rmSync } from 'node:fs';
 
 const USER = { by: 'user' as const };
-const BOOL = ['json', 'force', 'default', 'done', 'undo', 'proposed', 'superseded', 'git', 'sensitive', 'help', 'yes', 'reanalyze', 'no-manuals', 'prune'];
+const BOOL = ['show-token', 'json', 'force', 'default', 'done', 'undo', 'proposed', 'superseded', 'git', 'sensitive', 'help', 'yes', 'reanalyze', 'no-manuals', 'prune'];
 
 const HELP = `brain — local-first personal memory OS
 
@@ -308,11 +308,24 @@ async function main(argv: string[]) {
       case 'mcp': {
         if (sub === 'serve') { brain.close(); await import('../mcp/stdio.ts'); return; }
         if (sub === 'tools') { console.log(TOOL_NAMES.join('\n')); break; }
-        const c = mcpConfigs(brain.vault.root);
+        if (sub === 'http') {
+          const { startMcpHttp } = await import('../mcp/http.ts');
+          const s = await startMcpHttp(brain, num(a, 'port') ?? 7890);
+          console.log(`MCP Streamable HTTP: ${s.url} (loopback only; token: brain mcp config)`);
+          watchVault(brain);
+          await new Promise(() => {});
+        }
+        const { mcpToken } = await import('../mcp/http.ts');
+        const c = mcpConfigs(brain.vault.root, { token: a.flags['show-token'] ? mcpToken() : undefined, httpUrl: str(a, 'url') });
         out(a, c, () => {
-          console.log(`# Claude Code\n${c.claude_code.command}\n# ${c.claude_code.note}\n`);
+          console.log(`# Claude Code (stdio)\n${c.claude_code.command}\n# ${c.claude_code.note}\n`);
+          console.log(`# Claude Code (HTTP; needs \`brain ui\` or \`brain mcp http\` running)\n${c.claude_code.http_command}\n`);
+          console.log(`# Claude Desktop (${c.claude_desktop.file})\n${JSON.stringify(c.claude_desktop.json, null, 2)}\n`);
           console.log(`# Codex (${c.codex.file})\n${c.codex.toml}# ${c.codex.note}\n`);
-          console.log(`# Other MCP clients (JSON)\n${JSON.stringify(c.generic_json, null, 2)}`);
+          console.log(`# Cursor (${c.cursor.file})\n${JSON.stringify(c.cursor.json, null, 2)}\n`);
+          console.log(`# VS Code (${c.vscode.file})\n${JSON.stringify(c.vscode.json, null, 2)}\n`);
+          console.log(`# Any HTTP-capable MCP client\n${JSON.stringify(c.http_json, null, 2)}\n`);
+          console.log(`# Verified end-to-end:\n${Object.values(c.verified).map((v) => `#  - ${v}`).join('\n')}`);
         });
         break;
       }
@@ -330,7 +343,7 @@ async function main(argv: string[]) {
       default: throw new BrainError('USAGE', `Unknown command: ${cmd}. Run \`brain help\`.`);
     }
   } finally {
-    if (!['api', 'ui', 'watch'].includes(cmd)) brain.close();
+    if (!['api', 'ui', 'watch'].includes(cmd) && !(cmd === 'mcp' && sub === 'http')) brain.close();
   }
 }
 

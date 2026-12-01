@@ -15,7 +15,11 @@ export const STATUSES: NeuronStatus[] = ['active', 'proposed', 'superseded', 'ar
 export type LinkStatus = 'confirmed' | 'proposed';
 
 export interface Link { rel: string; to: string; status?: LinkStatus; note?: string; created?: string }
-export interface Provenance { by: 'user' | 'agent' | 'rule' | 'import'; agent?: string; at: string; via?: string }
+/** Who/what produced a memory or change. AI writes carry provider/model/session/origin/evidence (Milestone 6). */
+export interface Provenance { by: 'user' | 'agent' | 'rule' | 'import'; agent?: string; at: string; via?: string;
+  provider?: string; model?: string; session?: string; origin?: Origin; evidence?: string[]; project?: string }
+export type Origin = 'user_provided' | 'observed' | 'imported' | 'inferred' | 'generated';
+export const ORIGINS: Origin[] = ['user_provided', 'observed', 'imported', 'inferred', 'generated'];
 
 /** Frontmatter shape of a neuron file. */
 export interface Neuron {

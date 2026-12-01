@@ -14,6 +14,7 @@ import { Projects } from './projects/projects.ts';
 import { Inbox } from './inbox/inbox.ts';
 import { err } from './core/errors.ts';
 import { GraphQuery } from './graph/query.ts';
+import { Sessions } from './projects/sessions.ts';
 
 /** Composition root. One Brain per open vault per process. */
 export class Brain {
@@ -30,6 +31,7 @@ export class Brain {
   projects: Projects;
   inbox: Inbox;
   gq: GraphQuery;
+  sessions: Sessions;
 
   constructor(vault: Vault, opts: { scan?: boolean } = {}) {
     this.vault = vault;
@@ -47,6 +49,7 @@ export class Brain {
     this.projects = new Projects(this);
     this.inbox = new Inbox(this);
     this.gq = new GraphQuery(this.db);
+    this.sessions = new Sessions(this);
     if (opts.scan !== false) this.indexer.scan();
   }
 

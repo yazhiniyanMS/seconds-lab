@@ -78,3 +78,13 @@ Dependency-free, fast (~95 ms for 124 files), good enough for symbols/imports wi
 
 ## D20 — PDF text via a minimal built-in extractor (2026-12-01)
 No external dependency; handles common text PDFs; CID fonts and scans are reported as having no extractable text.
+
+## D21 — MCP over Streamable HTTP uses its own token (2026-12-01)
+Agents get a token that is distinct from the UI token, so revoking/rotating one does not affect the other.
+
+## D22 — Never overwrite on conflict; supersede only on user approval (2026-12-01)
+Agent writes that contradict an active fact are stored as proposed with a contradicts link; the user chooses.
+
+## D23 — Verification claims are explicit and evidence-based (2026-12-01)
+`VERIFIED_CLIENTS` lists only clients actually exercised (Codex CLI, SDK). Claude Code is documented but marked
+unverified because its CLI was not logged in on this machine.

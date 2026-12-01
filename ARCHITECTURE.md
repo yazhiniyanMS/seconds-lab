@@ -89,3 +89,6 @@ CONTEXT_BUDGETS.md, RETRIEVAL_EVALUATION.md.
 
 ## Project intelligence
 See docs/PROJECT_INTELLIGENCE.md (`src/projects/analyze.ts`, `generators.ts`, `lifecycle.ts`, `manuals.ts`, `git.ts`, `src/index/pdf.ts`).
+
+## MCP
+See docs/MCP_ARCHITECTURE.md, MCP_TOOLS.md, MCP_SECURITY.md, MCP_SETUP.md, SESSIONS.md.

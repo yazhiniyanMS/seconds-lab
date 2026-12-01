@@ -10,7 +10,7 @@ import { extractPdfText } from './pdf.ts';
 import type { Vault } from '../vault/vault.ts';
 import type { Neuron } from '../neurons/schema.ts';
 
-export type FileKind = 'neuron' | 'project' | 'manual' | 'handoff' | 'proposal' | 'note' | 'document';
+export type FileKind = 'neuron' | 'project' | 'manual' | 'handoff' | 'session' | 'proposal' | 'note' | 'document';
 export interface IndexStats { scanned: number; indexed: number; removed: number; unchanged: number; errors: { path: string; error: string }[]; ms: number }
 
 const INDEXED_EXT = /\.(md|markdown|txt|pdf)$/i;
@@ -36,6 +36,7 @@ function pdfAsMarkdown(rel: string, raw: Buffer): string {
 export function classify(rel: string, fm: Record<string, unknown>): FileKind {
   if (fm.kind === 'document' || /\.pdf$/i.test(rel)) return 'document';
   if (rel.startsWith('inbox/proposals/')) return 'proposal';
+  if (fm.kind === 'session') return 'session';
   if (fm.kind === 'handoff' || /^projects\/[^/]+\/sessions\//.test(rel)) return 'handoff';
   if (fm.kind === 'project' || /^projects\/[^/]+\/PROJECT\.md$/.test(rel)) return 'project';
   if (typeof fm.id === 'string' && typeof fm.type === 'string' && fm.kind === undefined) return 'neuron';

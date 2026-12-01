@@ -9,7 +9,7 @@ plain Markdown files in a folder you own.
 * **Hybrid retrieval** — SQLite FTS5 (BM25 + stemming) + graph proximity + entity matching + importance/recency/confidence,
   optional local semantic embeddings (Ollama). Unrelated queries return nothing.
 * **Context engine** — tiered (T0–T4), budgeted, deduplicated context packages with per-item reasons.
-* **MCP server** — 21 tools over stdio, permission-scoped per agent, audited.
+* **MCP server** — 38 tools over stdio and Streamable HTTP, permission-scoped per agent, attributed, audited; verified with Codex CLI.
 * **Projects** — status, tasks, decisions, session handoffs, read-only git, evidence-based manuals with freshness tracking.
 * **Inbox** — rule-based extraction, duplicate/conflict detection, consolidation; agents propose, you approve.
 * **Health, sync conflicts, backups** — reports and suggestions; nothing is silently deleted.

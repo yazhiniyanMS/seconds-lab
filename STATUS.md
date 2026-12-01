@@ -1,10 +1,21 @@
 # Status — 2026-12-01
 
 **Completed milestones (gates met, verified):** M1 Vault, M2 Neuron engine, M3 Knowledge graph & UI, M4 Hybrid retrieval,
-semantic search & context engine, **M5 Project intelligence & evidence-based manuals**, M7 Session handoffs (basic).
-**Partially done:** M6 (MCP tested with the official SDK client, not yet with Claude Code/Codex), M8 (folder-sync
+semantic search & context engine, M5 Project intelligence & evidence-based manuals, **M6 Universal AI memory bridge (MCP)**, M7 Session continuity (sessions + handoffs; resume engine refinements pending).
+**Partially done:** M8 (folder-sync
 conflict handling; no device pairing/encrypted relay), M9 (rules-based).
 **Not started:** M10–M17.
+
+## Milestone 6 — what works (verified)
+* 38 MCP tools (retrieval, relationships, timeline, attributed/conflict-safe writes, consolidation proposals, project
+  intelligence, sessions) on the canonical Brain; stdio and Streamable HTTP (token, Host/Origin, limits, sessions).
+* Attribution (provider/model/session/origin/evidence) stored in provenance; inferred/generated → unconfirmed.
+* Duplicates return the existing memory; conflicts keep the existing fact, store the new claim as proposed with a
+  contradicts link and queue a supersede proposal.
+* **Verified with a real client: Codex CLI 0.172.0** retrieved memories, project context and created an attributed
+  memory that appeared in the vault, search and audit log. Claude Code not verified (not logged in here).
+* AI Connections screen: transports, HTTP toggle/token, verified vs unverified clients, capabilities, permissions,
+  copyable configs for 6 clients, real activity only.
 
 ## Milestone 5 — what works (verified)
 * Read-only repository analysis (TS/JS, Python, Rust, Go, Swift symbols/imports/resolution; roles; components) in
@@ -57,7 +68,7 @@ conflict handling; no device pairing/encrypted relay), M9 (rules-based).
 * UI router no longer lets a slow view overwrite a newer one.
 
 ## Test results
-`npm test`: **134 tests, 134 pass, 0 skipped** (includes a real nomic-embed-text test that runs when Ollama has the model). `npm run typecheck` clean.
+`npm test`: **143 tests, 143 pass, 0 skipped**. `npm run typecheck` clean.
 
 ## Known limitations
 * Graph: no WebGL (practical ceiling ~5–10k drawn nodes); global overview 130 ms at 25k; discovery 480 ms at 25k.
@@ -66,5 +77,5 @@ conflict handling; no device pairing/encrypted relay), M9 (rules-based).
 * Relationship timestamps exist only for links created from now on.
 * PDF extraction is best-effort (no CID/ToUnicode fonts, no OCR). Token counts are estimates, not a model tokenizer.
 * Semantic scan is brute force (107 ms at 100k vectors); no ANN index.
-* MCP not yet verified with Claude Code/Codex.
+* MCP verified with Codex CLI; Claude Code/Desktop, Cursor, VS Code configs not exercised here.
 * Project lives in a temporary session folder; it is backed up on GitHub (yazhiniyanMS/seconds-lab).

@@ -301,15 +301,39 @@ V.sync = async () => {
 };
 V.ai = async () => {
   const m = await api('/api/mcp');
-  M(h`<h1>AI connections</h1>
-   <h2>Clients seen</h2>${m.clients.length ? h`<table><tr><th>Agent</th><th>Calls (recent)</th><th>Last seen</th></tr>${m.clients.map((c) => h`<tr><td>${c.agent}</td><td>${c.calls}</td><td class="mono">${c.last_seen}</td></tr>`)}</table>` : raw('<div class="empty">No MCP client has called a tool yet. A client is listed only after a real tool call.</div>')}
-   <h2>Setup</h2><div class="dim">Claude Code — run in a terminal:</div><pre class="fm">${m.configs.claude_code.command}</pre>
-   <div class="dim">Codex — add to ${m.configs.codex.file}:</div><pre class="fm">${m.configs.codex.toml}</pre><div class="dim">Other MCP clients:</div><pre class="fm">${JSON.stringify(m.configs.generic_json, null, 2)}</pre>
-   <h2>Tools (${m.tools.length})</h2><div>${m.tools.map((t) => h`<span class="tag mono">${t}</span>`)}</div>
-   <h2>Permissions <span class="faint">system/permissions.yaml</span></h2><textarea id="perm" rows="12">${m.permissions}</textarea><button id="sp">Save permissions</button>
-   <h2>Recent activity</h2><table>${m.recent.map((e) => h`<tr><td class="mono faint">${e.at.slice(0, 19)}</td><td>${e.actor}</td><td class="mono">${e.action}</td><td class="${e.outcome === 'denied' || e.outcome === 'error' ? 'err' : e.outcome === 'proposed' ? 'warn' : 'ok'}">${e.outcome}</td><td class="dim">${e.target || ''}</td></tr>`)}</table>`);
+  const c = m.configs, pre = (id, text) => h`<div class="row" style="justify-content:space-between"><span class="faint">${id}</span><button class="cp" data-cp="${text}">Copy</button></div><pre class="fm" style="white-space:pre-wrap">${text}</pre>`;
+  const byKind = (k) => m.tools.filter((t) => t.kind === k).map((t) => h`<span class="tag mono">${t.name}</span>`);
+  M(h`<h1>AI connections <span class="sub">MCP server for Claude, Codex, Cursor, VS Code and local agents — one canonical vault</span></h1>
+   <div class="cols"><div>
+   <h2>Server</h2><div class="kv">
+     <div>stdio</div><div>available · <span class="faint">${m.transports.stdio.note}</span></div>
+     <div>HTTP</div><div><span class="${m.transports.http.enabled ? 'ok' : 'warn'}">${m.transports.http.enabled ? 'enabled' : 'disabled'}</span> · <span class="mono">${m.transports.http.url}</span> · <span class="faint">while this app runs (or <code>brain mcp http</code>)</span>
+       <button id="mhttp">${m.transports.http.enabled ? 'Disable' : 'Enable'}</button></div>
+     <div>HTTP token</div><div><button id="mtok">Reveal token</button> <span class="mono" id="mtokv"></span></div></div>
+   <div class="warn" style="margin-top:6px">Agents can read your memories according to the permissions below. Sensitive memories are excluded unless an agent is explicitly allowed; secret memories are never shared. Writes from agents with "propose" permission wait for your approval in the Memory Inbox.</div>
+   <h2>Connected clients <span class="faint">(seen in the audit log — never guessed)</span></h2>${m.clients.length ? h`<table><tr><th>Agent</th><th>Calls (recent)</th><th>Last seen</th></tr>${m.clients.map((x) => h`<tr><td>${x.agent}</td><td>${x.calls}</td><td class="mono">${x.last_seen}</td></tr>`)}</table>` : raw('<div class="empty">No MCP client has called a tool yet.</div>')}
+   <h2>Verified clients</h2><div class="list">${Object.values(c.verified).map((v) => h`<div class="ok">✓ <span class="dim">${v}</span></div>`)}${Object.entries(c.unverified).map(([k, v]) => h`<div class="faint">○ ${k}: ${v}</div>`)}</div>
+   <h2>Capabilities (${m.tools.length} tools)</h2><div class="faint">Read</div><div>${byKind('read')}</div><div class="faint" style="margin-top:4px">Write (permission-checked, attributed)</div><div>${byKind('write')}</div><div class="faint" style="margin-top:4px">Destructive (require explicit permission)</div><div>${byKind('destructive')}</div>
+   <h2>Permissions <span class="faint">system/permissions.yaml (synced with the vault)</span></h2>
+   <div class="faint">Per agent: read, include_sensitive, write: none | propose | direct, delete, projects. Agent names come from the client config (--agent / X-Brain-Agent).</div>
+   <textarea id="perm" rows="11">${m.permissions}</textarea><button id="sp">Save permissions</button>
+   </div><div>
+   <h2>Setup</h2>
+   ${pre('Claude Code — stdio (run in a terminal)', c.claude_code.command)}
+   ${pre('Claude Code — HTTP', c.claude_code.http_command)}
+   ${pre('Codex — append to ' + c.codex.file, c.codex.toml)}
+   ${pre('Claude Desktop — ' + c.claude_desktop.file, JSON.stringify(c.claude_desktop.json, null, 2))}
+   ${pre('Cursor — ' + c.cursor.file, JSON.stringify(c.cursor.json, null, 2))}
+   ${pre('VS Code — ' + c.vscode.file, JSON.stringify(c.vscode.json, null, 2))}
+   ${pre('Any HTTP MCP client', JSON.stringify(c.http_json, null, 2))}
+   <h2>Recent activity</h2><table>${m.recent.map((e) => h`<tr><td class="mono faint">${e.at.slice(0, 19)}</td><td>${e.actor}</td><td class="mono">${e.action}</td><td class="${e.outcome === 'denied' || e.outcome === 'error' ? 'err' : e.outcome === 'proposed' ? 'warn' : 'ok'}">${e.outcome}</td><td class="dim">${e.target || ''}</td></tr>`)}</table>
+   </div></div>`);
+  document.querySelectorAll('.cp').forEach((b) => (b.onclick = () => navigator.clipboard?.writeText(b.dataset.cp).then(() => toast('Copied'), () => toast('Copy failed', true))));
   $('#sp').onclick = act(async () => { await api('/api/permissions', { method: 'PUT', body: { text: $('#perm').value } }); toast('Permissions saved'); });
+  $('#mhttp').onclick = act(async () => { await api('/api/mcp/http', { method: 'POST', body: { enabled: !m.transports.http.enabled } }); V.ai(); });
+  $('#mtok').onclick = act(async () => { const t = await api('/api/mcp/token'); $('#mtokv').textContent = t.token; });
 };
+
 V.settings = async () => {
   const s = await api('/api/settings');
   M(h`<h1>Settings</h1><div class="cols"><div><h2>Vault settings <span class="faint">system/settings.yaml (synced)</span></h2><textarea id="vs" rows="26">${s.raw}</textarea><button id="sv">Save</button></div>

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.0 — 2026-12-01 — Milestone 6: universal AI memory bridge
+* 16 new MCP tools (38 total): memory_retrieve/related/timeline/create/unlink/consolidate, project_get/search/
+  manual_search/manual_get/update_status, session_start/get/update/handoff/list.
+* Streamable HTTP transport at /mcp (separate token, Host/Origin checks, body/rate/session limits, toggle).
+* AI attribution on writes; speculative claims unconfirmed; duplicate/conflict-safe creates with supersede proposals.
+* Session records with incremental entries; handoffs generated from them.
+* Real-client verification with Codex CLI; client configs for Claude Code, Claude Desktop, Codex, Cursor, VS Code, HTTP.
+* AI Connections screen rebuilt; generated tool reference (docs/MCP_TOOLS.md).
+
 ## 0.4.0 — 2026-12-01 — Milestone 5: project intelligence
 * Read-only source analysis (symbols, imports, internal resolution, roles, components) for TS/JS, Python, Rust, Go, Swift.
 * Manual generators: architecture (Mermaid dependency graph), API surface, development guide, history; shared writer

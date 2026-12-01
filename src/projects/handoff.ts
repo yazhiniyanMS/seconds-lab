@@ -8,6 +8,7 @@ export interface HandoffInput {
   project: string; agent?: string; model?: string; objective: string; initial_state?: string; completed?: string[];
   files_modified?: string[]; commands?: string[]; tests?: string[]; test_results?: string; decisions?: string[]; problems?: string[];
   unfinished?: string[]; next_actions?: string[]; memories?: string[]; manuals?: string[];
+  provider?: string; session_id?: string; discoveries?: string[]; failed_attempts?: string[]; blockers?: string[]; questions?: string[]; assumptions?: string[];
 }
 
 const list = (xs?: string[]) => (xs && xs.length ? xs.map((x) => `- ${x.replace(/\n/g, ' ')}`).join('\n') : '_none recorded_');
@@ -21,7 +22,7 @@ export function createHandoff(brain: Brain, h: HandoffInput): { path: string } {
   const git = meta.repo_path ? gitState(meta.repo_path, 5) : undefined;
   const gitMd = !git ? '_no repository configured_' : 'error' in git ? `_${git.error}_`
     : `- branch: \`${git.branch}\` @ \`${git.head}\`\n- uncommitted changes: ${git.dirty.length}${git.dirty.length ? '\n' + git.dirty.slice(0, 30).map((d) => `  - \`${d}\``).join('\n') : ''}\n- recent commits:\n${git.recent.map((c) => `  - ${c.sha} ${c.date} ${c.subject}`).join('\n')}`;
-  const fm = { kind: 'handoff', project: h.project, date: at, agent, model: h.model, objective: h.objective.split('\n')[0].slice(0, 200),
+  const fm = { kind: 'handoff', project: h.project, date: at, agent, provider: h.provider, model: h.model, session_id: h.session_id, objective: h.objective.split('\n')[0].slice(0, 200),
     git_head: git && !('error' in git) ? git.head : undefined, memories: h.memories, manuals: h.manuals };
   const body = `# Handoff: ${h.objective.split('\n')[0].slice(0, 120)}
 
@@ -48,8 +49,23 @@ ${list(h.tests)}
 ## Decisions
 ${list(h.decisions)}
 
+## Discoveries
+${list(h.discoveries)}
+
 ## Problems
 ${list(h.problems)}
+
+## Blockers
+${list(h.blockers)}
+
+## Failed approaches
+${list(h.failed_attempts)}
+
+## Open questions
+${list(h.questions)}
+
+## Unverified assumptions
+${list(h.assumptions)}
 
 ## Unfinished tasks
 ${list(h.unfinished)}

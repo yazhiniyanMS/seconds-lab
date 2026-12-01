@@ -9,7 +9,7 @@ import { bodyHash } from '../projects/manuals.ts';
 import type { Brain } from '../brain.ts';
 import type { NeuronInput, Provenance, Link } from '../neurons/schema.ts';
 
-export type ProposalKind = 'neuron' | 'link' | 'update' | 'manual_update' | 'merge';
+export type ProposalKind = 'neuron' | 'link' | 'update' | 'manual_update' | 'merge' | 'supersede';
 export interface ProposalInput {
   kind: ProposalKind; title: string; reason?: string; evidence?: string[];
   neuron?: NeuronInput;                                         // kind=neuron
@@ -17,6 +17,7 @@ export interface ProposalInput {
   target?: string; patch?: Record<string, unknown>;             // kind=update (neuron id) / manual_update (doc path)
   content?: string;                                             // manual_update new body
   merge?: { ids: string[]; title: string; content: string; type: string }; // kind=merge
+  supersede?: { old: string; new: string };                    // kind=supersede: approve = new replaces old; reject = new is archived
 }
 export interface Proposal extends ProposalInput { id: string; status: 'pending' | 'approved' | 'rejected'; created: string; provenance: Provenance; duplicates?: { id: string; title: string; similarity: number }[]; conflicts?: { id: string; title: string }[]; path: string }
 
@@ -107,6 +108,13 @@ export class Inbox {
         result = merged;
         break;
       }
+      case 'supersede': {
+        const { old, new: nu } = p.supersede!;
+        this.brain.neurons.update(nu, { status: 'active' }, prov);
+        this.brain.neurons.supersede(old, nu, prov);
+        result = { superseded: old, by: nu };
+        break;
+      }
       default: throw err('VALIDATION', `Unknown proposal kind ${(p as any).kind}`);
     }
     this.close(p, 'approved', actor);
@@ -115,6 +123,8 @@ export class Inbox {
 
   reject(id: string, reason?: string, actor: Omit<Provenance, 'at'> = { by: 'user' }) {
     const p = this.get(id);
+    // Rejecting a conflict resolution keeps the existing memory and archives the competing new one (recoverable).
+    if (p.kind === 'supersede' && p.supersede) { try { this.brain.neurons.archive(p.supersede.new); } catch { /* already gone */ } }
     this.close(p, 'rejected', actor, reason);
   }
 
