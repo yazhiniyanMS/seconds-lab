@@ -79,6 +79,8 @@ Sync, backup
   brain backup [--out DIR]  |  brain restore <archive.tar.gz> <new-dir>  |  brain export --jsonl FILE
   brain index rebuild | status  |  brain watch
 Semantic search (local models only)
+  brain token create <name> [--write none|propose|direct] [--projects a,b] [--days N] | list | revoke <id|name>
+  brain plugin list | enable <name> | disable <name> | run <name>      brain automation list | run <name|action>
   brain doctor [--fix]      system integrity: index, sync state, interrupted writes, key permissions, disk, backups
   brain model list | pull <name> | use <name>|none | extractor <name>|none | prune     brain embed [--prune]
 AI interoperability
@@ -326,6 +328,42 @@ async function main2(a: Args, vaultArg: string | undefined, openBrowser: boolean
         console.log(`Copied ${n} file(s) to inbox/raw. Run \`brain inbox process\` to extract candidate memories.`);
         break;
       }
+      case 'token': {
+        const K = await import('../api/keys.ts');
+        if (sub === 'create') {
+          if (!rest[0]) throw new BrainError('USAGE', 'brain token create <name> [--write none|propose|direct] [--projects a,b] [--read-projects a,b] [--sensitive] [--days N]');
+          const r = K.createKey(rest[0], { write: str(a, 'write') as any, projects: list(a, 'projects'), read_projects: list(a, 'read-projects'), sensitive: a.flags.sensitive === true, days: num(a, 'days') });
+          out(a, { key: r.key, ...r.record }, () => console.log(`API key for "${r.record.name}" (acts as agent ${r.record.agent}; write: ${r.record.capability.write}; projects: ${r.record.capability.projects.join(',')})\n\n    ${r.key}\n\nShown once. Use it as "Authorization: Bearer <key>" on http://127.0.0.1:<port>/v1/… while brain ui runs (docs/INTEGRATIONS.md).`));
+        } else if (sub === 'revoke') { console.log(K.revokeKey(rest[0]) ? `Revoked ${rest[0]}` : `No key ${rest[0]}`); }
+        else { const ks = K.listKeys(); out(a, ks, () => { if (!ks.length) console.log('No API keys. brain token create <name>'); for (const k of ks) console.log(`${k.id}  ${k.name.padEnd(16)} write:${k.capability.write.padEnd(8)} projects:${k.capability.projects.join(',')}${k.expires ? `  expires ${k.expires.slice(0, 10)}` : ''}${k.last_used ? `  used ${k.last_used.slice(0, 16)}` : ''}`); }); }
+        break;
+      }
+      case 'plugin': {
+        const P = await import('../automation/automation.ts');
+        if (sub === 'enable' || sub === 'disable') { P.enablePlugin(rest[0], sub === 'enable'); console.log(`${sub === 'enable' ? 'Enabled' : 'Disabled'} plugin ${rest[0]}${sub === 'enable' ? ' (pinned to its current code; changes require enabling again)' : ''}`); }
+        else if (sub === 'run') {
+          const { startApi } = await import('../api/server.ts');
+          const s = await startApi(brain, { port: 0 });
+          try { const r = await P.runPlugin(rest[0], { type: 'manual' }, s.base); out(a, r, () => { process.stdout.write(r.stdout); if (r.stderr) process.stderr.write(r.stderr); console.log(`\n[plugin ${rest[0]}: exit ${r.code}, ${r.ms} ms]`); }); if (!r.ok) process.exitCode = 1; }
+          finally { await s.close(); }
+        } else { const ps = P.listPlugins(); out(a, ps, () => { console.log(`Plugins folder: ${P.pluginsDir()}`); if (!ps.length) console.log('No plugins installed.'); for (const p of ps as any[]) console.log(`${p.enabled ? '●' : '○'} ${p.name.padEnd(18)} ${p.error ?? p.description}${p.changed_since_enabled ? '  (CHANGED since enabled — review, then enable again)' : ''}`); }); }
+        break;
+      }
+      case 'automation': {
+        const P = await import('../automation/automation.ts');
+        if (sub === 'run') {
+          const { automations } = P.loadAutomations(brain);
+          const target = automations.find((x) => x.name === rest[0])?.run ?? rest[0];
+          const { startApi } = await import('../api/server.ts');
+          const s = await startApi(brain, { port: 0 });
+          try { const r = await s.automations.runAction(target, { type: 'manual' }, rest[0]); out(a, r, () => console.log(`${r.ok ? 'OK' : 'FAILED'} ${r.action} (${r.ms} ms)\n${JSON.stringify(r.detail, null, 1).slice(0, 4000)}`)); if (!r.ok) process.exitCode = 1; }
+          finally { await s.close(); }
+        } else {
+          const r = P.loadAutomations(brain);
+          out(a, r, () => { if (!r.automations.length) console.log('No automations. Add system/automations.yaml to the vault (docs/INTEGRATIONS.md).'); for (const x of r.automations) console.log(`${x.enabled ? '●' : '○'} ${x.name.padEnd(20)} ${(x.every ? `every ${x.every}` : x.at ? `daily at ${x.at}` : `on ${x.on}`).padEnd(18)} → ${x.run}`); for (const e of r.errors) console.log(`✗ ${e}`); });
+        }
+        break;
+      }
       case 'doctor': {
         const { doctor } = await import('../health/doctor.ts');
         const r = doctor(brain, { fix: a.flags.fix === true });
@@ -494,8 +532,14 @@ async function main2(a: Args, vaultArg: string | undefined, openBrowser: boolean
         console.log(`BrainOS UI: ${s.url}\n(local only; the token in the URL fragment authorizes this browser session)`);
         if (openBrowser || a.flags.open === true) openUrl(s.url);
         // Keep embeddings fresh and devices in sync in the background (both incremental).
-        watchVault(brain, { onChange: () => { if (brain.embeddings) brain.startEmbedding(); s.sync.poke(); } });
+        watchVault(brain, { onChange: (paths) => {
+          if (brain.embeddings) brain.startEmbedding(); s.sync.poke();
+          if (paths.some((p) => p.startsWith('inbox/raw/'))) void s.automations.emit('inbox.raw', { paths: paths.filter((p) => p.startsWith('inbox/raw/')) });
+          if (paths.some((p) => p.startsWith('inbox/proposals/'))) void s.automations.emit('proposal.created', { paths: paths.filter((p) => p.startsWith('inbox/proposals/')) });
+          void s.automations.emit('note.changed', { paths: paths.slice(0, 200) });
+        } });
         if (s.sync.configured()) s.sync.start();
+        s.automations.start();
         if (brain.embeddings) brain.startEmbedding();
         await new Promise(() => {});
         break;

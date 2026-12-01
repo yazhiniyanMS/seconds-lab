@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { BrainError, err } from '../core/errors.ts';
 import { apiToken, tokenOk } from './token.ts';
+import { findKey, toolClient, callTool, createKey, listKeys, revokeKey } from './keys.ts';
+import { AutomationRunner, loadAutomations, listPlugins, ACTIONS, EVENTS } from '../automation/automation.ts';
 import { healthReport } from '../health/health.ts';
 import { syncStatus, findConflicts, resolveConflict, lineDiff, type Resolution } from '../sync/sync.ts';
 import { manualFreshness } from '../projects/manuals.ts';
@@ -49,7 +51,7 @@ type Handler = (q: URLSearchParams, body: any, m: RegExpMatchArray) => unknown |
  *  - request body limit, simple rate limit, vault path confinement
  *  - the API acts as the local user (full capability); agents use MCP, which is permission-scoped
  */
-export async function startApi(brain: Brain, opts: { port?: number; host?: string; sync?: SyncService } = {}): Promise<{ url: string; server: Server; token: string; close: () => Promise<void>; sync: SyncService }> {
+export async function startApi(brain: Brain, opts: { port?: number; host?: string; sync?: SyncService } = {}): Promise<{ url: string; base: string; server: Server; token: string; close: () => Promise<void>; sync: SyncService; automations: AutomationRunner }> {
   const token = apiToken();
   const host = opts.host ?? '127.0.0.1';
   if (!['127.0.0.1', '::1', 'localhost'].includes(host)) throw err('UNSAFE_BIND', 'API binds to loopback only');
@@ -235,6 +237,13 @@ export async function startApi(brain: Brain, opts: { port?: number; host?: strin
 
   const mcp = mcpHttpHandler(brain);
   const sync = opts.sync ?? new SyncService(brain);
+  let base = '';
+  const automations = new AutomationRunner(brain, () => base || undefined, { sync: () => sync.syncNow() });
+  on('GET', '/api/automations', () => ({ ...loadAutomations(brain), plugins: listPlugins(), history: automations.history, actions: ACTIONS, events: EVENTS }));
+  on('POST', '/api/automations/run', async (_q, b) => automations.runAction(String(b.action ?? ''), { type: 'manual' }, b.name));
+  on('GET', '/api/keys', () => listKeys());
+  on('POST', '/api/keys', (_q, b) => createKey(String(b.name ?? ''), { write: b.write, projects: b.projects, read_projects: b.read_projects, sensitive: !!b.sensitive, days: b.days ? Number(b.days) : undefined }));
+  on('POST', '/api/keys/(key_[a-f0-9]+)/revoke', (_q, _b, m) => ({ revoked: revokeKey(m[1]) }));
   // ---- Encrypted device sync (Milestone 8) ----
   on('GET', '/api/sync/devices', () => ({ ...sync.status() }));
   on('POST', '/api/sync/setup', async (_q, b) => { const r = await setupSync(brain, String(b.relay ?? ''), { deviceType: b.type, relayToken: b.relay_token || undefined }); sync.start(); return { recovery_key: r.recoveryKey, device: r.device.device_id, note: 'Store the recovery key offline now. It is shown only once.' }; });
@@ -269,14 +278,28 @@ export async function startApi(brain: Brain, opts: { port?: number; host?: strin
         try { return send(200, readFileSync(fileURLToPath(new URL(`../ui/${asset[1]}`, import.meta.url)), 'utf8'), asset[2] === 'js' ? 'text/javascript; charset=utf-8' : 'text/css; charset=utf-8'); }
         catch { return send(404, { error: 'NOT_FOUND' }); }
       }
-      if (!url.pathname.startsWith('/api/')) return send(404, { error: 'NOT_FOUND' });
+      const isV1 = url.pathname.startsWith('/v1/');
+      if (!url.pathname.startsWith('/api/') && !isV1) return send(404, { error: 'NOT_FOUND' });
       const auth = req.headers.authorization?.replace(/^Bearer\s+/i, '');
-      if (!tokenOk(auth, token)) return send(401, { error: 'UNAUTHORIZED' });
+      // /v1 = integration API: scoped keys only (never the UI's full-access token). /api = the app's own UI.
+      const key = isV1 ? findKey(auth) : null;
+      if (isV1 ? !key : !tokenOk(auth, token)) return send(401, { error: 'UNAUTHORIZED' });
       let body: any = {};
       if (req.method !== 'GET') {
         const chunks: Buffer[] = []; let size = 0;
         for await (const c of req) { size += c.length; if (size > MAX_BODY) return send(413, { error: 'BODY_TOO_LARGE' }); chunks.push(c); }
         if (size) { if (!/json/.test(req.headers['content-type'] ?? '')) return send(415, { error: 'JSON_REQUIRED' }); body = JSON.parse(Buffer.concat(chunks).toString('utf8')); }
+      }
+      if (key) {
+        if (req.method === 'GET' && url.pathname === '/v1/whoami') return send(200, { agent: key.agent, name: key.name, capability: key.capability, expires: key.expires ?? null });
+        if (req.method === 'GET' && url.pathname === '/v1/tools') return send(200, { tools: (await (await toolClient(brain, key)).listTools()).tools.map((t) => ({ name: t.name, description: t.description, input_schema: t.inputSchema, read_only: t.annotations?.readOnlyHint ?? false })) });
+        const tm = /^\/v1\/tools\/([a-z_]+)$/.exec(url.pathname);
+        if (req.method === 'POST' && tm) {
+          const known = (await (await toolClient(brain, key)).listTools()).tools.some((t) => t.name === tm[1]);
+          if (!known) return send(404, { error: 'UNKNOWN_TOOL', message: `No tool ${tm[1]} (GET /v1/tools)` });
+          return send(200, { result: await callTool(brain, key, tm[1], body) });
+        }
+        return send(404, { error: 'NOT_FOUND' });
       }
       for (const [m, re, h] of routes) {
         if (m !== req.method) continue;
@@ -286,12 +309,13 @@ export async function startApi(brain: Brain, opts: { port?: number; host?: strin
       send(404, { error: 'NOT_FOUND' });
     } catch (e) {
       const be = e instanceof BrainError ? e : null;
-      const code = be ? ({ NOT_FOUND: 404, PERMISSION_DENIED: 403, CONFLICT: 409, VALIDATION: 400, PATH_TRAVERSAL: 400, INVALID_PATH: 400, EXISTS: 409, TARGET_EXISTS: 409 } as Record<string, number>)[be.code] ?? 400 : e instanceof SyntaxError ? 400 : 500;
+      const code = be ? ({ NOT_FOUND: 404, PERMISSION_DENIED: 403, UNKNOWN_TOOL: 404, TOOL_ERROR: 400, CONFLICT: 409, VALIDATION: 400, PATH_TRAVERSAL: 400, INVALID_PATH: 400, EXISTS: 409, TARGET_EXISTS: 409 } as Record<string, number>)[be.code] ?? 400 : e instanceof SyntaxError ? 400 : 500;
       send(code, { error: be?.code ?? (code === 400 ? 'BAD_REQUEST' : 'INTERNAL'), message: (e as Error).message });
     }
   });
   await new Promise<void>((r, j) => { server.once('error', j); server.listen(opts.port ?? 7878, host, () => r()); });
   const port = (server.address() as any).port;
   const url = `http://127.0.0.1:${port}/#token=${token}`;
-  return { url, server, token, sync, close: () => new Promise((r) => { sync.stop(); server.close(() => r()); }) };
+  base = `http://127.0.0.1:${port}`;
+  return { url, base, server, token, sync, automations, close: () => new Promise((r) => { sync.stop(); automations.stop(); server.close(() => r()); }) };
 }

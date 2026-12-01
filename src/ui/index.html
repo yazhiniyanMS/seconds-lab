@@ -431,6 +431,26 @@ V.ai = async () => {
   $('#sp').onclick = act(async () => { await api('/api/permissions', { method: 'PUT', body: { text: $('#perm').value } }); toast('Permissions saved'); });
   $('#mhttp').onclick = act(async () => { await api('/api/mcp/http', { method: 'POST', body: { enabled: !m.transports.http.enabled } }); V.ai(); });
   $('#mtok').onclick = act(async () => { const t = await api('/api/mcp/token'); $('#mtokv').textContent = t.token; });
+  const integ = document.createElement('section'); $('#main').append(integ);
+  const renderInteg = async () => {
+    const [keys, au] = await Promise.all([api('/api/keys'), api('/api/automations')]);
+    integ.innerHTML = h`<h2>Integration API keys <span class="faint">scoped access to /v1 for scripts, SDKs and plugins</span></h2>
+     <div class="row"><input id="kname" aria-label="Key name" placeholder="name, e.g. zapier"><select id="kwrite" aria-label="Write access"><option value="none">read only</option><option value="propose" selected>propose (review in inbox)</option><option value="direct">write directly</option></select>
+     <input id="kproj" aria-label="Projects it may write (comma separated, empty = all)" placeholder="projects (empty = all)"><button id="kcreate" class="primary">Create key</button></div><div id="knew"></div>
+     <table><tr><th>Name</th><th>Agent</th><th>Write</th><th>Projects</th><th>Last used</th><th></th></tr>${keys.map((k) => h`<tr><td>${k.name}</td><td class="mono">${k.agent}</td><td>${k.capability.write}</td><td>${k.capability.projects.join(', ')}</td><td class="mono">${(k.last_used || '').slice(0, 16)}</td><td><button data-krev="${k.id}" class="danger">Revoke</button></td></tr>`)}</table>
+     ${keys.length ? '' : raw('<div class="empty">No keys yet. SDKs: sdk/typescript/brainos.ts, sdk/python/brainos.py (docs/INTEGRATIONS.md).</div>')}
+     <h2>Automations <span class="faint">system/automations.yaml in the vault</span></h2>
+     <table><tr><th>Name</th><th>When</th><th>Action</th><th></th></tr>${au.automations.map((x) => h`<tr><td>${x.name}${x.enabled ? '' : raw(' <span class="faint">(off)</span>')}</td><td>${x.every ? 'every ' + x.every : x.at ? 'daily at ' + x.at : 'on ' + x.on}</td><td class="mono">${x.run}</td><td><button data-arun="${x.run}" data-aname="${x.name}">Run now</button></td></tr>`)}</table>
+     ${au.errors.map((e) => h`<div class="err">${e}</div>`)}${au.automations.length ? '' : raw('<div class="empty">No automations. Example: <span class="mono">automations: [{ name: nightly-backup, at: "02:00", run: backup }]</span></div>')}
+     <h2>Plugins <span class="faint">~/.brainos/plugins (local code, never synced)</span></h2>
+     ${au.plugins.map((p) => h`<div>${p.enabled ? '●' : '○'} <b>${p.name}</b> <span class="dim">${p.error || p.description}</span>${p.changed_since_enabled ? raw(' <span class="warn">changed since enabled — review, then run brain plugin enable</span>') : ''}</div>`)}${au.plugins.length ? '' : raw('<div class="empty">No plugins installed. Example: examples/plugins/weekly-digest.</div>')}
+     <h2>Recent runs</h2>${au.history.slice(0, 8).map((r) => h`<div class="${r.ok ? '' : 'err'}"><span class="mono">${r.at.slice(11, 19)}</span> ${r.automation || 'manual'} → ${r.action} ${r.ok ? 'ok' : 'failed'} (${r.ms} ms)</div>`)}${au.history.length ? '' : raw('<div class="empty">Nothing has run in this session.</div>')}`;
+    $('#kcreate').onclick = act(async () => { const r = await api('/api/keys', { method: 'POST', body: { name: $('#kname').value.trim(), write: $('#kwrite').value, projects: $('#kproj').value.split(',').map((x) => x.trim()).filter(Boolean) } });
+      await renderInteg(); $('#knew').innerHTML = h`<div class="card"><b>Copy this key now — it is shown once.</b><div class="mono" style="word-break:break-all;margin:6px 0">${r.key}</div><button class="cp2">Copy</button></div>`; $('#knew .cp2').onclick = () => navigator.clipboard?.writeText(r.key).then(() => toast('Copied')); });
+    integ.querySelectorAll('[data-krev]').forEach((b) => (b.onclick = act(async () => { if (!confirm('Revoke this key? Integrations using it stop working.')) return; await api(`/api/keys/${b.dataset.krev}/revoke`, { method: 'POST' }); renderInteg(); })));
+    integ.querySelectorAll('[data-arun]').forEach((b) => (b.onclick = act(async () => { b.disabled = true; const r = await api('/api/automations/run', { method: 'POST', body: { action: b.dataset.arun, name: b.dataset.aname } }); toast(`${r.action}: ${r.ok ? 'done' : 'failed'}`, !r.ok); renderInteg(); })));
+  };
+  await renderInteg();
 };
 
 V.settings = async () => {

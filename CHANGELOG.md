@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — Milestone 12: integrations
+* Scoped API keys (`brain token`), integration API `/v1` exposing the 39 tools over REST with identical permissions,
+  attribution and audit; TypeScript and Python SDKs; plugins (pinned to their code, temporary scoped keys, timeouts);
+  automations from `system/automations.yaml` (every/at/on); keys, automations and plugins in AI Connections.
+* Search: filter-only queries (e.g. `type:decision since:2026-11-24`) now list matching items instead of nothing.
+
 ## Unreleased — Milestone 11 (in progress): Android companion
 * `android/`: Kotlin/Compose app — QR or text pairing with confirmation code, capture (typed, voice, on-device OCR)
   into `inbox/raw`, offline full-text search, projects/tasks/handoffs, background end-to-end-encrypted sync,

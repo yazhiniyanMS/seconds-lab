@@ -164,3 +164,16 @@ test('REAL semantic search with local nomic-embed-text finds paraphrases with no
   }
   s2.close();
 });
+
+test('filter-only queries browse matching items newest first; unrelated words still return nothing', async () => {
+  const { freshBrain: fb, USER: U } = await import('./helpers.ts');
+  const x = fb();
+  x.neurons.create({ type: 'decision', title: 'Adopt trunk-based development', content: 'Merge small branches daily.' }, U);
+  x.neurons.create({ type: 'lesson', title: 'Pin toolchains', content: 'Builds must be reproducible.' }, U);
+  const r = await x.search.search(`type:decision since:${new Date(Date.now() - 864e5).toISOString().slice(0, 10)}`);
+  assert.deepEqual(r.hits.map((h: any) => h.title), ['Adopt trunk-based development']);
+  assert.match(r.hits[0].why.join(' '), /matches the filters/);
+  assert.equal((await x.search.search('type:decision since:2999-01-01')).hits.length, 0);
+  assert.equal((await x.search.search('type:decision quantum zebra')).hits.length, 0, 'words still gate relevance');
+  x.close();
+});

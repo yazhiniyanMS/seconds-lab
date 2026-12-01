@@ -1,0 +1,7 @@
+name: weekly-digest
+description: Proposes a short "what changed this week" note from recent decisions and lessons (read + propose only).
+command: [python3, main.py]
+events: [schedule, manual]
+timeout_s: 60
+permissions:
+  write: propose

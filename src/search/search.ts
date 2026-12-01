@@ -139,6 +139,13 @@ export class Search {
         if (other && !ent.neuronIds.includes(other)) { neighbourOf.set(other, named); if (!cands.has(other)) cands.set(other, {}); }
       }
     }
+    // Browse mode: filters but no words (e.g. "type:decision since:2026-11-24") lists what matches the filters, newest first.
+    const browse = !pq.text.trim() && !pq.terms.length && !pq.prefixes.length && !!(types.length || kinds.length || project || person || tags.length || topics.length || sources.length || statuses.length || since || until || is.size);
+    if (browse) {
+      const neuronOk = !kinds.length || kinds.includes('neuron');
+      if (neuronOk) for (const r of this.db.prepare(`SELECT id FROM neurons ${types.length ? 'WHERE type IN (SELECT value FROM json_each(?))' : ''} ORDER BY updated DESC LIMIT 1000`).all(...(types.length ? [JSON.stringify(types)] : [])) as any[]) if (!cands.has(r.id)) cands.set(r.id, {});
+      if (!types.length && (!kinds.length || kinds.some((k) => k !== 'neuron'))) for (const r of this.db.prepare(`SELECT ref FROM docs ${kinds.length ? 'WHERE kind IN (SELECT value FROM json_each(?))' : ''} ORDER BY updated DESC LIMIT 1000`).all(...(kinds.length ? [JSON.stringify(kinds)] : [])) as any[]) if (!cands.has(r.ref)) cands.set(r.ref, {});
+    }
     const dist = !off.has('graph') && ent.seeds.length ? this.graph.distances(ent.seeds, 2) : new Map<string, number>();
     const excludeTerms = pq.excludes.map((x) => x.toLowerCase());
 
@@ -192,7 +199,7 @@ export class Search {
 
       // Relevance gate. Direct neighbours of a named entity are relevant through the relationship itself.
       const viaEntity = neighbourOf.get(ref);
-      if (lexical === 0 && sem === 0 && !entityMatch && !viaEntity) continue;
+      if (!browse && lexical === 0 && sem === 0 && !entityMatch && !viaEntity) continue;
       if (nTerms > 1 && coverage < 0.34 && (cand.bm ?? 0) / maxBm < 0.5 && sem < 0.35 && !entityMatch && !titleSig && !viaEntity) continue;
       // Long queries matching only a small fraction of their terms need corroboration (semantic, entity or title).
       if (nTerms >= 4 && coverage < 0.3 && sem === 0 && !entityMatch && !titleSig && !viaEntity) continue;
@@ -217,7 +224,7 @@ export class Search {
       const { snippet, highlights } = makeSnippet(item.content, [...qTerms, ...pq.prefixes, ...pq.phrases.map((p) => p.toLowerCase())]);
       hits.push({ ref, kind: item.kind, title: item.title, heading: item.heading, hierarchy: item.hierarchy, snippet, highlights, content: item.content, path: item.path,
         lines: item.lines, project: item.project, type: item.type, status: st, confidence: item.confidence, updated: item.updated, score: round(score), signals: roundAll(signals),
-        why: viaEntity ? [`directly related to "${this.titleOf(viaEntity)}" named in the query`, ...explain(signals, coverage, d, st, cand.sem)] : explain(signals, coverage, d, st, cand.sem), unconfirmed: st === 'proposed' || (item.confidence ?? 1) < 0.6 || undefined });
+        why: viaEntity ? [`directly related to "${this.titleOf(viaEntity)}" named in the query`, ...explain(signals, coverage, d, st, cand.sem)] : browse ? ['matches the filters (no search words; newest first)', ...explain(signals, coverage, d, st, cand.sem)] : explain(signals, coverage, d, st, cand.sem), unconfirmed: st === 'proposed' || (item.confidence ?? 1) < 0.6 || undefined });
     }
     hits.sort((a, b) => b.score - a.score);
     const page = hits.slice(offset, offset + limit);
