@@ -29,7 +29,7 @@
   "scripts": {
     "brain": "node src/cli/main.ts",
     "mcp": "node bin/brain.js mcp serve",
-    "test": "node --test --test-reporter=dot test/",
+    "test": "node --test --test-reporter=dot \"test/*.test.ts\"",
     "typecheck": "tsc -p tsconfig.json",
     "build": "node scripts/build.ts",
     "prepack": "node scripts/build.ts"
