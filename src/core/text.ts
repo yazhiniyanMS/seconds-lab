@@ -21,6 +21,23 @@ export function shingles(s: string, k = 3): Set<string> {
   return out;
 }
 
+/**
+ * Candidate near-duplicate pairs without comparing every pair: items sharing at least `minShared` shingles,
+ * ignoring shingles that appear in more than `maxDf` items (too common to be evidence). Near-linear in practice.
+ */
+export function candidatePairs(sets: Set<string>[], groups: string[], minShared = 2, maxDf = 50): [number, number][] {
+  const inv = new Map<string, number[]>();
+  sets.forEach((s, i) => { for (const sh of s) { const k = `${groups[i]}\u0000${sh}`; const l = inv.get(k); if (l) l.push(i); else inv.set(k, [i]); } });
+  const counts = new Map<number, number>();
+  for (const l of inv.values()) {
+    if (l.length < 2 || l.length > maxDf) continue;
+    for (let a = 0; a < l.length; a++) for (let b = a + 1; b < l.length; b++) { const key = l[a] * 1e7 + l[b]; counts.set(key, (counts.get(key) ?? 0) + 1); }
+  }
+  const out: [number, number][] = [];
+  for (const [key, c] of counts) if (c >= Math.min(minShared, 1e9)) out.push([Math.floor(key / 1e7), key % 1e7]);
+  return out;
+}
+
 export function jaccard(a: Set<string>, b: Set<string>): number {
   if (!a.size || !b.size) return 0;
   let inter = 0;

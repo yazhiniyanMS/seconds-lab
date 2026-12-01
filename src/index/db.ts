@@ -29,6 +29,24 @@ const MIGRATIONS: string[] = [
   CREATE VIRTUAL TABLE fts USING fts5(ref UNINDEXED, kind UNINDEXED, title, body, tags, tokenize = 'porter unicode61');
   CREATE TABLE embeddings (ref TEXT NOT NULL, model TEXT NOT NULL, hash TEXT NOT NULL, dim INTEGER NOT NULL, vec BLOB NOT NULL, PRIMARY KEY (ref, model));
   `,
+  // v2: aliases, link timestamps, graph-oriented indexes
+  `
+  ALTER TABLE neurons ADD COLUMN aliases TEXT;
+  ALTER TABLE edges ADD COLUMN created TEXT;
+  CREATE INDEX neurons_updated ON neurons(updated);
+  CREATE INDEX neurons_status ON neurons(status);
+  CREATE INDEX edges_rel ON edges(rel);
+  `,
+  // v3: FTS rowid → path map so re-indexing a file deletes its FTS rows by rowid (the FTS ref column is unindexed;
+  // deleting by ref scanned the whole FTS table per file, making indexing O(n²)). Derived data is rebuilt.
+  `
+  CREATE TABLE fts_rows (rowid INTEGER PRIMARY KEY, path TEXT NOT NULL);
+  CREATE INDEX fts_rows_path ON fts_rows(path);
+  CREATE INDEX neurons_path ON neurons(path);
+  CREATE INDEX neurons_ltitle ON neurons(lower(title));
+  CREATE INDEX id_dupes_path ON id_dupes(path);
+  DELETE FROM fts; DELETE FROM embeddings; DELETE FROM edges; DELETE FROM docs; DELETE FROM neurons; DELETE FROM id_dupes; DELETE FROM files;
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

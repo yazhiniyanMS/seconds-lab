@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.0 — 2026-12-01 — Milestone 3: knowledge graph
+* Graph workspace: Global/Project/Person/Topic brains, combinable filters with presets, search with suggestions,
+  four layouts, expand/collapse/focus, context menu, keyboard navigation, list view, diagnostics, timeline, discovery.
+* Graph API (`/api/graph/*`): overview, neighbourhood, scope, search, node detail, facets, discovery, timeline,
+  relationship create/change/confirm/delete, device-local graph state; archive restore.
+* Neuron `aliases` (used by search entity detection); relationship `created` timestamps; new relation types
+  (requires, blocks, achieves, evidence_for, implemented_in).
+* Performance: linear indexing (FTS rowid map + indexes), constant-time single-file updates, near-linear health
+  duplicate detection, O(n) force layout. Benchmarks for 1k–25k neurons.
+* Fix: a slow view could overwrite the view the user navigated to.
+
 ## 0.1.0 — 2026-12-01
 Initial implementation: Markdown vault, neuron store with history/links, incremental SQLite FTS5 index, hybrid ranking,
 tiered context engine, projects/tasks/handoffs, read-only git, evidence-based repository manual with freshness,

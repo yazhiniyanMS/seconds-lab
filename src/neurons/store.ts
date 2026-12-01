@@ -9,7 +9,7 @@ import type { Vault } from '../vault/vault.ts';
 import type { Indexer } from '../index/indexer.ts';
 import { validateNeuron, validateRel, type Neuron, type NeuronInput, type Link, type Provenance } from './schema.ts';
 
-const FIELD_ORDER: (keyof Neuron)[] = ['id', 'type', 'title', 'entity', 'project', 'people', 'topics', 'tags', 'status', 'confidence',
+const FIELD_ORDER: (keyof Neuron)[] = ['id', 'type', 'title', 'aliases', 'entity', 'project', 'people', 'topics', 'tags', 'status', 'confidence',
   'importance', 'priority', 'privacy', 'created', 'updated', 'valid_from', 'valid_to', 'expires', 'source', 'source_ref', 'superseded_by', 'provenance', 'links'];
 
 /** Project-scoped neurons live with their project so a project folder is self-contained. */
@@ -35,7 +35,7 @@ export class NeuronStore {
     const now = nowIso();
     const n: Neuron = {
       id: newId('n'), type: input.type, title: input.title.trim(), content: (input.content ?? '').trim(),
-      entity: input.entity, topics: input.topics, tags: input.tags, created: now, updated: now,
+      entity: input.entity, aliases: input.aliases, topics: input.topics, tags: input.tags, created: now, updated: now,
       source: input.source, source_ref: input.source_ref, confidence: input.confidence ?? (prov.by === 'user' ? 0.95 : 0.6),
       importance: input.importance ?? 3, priority: input.priority, status: input.status ?? 'active',
       valid_from: input.valid_from, valid_to: input.valid_to, privacy: input.privacy ?? 'normal', project: input.project,
@@ -91,7 +91,7 @@ export class NeuronStore {
     const links = [...(cur.links ?? [])];
     const existing = links.find((l) => l.rel === rel && l.to === dst);
     if (existing) { if (existing.status === status) return cur; existing.status = status; }
-    else links.push({ rel, to: dst, status, ...(note ? { note } : {}) });
+    else links.push({ rel, to: dst, status, created: nowIso(), ...(note ? { note } : {}) });
     return this.update(src, { links }, prov);
   }
 
@@ -115,6 +115,39 @@ export class NeuronStore {
     const target = this.vault.softDelete(path);
     this.indexer.indexPath(path);
     return target;
+  }
+
+  /** Neurons that were archived (soft-deleted) and can be restored. */
+  listArchived(limit = 200): { id: string; title: string; type: string; archived_at: string; path: string; original: string }[] {
+    const root = this.vault.path('archive/deleted');
+    if (!existsSync(root)) return [];
+    const out: { id: string; title: string; type: string; archived_at: string; path: string; original: string }[] = [];
+    for (const stamp of readdirSync(root).sort().reverse()) {
+      const walk = (rel: string) => {
+        for (const e of readdirSync(this.vault.path(rel), { withFileTypes: true })) {
+          const r = `${rel}/${e.name}`;
+          if (e.isDirectory()) walk(r);
+          else if (e.name.endsWith('.md') && out.length < limit) {
+            const { data } = parseFrontmatter<any>(this.vault.read(r));
+            if (data.id && data.type) out.push({ id: data.id, title: data.title, type: data.type, archived_at: stamp, path: r, original: r.split('/').slice(3).join('/') });
+          }
+        }
+      };
+      walk(`archive/deleted/${stamp}`);
+    }
+    return out;
+  }
+
+  /** Move an archived neuron back to its original location (refuses if the id or path is in use). */
+  restore(archivedPath: string): Neuron & { path: string } {
+    if (!/^archive\/deleted\/[^/]+\/.+\.md$/.test(archivedPath)) throw err('VALIDATION', 'not an archived neuron path');
+    const { data } = parseFrontmatter<any>(this.vault.read(archivedPath));
+    if (!data.id) throw err('VALIDATION', 'archived file is not a neuron');
+    if (this.db.prepare('SELECT 1 FROM neurons WHERE id = ?').get(data.id)) throw err('CONFLICT', `A neuron with id ${data.id} already exists`);
+    const original = archivedPath.split('/').slice(3).join('/');
+    this.vault.move(archivedPath, original);
+    this.indexer.indexPath(original);
+    return this.get(data.id);
   }
 
   history(id: string): { at: string; path: string }[] {

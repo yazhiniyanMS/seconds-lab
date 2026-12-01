@@ -12,6 +12,7 @@ import { AuditLog } from './security/audit.ts';
 import { Projects } from './projects/projects.ts';
 import { Inbox } from './inbox/inbox.ts';
 import { err } from './core/errors.ts';
+import { GraphQuery } from './graph/query.ts';
 
 /** Composition root. One Brain per open vault per process. */
 export class Brain {
@@ -27,6 +28,7 @@ export class Brain {
   audit: AuditLog;
   projects: Projects;
   inbox: Inbox;
+  gq: GraphQuery;
 
   constructor(vault: Vault, opts: { scan?: boolean } = {}) {
     this.vault = vault;
@@ -43,6 +45,7 @@ export class Brain {
     this.audit = new AuditLog(vault.root, this.device.device_id);
     this.projects = new Projects(this);
     this.inbox = new Inbox(this);
+    this.gq = new GraphQuery(this.db);
     if (opts.scan !== false) this.indexer.scan();
   }
 

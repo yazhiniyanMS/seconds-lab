@@ -33,3 +33,23 @@ Handoffs are always allowed for agents with any project write capability (they a
 ## D8 — Manuals are generated only from cited evidence
 The generator emits only facts read from files (manifests, README, file listing, git log) and records each source's
 SHA-256. Freshness = re-hash sources. User-edited manuals (body hash mismatch) receive regeneration as a proposal.
+
+## D9 — Index migrations may discard derived data (2026-12-01)
+Migration v3 clears and rebuilds the index (FTS rowid map). Safe because the index is derived from the vault and
+rebuilt automatically on the next open. **Consequence:** first open after upgrade does a full scan.
+
+## D10 — Graph UI state is device-local, never in the vault (2026-12-01)
+Layout, zoom, filters, presets and pinned positions live in `~/.brainos/graph-state/<vault_id>.json`. Positions are
+view state, not knowledge; keeping them out of the vault avoids sync churn. **Alternative:** syncing presets via
+`system/` — revisit if users want presets on all devices.
+
+## D11 — Canvas 2D renderer, no graph library (2026-12-01)
+See docs/GRAPH_RENDERING.md. Measured 5k nodes at ~4 ms draw. No dependency added. WebGL deferred until a real need
+for >10k simultaneous nodes exists.
+
+## D12 — Relationships live on the source neuron; edges from text/fields are read-only in the graph (2026-12-01)
+Keeps each neuron file self-contained and versioned. Wikilink/field edges are edited by editing the text/field.
+
+## D13 — Discovery is deterministic (2026-12-01)
+All discovery items come from graph queries with visible evidence; text-mention link suggestions are labelled
+"suggestion". No model-generated insights.

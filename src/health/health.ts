@@ -1,4 +1,4 @@
-import { shingles, jaccard } from '../core/text.ts';
+import { shingles, jaccard, candidatePairs } from '../core/text.ts';
 import { manualFreshness } from '../projects/manuals.ts';
 import { findConflicts } from '../sync/sync.ts';
 import type { Brain } from '../brain.ts';
@@ -20,7 +20,12 @@ export function healthReport(brain: Brain): { findings: Finding[]; summary: Reco
   // Duplicates
   const sh = active.map((n) => shingles(`${n.title}\n${n.content}`));
   const reported = new Set<string>();
-  for (let i = 0; i < active.length; i++) for (let j = i + 1; j < active.length; j++) {
+  // Exact title+content duplicates are grouped by key; near-duplicates come from shared-shingle candidates.
+  const exact = new Map<string, number>();
+  const pairs: [number, number][] = [];
+  active.forEach((n, i) => { const k = `${n.type}|${n.title.toLowerCase()}|${n.content}`; const p = exact.get(k); if (p !== undefined) pairs.push([p, i]); else exact.set(k, i); });
+  pairs.push(...candidatePairs(sh, active.map((n) => n.type), 2, 50));
+  for (const [i, j] of pairs) {
     if (active[i].type !== active[j].type) continue;
     const sim = active[i].title.toLowerCase() === active[j].title.toLowerCase() && active[i].content === active[j].content ? 1 : jaccard(sh[i], sh[j]);
     if (sim >= 0.6 && !reported.has(active[j].id)) {

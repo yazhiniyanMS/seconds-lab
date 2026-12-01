@@ -14,6 +14,12 @@ import { backup } from '../backup/backup.ts';
 import { appHome } from '../vault/home.ts';
 import { join } from 'node:path';
 import type { Brain } from '../brain.ts';
+import { parseFilter } from '../graph/query.ts';
+import { discover } from '../graph/discovery.ts';
+import { timeline, type EventKind } from '../graph/timeline.ts';
+import { loadGraphState, saveGraphState, resetGraphState } from '../graph/state.ts';
+import { nodeDetail } from '../graph/detail.ts';
+import { validateRel } from '../neurons/schema.ts';
 
 const USER = { by: 'user' as const };
 const MAX_BODY = 2 * 1024 * 1024;
@@ -60,6 +66,45 @@ export async function startApi(brain: Brain, opts: { port?: number; host?: strin
   on('POST', '/api/link', (_q, b) => brain.neurons.link(b.src, b.rel, b.dst, USER, b.status ?? 'confirmed', b.note));
   on('POST', '/api/unlink', (_q, b) => brain.neurons.unlink(b.src, b.rel, b.dst, USER));
   on('GET', '/api/graph', (q) => brain.graph.neighborhood(q.get('ref') ?? '', Math.min(Number(q.get('depth') ?? 1), 3), Math.min(Number(q.get('limit') ?? 80), 200), { includeProposed: true }));
+  // ---- Graph (Milestone 3) ----
+  const lim = (q: URLSearchParams) => ({ nodes: Number(q.get('limit') ?? 300), edges: Number(q.get('edges') ?? 3000) });
+  const flt = (q: URLSearchParams) => parseFilter(q.get('filter') ?? undefined);
+  on('GET', '/api/graph/overview', (q) => brain.gq.overview(flt(q), lim(q)));
+  on('GET', '/api/graph/neighborhood', (q) => brain.gq.neighborhood(q.get('ref') ?? '', Number(q.get('depth') ?? 1), flt(q), lim(q)));
+  on('GET', '/api/graph/scope', (q) => brain.gq.scoped((q.get('kind') ?? '') as any, q.get('value') ?? '', flt(q), lim(q)));
+  on('GET', '/api/graph/search', async (q) => {
+    const text = q.get('q') ?? '';
+    const suggestions = brain.gq.suggest(text, 8);
+    const r = text.trim() ? await brain.search.search(text, { limit: 20, includeProposed: true }) : { hits: [] as any[], semantic: 'disabled' };
+    const refs = r.hits.map((h: any) => (h.ref.startsWith('doc:') ? `doc:${h.path}` : h.ref));
+    const nodes = brain.gq.nodes([...new Set(refs)], { statuses: ['active', 'proposed', 'superseded'] });
+    const results = r.hits.map((h: any) => { const id = h.ref.startsWith('doc:') ? `doc:${h.path}` : h.ref; const n = nodes.get(id); return n ? { ...n, score: h.score, snippet: h.snippet, why: h.why, section: h.heading } : null; }).filter(Boolean);
+    const seen = new Set<string>();
+    return { suggestions, results: results.filter((x: any) => !seen.has(x.id) && seen.add(x.id)), semantic: r.semantic };
+  });
+  on('GET', '/api/graph/node', (q) => nodeDetail(brain, q.get('ref') ?? ''));
+  on('GET', '/api/graph/facets', () => brain.gq.facets());
+  on('GET', '/api/graph/discovery', (q) => discover(brain.db, brain.gq, { project: q.get('project') || undefined, limit: Number(q.get('limit') ?? 12) }));
+  on('GET', '/api/graph/timeline', (q) => timeline(brain.db, { since: q.get('since') || undefined, until: q.get('until') || undefined, project: q.get('project') || undefined,
+    kinds: (q.get('kinds') || undefined)?.split(',') as EventKind[] | undefined, limit: Number(q.get('limit') ?? 300), bucket: (q.get('bucket') as any) || 'week' }));
+  on('POST', '/api/graph/edge', (_q, b) => { brain.neurons.link(b.src, b.rel, b.dst, USER, b.status === 'proposed' ? 'proposed' : 'confirmed', b.note || undefined); return { ok: true, id: `${b.src}|${b.rel}|${b.dst}` }; });
+  on('DELETE', '/api/graph/edge', (_q, b) => { brain.neurons.unlink(b.src, b.rel, b.dst, USER); return { ok: true }; });
+  on('PATCH', '/api/graph/edge', (_q, b) => {
+    // Change relation type and/or confirm a proposed relationship. Stored on the source neuron's frontmatter.
+    const n = brain.neurons.get(b.src);
+    const links = [...(n.links ?? [])];
+    const i = links.findIndex((l) => l.rel === b.rel && l.to === b.dst);
+    if (i < 0) throw new BrainError('NOT_FOUND', 'Relationship not found in source neuron (only frontmatter relationships are editable)');
+    if (b.newRel) validateRel(b.newRel);
+    links[i] = { ...links[i], rel: b.newRel ?? links[i].rel, status: b.status ?? links[i].status, note: b.note ?? links[i].note };
+    brain.neurons.update(b.src, { links }, USER);
+    return { ok: true, id: `${b.src}|${links[i].rel}|${b.dst}` };
+  });
+  on('GET', '/api/graph/state', () => loadGraphState(brain.vault.meta.vault_id));
+  on('PUT', '/api/graph/state', (_q, b) => saveGraphState(brain.vault.meta.vault_id, b));
+  on('DELETE', '/api/graph/state', (q) => resetGraphState(brain.vault.meta.vault_id, q.get('presets') !== 'drop'));
+  on('GET', '/api/archived', () => brain.neurons.listArchived());
+  on('POST', '/api/restore', (_q, b) => brain.neurons.restore(String(b.path ?? '')));
   on('GET', '/api/graph/seeds', (q) => {
     const type = q.get('type'), project = q.get('project');
     return brain.db.prepare(`SELECT n.id, n.title, n.type, n.project, (SELECT COUNT(*) FROM edges e WHERE e.src = n.id OR e.dst_ref = n.id) AS degree FROM neurons n
@@ -131,6 +176,11 @@ export async function startApi(brain: Brain, opts: { port?: number; host?: strin
       if ((hits.get(sec) ?? 0) > 200) return send(429, { error: 'RATE_LIMITED' });
       const url = new URL(req.url ?? '/', 'http://127.0.0.1');
       if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) return send(200, ui, 'text/html; charset=utf-8');
+      const asset = /^\/ui\/([a-z0-9-]+\.(js|css))$/.exec(url.pathname);
+      if (req.method === 'GET' && asset) {
+        try { return send(200, readFileSync(fileURLToPath(new URL(`../ui/${asset[1]}`, import.meta.url)), 'utf8'), asset[2] === 'js' ? 'text/javascript; charset=utf-8' : 'text/css; charset=utf-8'); }
+        catch { return send(404, { error: 'NOT_FOUND' }); }
+      }
       if (!url.pathname.startsWith('/api/')) return send(404, { error: 'NOT_FOUND' });
       const auth = req.headers.authorization?.replace(/^Bearer\s+/i, '');
       if (!tokenOk(auth, token)) return send(401, { error: 'UNAUTHORIZED' });

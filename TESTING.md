@@ -26,7 +26,10 @@ npm run typecheck
 | cli.test.ts | end-to-end CLI flow; error codes/exit status |
 | watcher.test.ts | external file write → re-indexed |
 | git-manuals.test.ts | git wrapper refuses write commands; manual cites hashed sources, detects staleness, never overwrites user edits, repo untouched |
+| graph.test.ts | graph queries over real neurons: overview limits/edge accuracy, depth/hops/cycles/node limit, relationship filter, combinable filters, status visibility, project/person/topic brains, suggestions + aliases, node detail, edit/restore persistence, discovery evidence, timeline, device-local state |
+| graph-api.test.ts | graph HTTP endpoints, search→node mapping, relationship create/change/confirm/delete persisted to files, state round-trip/reset, error codes, UI asset serving + traversal, index migration upgrade |
+| graph-core.test.ts | the shipped browser graph-core.js (run in a VM): stable merge, collapse semantics, focus BFS, arrow navigation, all layouts, force convergence + O(n) at 5k, label collision, hit-testing, encoding |
 | embeddings.test.ts | **plumbing only (stub vectors)**: fusion, caching, model switching; non-local endpoint refused |
 
-Last run (2026-12-01): 73 tests, 73 pass, 0 fail, ~4.2 s. Typecheck clean.
-Not covered by automated tests: real embedding model quality, real Claude Code/Codex clients, real multi-device sync, UI interactions (UI was checked manually in a browser).
+Last run (2026-12-01): 103 tests, 103 pass, 0 fail. Typecheck clean. Benchmarks: `bench/graph-bench.ts` (docs/PERFORMANCE.md).
+Not covered by automated tests: real embedding model quality, real Claude Code/Codex clients, real multi-device sync, UI interactions beyond graph-core logic (graph UI was verified manually in a browser, see STATUS.md).

@@ -27,6 +27,8 @@ derived, per-device, disposable, and rebuilt with `brain index rebuild`.
 | `src/search` | hybrid ranking; optional local embeddings (`ollama`) with per-model cache |
 | `src/context` | tiered budgeted context assembly |
 | `src/projects` | projects, tasks, status, handoffs, read-only git, evidence-based manual generator + freshness |
+| `src/graph` | graph query layer (filters, bounded BFS, scoped brains, suggestions, facets, cached degrees), node detail, discovery, timeline, device-local graph state |
+| `src/ui` | `index.html` (app shell), `graph-core.js` (pure model/layouts, unit-tested), `graph.js` (canvas renderer + panels), `graph.css` |
 | `src/inbox` | proposals (review queue), rule extraction, duplicate/conflict detection, consolidation |
 | `src/health` | read-only memory health report |
 | `src/sync` | conflict detection/resolution (Syncthing/Dropbox/iCloud/Nextcloud patterns, duplicate ids), sync status, watcher |
@@ -75,3 +77,7 @@ package is ≤ budget (hard guarantee, tested). Token counts are estimates (max(
 Atomic temp-file + fsync + rename writes; stale temp files removed on open. Neuron updates snapshot the prior
 version to `system/history/<id>/`. Optimistic concurrency via `expected_updated`. SQLite in WAL mode; the
 index is re-scanned incrementally (mtime+size, then SHA-256) on open, by the watcher, and before each MCP call.
+
+## Knowledge graph
+See docs/KNOWLEDGE_GRAPH.md, GRAPH_API.md, GRAPH_RENDERING.md, GRAPH_INTERACTIONS.md, PERFORMANCE.md, ACCESSIBILITY.md,
+NEURON_MODEL.md and RELATIONSHIPS.md.

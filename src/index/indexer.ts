@@ -111,9 +111,9 @@ export class Indexer {
   indexPath(rel: string): void {
     const abs = this.vault.path(rel);
     let text: string, st;
-    try { text = readFileSync(abs, 'utf8'); st = statSync(abs); } catch { this.removePath(rel); this.resolveEdges(); return; }
+    try { text = readFileSync(abs, 'utf8'); st = statSync(abs); } catch { this.removePath(rel); this.resolveEdges(rel); return; }
     this.indexText(rel, text, st.mtimeMs, st.size);
-    this.resolveEdges();
+    this.resolveEdges(rel);
   }
 
   removePath(rel: string): void {
@@ -123,10 +123,13 @@ export class Indexer {
   private clearPath(rel: string) {
     const db = this.db;
     const refs = db.prepare('SELECT id AS ref FROM neurons WHERE path = ? UNION SELECT ref FROM docs WHERE path = ?').all(rel, rel) as { ref: string }[];
+    db.prepare('DELETE FROM fts WHERE rowid IN (SELECT rowid FROM fts_rows WHERE path = ?)').run(rel);
+    db.prepare('DELETE FROM fts_rows WHERE path = ?').run(rel);
     for (const { ref } of refs) {
-      db.prepare('DELETE FROM fts WHERE ref = ?').run(ref);
       db.prepare('DELETE FROM embeddings WHERE ref = ?').run(ref);
+      db.prepare('UPDATE edges SET dst_ref = NULL WHERE dst_ref = ?').run(ref); // re-resolved after re-insert
     }
+    db.prepare('UPDATE edges SET dst_ref = NULL WHERE dst_ref = ?').run(`doc:${rel}`);
     db.prepare('DELETE FROM neurons WHERE path = ?').run(rel);
     db.prepare('DELETE FROM docs WHERE path = ?').run(rel);
     db.prepare('DELETE FROM edges WHERE path = ?').run(rel);
@@ -156,18 +159,19 @@ export class Indexer {
         }
         const content = parsed.body.trim();
         db.prepare(`INSERT INTO neurons(id, path, type, title, content, entity, topics, tags, created, updated, source, source_ref, confidence,
-          importance, priority, status, valid_from, valid_to, privacy, project, people, expires, superseded_by, provenance, hash)
-          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
+          importance, priority, status, valid_from, valid_to, privacy, project, people, expires, superseded_by, provenance, hash, aliases)
+          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
           n.id, rel, String(n.type), String(n.title ?? n.id), content, str(n.entity), json(n.topics), json(n.tags), str(n.created), str(n.updated),
           str(n.source), str(n.source_ref), num(n.confidence, 0.7), num(n.importance, 3), num(n.priority, 0), str(n.status) ?? 'active',
           str(n.valid_from), str(n.valid_to), str(n.privacy) ?? 'normal', project ?? null, json(n.people), str(n.expires),
-          str(n.superseded_by), json(n.provenance), sha256(text));
-        db.prepare('INSERT INTO fts(ref, kind, title, body, tags) VALUES (?,?,?,?,?)').run(n.id, 'neuron', String(n.title ?? ''),
-          content + (n.entity ? `\n${n.entity}` : ''), [n.type, ...(n.tags ?? []), ...(n.topics ?? []), n.project ?? '', ...(n.people ?? [])].join(' '));
+          str(n.superseded_by), json(n.provenance), sha256(text), json(Array.isArray(n.aliases) ? n.aliases : undefined));
+        this.ftsInsert(rel, n.id, 'neuron', String(n.title ?? ''),
+          content + (n.entity ? `\n${n.entity}` : ''), [n.type, ...(n.tags ?? []), ...(n.topics ?? []), ...(Array.isArray(n.aliases) ? n.aliases : []), n.project ?? '', ...(n.people ?? [])].join(' '));
         refs.push(n.id);
         const ins = db.prepare('INSERT INTO edges(src, rel, dst, status, origin, path, note) VALUES (?,?,?,?,?,?,?)');
+        const insL = db.prepare('INSERT INTO edges(src, rel, dst, status, origin, path, note, created) VALUES (?,?,?,?,?,?,?,?)');
         for (const l of Array.isArray(n.links) ? n.links : []) {
-          if (l && l.rel && l.to) ins.run(n.id, String(l.rel), String(l.to), l.status === 'proposed' ? 'proposed' : 'confirmed', 'frontmatter', rel, l.note ?? null);
+          if (l && l.rel && l.to) insL.run(n.id, String(l.rel), String(l.to), l.status === 'proposed' ? 'proposed' : 'confirmed', 'frontmatter', rel, l.note ?? null, str(l.created));
         }
         if (n.superseded_by) ins.run(n.superseded_by, 'supersedes', n.id, 'confirmed', 'field', rel, null);
         for (const p of n.people ?? []) ins.run(n.id, 'related_to', String(p), 'confirmed', 'field', rel, null);
@@ -186,7 +190,7 @@ export class Indexer {
         db.prepare('INSERT INTO docs(ref, path, kind, project, title, heading, anchor, ord, content, privacy, updated, frontmatter) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
           .run(ref, rel, kind, project ?? null, title, s.heading, s.anchor, i, s.content, privacy, updated, i === 0 ? JSON.stringify(fm) : null);
         if (kind !== 'proposal') {
-          db.prepare('INSERT INTO fts(ref, kind, title, body, tags) VALUES (?,?,?,?,?)').run(ref, kind, `${title} ${s.heading === title ? '' : s.heading}`.trim(), s.content,
+          this.ftsInsert(rel, ref, kind, `${title} ${s.heading === title ? '' : s.heading}`.trim(), s.content,
             [kind, project ?? '', ...(Array.isArray(fm.tags) ? fm.tags : [])].join(' '));
         }
         refs.push(ref);
@@ -199,10 +203,20 @@ export class Indexer {
     this.onIndexed?.(refs);
   }
 
-  /** Resolve edge targets (ids, titles, file stems, paths) to refs. Unresolved stay NULL -> reported by health. */
-  resolveEdges(): void {
+  private ftsInsert(path: string, ref: string, kind: string, title: string, body: string, tags: string) {
+    const r = this.db.prepare('INSERT INTO fts(ref, kind, title, body, tags) VALUES (?,?,?,?,?)').run(ref, kind, title, body, tags);
+    this.db.prepare('INSERT INTO fts_rows(rowid, path) VALUES (?, ?)').run(r.lastInsertRowid, path);
+  }
+
+  /**
+   * Resolve edge targets (ids, titles, file stems, paths) to refs. Unresolved stay NULL -> reported by health.
+   * With `path`, only that file's edges plus currently unresolved edges are processed (O(changed), not O(all edges)).
+   */
+  resolveEdges(path?: string): void {
     const db = this.db;
-    const rows = db.prepare('SELECT rowid, dst FROM edges').all() as { rowid: number; dst: string }[];
+    const rows = (path
+      ? db.prepare('SELECT rowid, dst FROM edges WHERE path = ? OR dst_ref IS NULL').all(path)
+      : db.prepare('SELECT rowid, dst FROM edges').all()) as { rowid: number; dst: string }[];
     const byId = db.prepare('SELECT id FROM neurons WHERE id = ?');
     const byTitle = db.prepare('SELECT id FROM neurons WHERE lower(title) = lower(?) ORDER BY updated DESC LIMIT 1');
     const byPath = db.prepare('SELECT path FROM files WHERE path = ? OR path = ? LIMIT 1');

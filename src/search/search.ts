@@ -129,10 +129,13 @@ export class Search {
   detectEntities(query: string, opts: SearchOptions) {
     const q = ` ${query.toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, ' ')} `;
     const neuronIds: string[] = [], names: string[] = [], projects: string[] = [];
-    const rows = this.db.prepare(`SELECT id, title, project FROM neurons WHERE type IN ('person','project','organization','place') AND status = 'active'`).all() as any[];
+    const rows = this.db.prepare(`SELECT id, title, project, aliases FROM neurons WHERE (type IN ('person','project','organization','place','concept') OR aliases IS NOT NULL) AND status = 'active'`).all() as any[];
+    const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, ' ').replace(/\s+/g, ' ').trim();
     for (const r of rows) {
-      const t = String(r.title).toLowerCase();
-      if (t.length >= 3 && q.includes(` ${t} `)) { neuronIds.push(r.id); names.push(t); }
+      // Titles need >= 3 chars; explicit aliases (e.g. "ML", "UK") may be 2 chars.
+      const cands = [norm(String(r.title)), ...(r.aliases ? JSON.parse(r.aliases) : []).map((x: string) => norm(String(x)))];
+      const hit = cands.find((t: string, i: number) => t.length >= (i === 0 ? 3 : 2) && q.includes(` ${t} `));
+      if (hit) { neuronIds.push(r.id); names.push(hit); }
     }
     const projRows = this.db.prepare(`SELECT DISTINCT project FROM files WHERE project IS NOT NULL`).all() as any[];
     for (const p of projRows) {

@@ -8,13 +8,13 @@ export const BUILTIN_TYPES = ['person', 'project', 'organization', 'place', 'goa
 
 export const BUILTIN_RELATIONS = ['related_to', 'belongs_to', 'created_by', 'collaborates_with', 'depends_on', 'supports',
   'contradicts', 'replaces', 'derived_from', 'located_at', 'part_of', 'caused_by', 'solves', 'references', 'pursues',
-  'learned_from', 'supersedes'] as const;
+  'learned_from', 'supersedes', 'requires', 'blocks', 'achieves', 'evidence_for', 'implemented_in'] as const;
 
 export type NeuronStatus = 'active' | 'proposed' | 'superseded' | 'archived' | 'expired';
 export const STATUSES: NeuronStatus[] = ['active', 'proposed', 'superseded', 'archived', 'expired'];
 export type LinkStatus = 'confirmed' | 'proposed';
 
-export interface Link { rel: string; to: string; status?: LinkStatus; note?: string }
+export interface Link { rel: string; to: string; status?: LinkStatus; note?: string; created?: string }
 export interface Provenance { by: 'user' | 'agent' | 'rule' | 'import'; agent?: string; at: string; via?: string }
 
 /** Frontmatter shape of a neuron file. */
@@ -24,6 +24,7 @@ export interface Neuron {
   title: string;
   content: string;
   entity?: string;
+  aliases?: string[];   // alternate names, abbreviations, spellings
   topics?: string[];
   tags?: string[];
   created: string;
@@ -71,6 +72,6 @@ export function validateNeuron(n: Partial<Neuron>): void {
     if (!l || !IDENT.test(l.rel ?? '')) problems.push(`links: invalid rel ${l?.rel}`);
     if (!l?.to) problems.push('links: target required');
   }
-  for (const k of ['topics', 'tags', 'people'] as const) if (n[k] !== undefined && !Array.isArray(n[k])) problems.push(`${k}: list`);
+  for (const k of ['topics', 'tags', 'people', 'aliases'] as const) if (n[k] !== undefined && !Array.isArray(n[k])) problems.push(`${k}: list`);
   if (problems.length) throw err('VALIDATION', `Invalid neuron: ${problems.join('; ')}`, problems);
 }

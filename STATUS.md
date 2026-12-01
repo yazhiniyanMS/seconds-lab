@@ -1,27 +1,42 @@
 # Status — 2026-12-01
 
-**Current milestone:** M1, M2, M4 (non-semantic), M5, M6, M7 complete with gates met; M3, M8, M9 substantially done; M10 not started.
+**Completed milestones (gates met, verified):** M1 Vault, M2 Neuron engine, **M3 Knowledge graph & UI**, M5 (repository
+overview manual), M7 Session handoffs. **Partially done:** M4 (keyword/graph/metadata retrieval and context engine
+work; semantic search implemented but unverified with a real model), M6 (MCP tested with the official SDK client,
+not yet with Claude Code/Codex), M8 (folder-sync conflict handling; no device pairing/encrypted relay), M9 (rules-based).
+**Not started:** M10–M17.
 
-## Works today (all verified by tests unless noted)
-* `brain init/use/status`, vault on disk as plain Markdown; per-device index in `~/.brainos/indexes/<vault_id>`.
-* Neurons: create/get/edit/link/unlink/supersede/archive/history; validation; optimistic concurrency.
-* Search: FTS5 BM25 + entity + graph + metadata ranking with reasons; unrelated queries return nothing.
-* Context: 5 presets, hard budget guarantee, tiers T0–T4, dedup, omitted list, preview in UI.
-* Projects: create/status/tasks/history, read-only git, handoffs, resume.
-* Manuals: grounded repository overview with SHA-256 cited sources, staleness detection, user-edit protection.
-* Inbox: import → rule extraction → proposals with duplicates/conflicts → approve/edit/reject; consolidation merges.
-* Health, sync conflict detection/diff/resolution, watcher, verified backup/restore, JSONL export.
-* MCP: 21 tools; tested over real stdio with the official SDK client (not yet with Claude Code/Codex — see NEXT_SESSION).
-* Local API + browser UI with all screens; manually checked Overview, Graph, Search/Context in a browser.
+## Milestone 3 — what works (verified)
+* Graph uses persisted neurons only (`src/graph/query.ts`); edges match the index exactly (tested).
+* Views: Global / Project / Person / Topic brains as filtered views of one graph.
+* Combinable filters (type, relationship, status, importance, confidence, source, project, person, tag, topic, date),
+  indicator, clear, saved presets, empty-state explanation.
+* Canvas renderer with viewport culling, spatial hit-testing, label collision avoidance, shape-by-type encoding,
+  state styling; four layouts (force, radial, hierarchical, clustered); stable expansion; pinning.
+* Interactions: search with suggestions → navigate/focus/highlight, select, hover, drag, pan/zoom, expand/collapse,
+  focus mode, depth 1–4, context menu, keyboard navigation, list view, diagnostics overlay.
+* Detail panel: all neuron fields incl. aliases/provenance/history; edit (persists, history kept), archive, restore,
+  link/unlink/confirm, change relationship type, find related, open source, project/manual navigation.
+* Timeline view (created/updated/superseded/decision/milestone/link/handoff), discovery panel (evidence-based).
+* Graph state persisted per device (not in the vault); reset keeps presets.
+* Measured on 1k–25k neurons (docs/PERFORMANCE.md); browser rendering measured up to 5k nodes.
+* Verified in the browser: search→focus, relationship creation persisted to file, project brain, discover, timeline,
+  keyboard flows, context menu, filters + empty state, state restore after reload.
+
+## Also changed in this session
+* Neuron `aliases`; link `created` timestamps; extended relationship types.
+* Index migrations v2/v3 (derived data is rebuilt automatically on first open).
+* Indexing is now linear (was O(n²) on re-index); single-file edits are constant-time.
+* Health duplicate detection is near-linear (10k neurons: 151 ms).
+* UI router no longer lets a slow view overwrite a newer one.
 
 ## Test results
-73/73 pass (`npm test`, ~4 s). `npm run typecheck` clean.
+`npm test`: **103 tests, 103 pass** (graph backend 14, graph API 7, graph client core 9 included). `npm run typecheck` clean.
 
-## Known limitations / remaining issues
-* Semantic search: implemented (Ollama provider) but **not verified with a real model** — no model installed on this machine.
-* No PDF indexing; attachments are stored but not indexed.
-* No native desktop shell (Tauri); UI runs in the browser via `brain ui`.
-* No timeline view; graph not perf-tested beyond small datasets.
-* Real multi-device sync not tested (two-device behaviour simulated with separate indexes).
-* MCP config uses `process.execPath`; a Homebrew Node upgrade changes that path — regenerate with `brain mcp config`.
-* Project lives in a temporary app-created folder; move it somewhere permanent and `git` will come along.
+## Known limitations
+* Graph: no WebGL (practical ceiling ~5–10k drawn nodes); global overview 130 ms at 25k; discovery 480 ms at 25k.
+* Browser frame rate measured only in the embedded pane (~30 fps cap there); draw time 2–4 ms.
+* No screen-reader testing with real assistive tech.
+* Relationship timestamps exist only for links created from now on.
+* Semantic search unverified (no local model installed); MCP not yet verified with Claude Code/Codex.
+* Project lives in a temporary session folder; it is backed up on GitHub (yazhiniyanMS/seconds-lab).
