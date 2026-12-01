@@ -4,10 +4,27 @@ import { join } from 'node:path';
 import { err } from '../core/errors.ts';
 
 /** Read-only git access. Never runs a command that writes to the repository. */
-const READONLY = new Set(['rev-parse', 'status', 'log', 'branch', 'ls-files', 'remote', 'show', 'diff']);
+const READONLY = new Set(['rev-parse', 'status', 'log', 'branch', 'ls-files', 'remote', 'show', 'diff', 'rev-list', 'tag', 'describe']);
+
+/**
+ * Some read subcommands have writing forms (`git branch x`, `git tag x`, `git remote add`, `--output=file`).
+ * Arguments are validated per subcommand so only read forms can run.
+ */
+function assertReadOnly(args: string[]) {
+  const [cmd, ...rest] = args;
+  if (!READONLY.has(cmd)) throw err('GIT_DENIED', `git ${cmd} is not permitted (read-only integration)`);
+  for (const a of rest) {
+    if (/^--output(=|$)|^--ext-diff$|^--textconv$|^-c$|^--exec/.test(a)) throw err('GIT_DENIED', `git option ${a} is not permitted`);
+  }
+  const positional = rest.filter((a) => !a.startsWith('-'));
+  if (cmd === 'branch' && (positional.length || rest.some((a) => /^-(d|D|m|M|c|C|f|u)$|^--(delete|move|copy|force|set-upstream|unset-upstream|edit-description|track)/.test(a))))
+    throw err('GIT_DENIED', 'git branch is permitted only for listing');
+  if (cmd === 'tag' && !rest.some((a) => a === '-l' || a === '--list')) throw err('GIT_DENIED', 'git tag is permitted only with --list');
+  if (cmd === 'remote' && !(rest.length === 0 || rest[0] === '-v' || rest[0] === 'get-url' || rest[0] === 'show')) throw err('GIT_DENIED', 'git remote is permitted only for listing');
+}
 
 export function git(repo: string, args: string[]): string {
-  if (!READONLY.has(args[0])) throw err('GIT_DENIED', `git ${args[0]} is not permitted (read-only integration)`);
+  assertReadOnly(args);
   if (!existsSync(join(repo, '.git')) && !existsSync(repo)) throw err('NO_REPO', `Repository not found: ${repo}`);
   return execFileSync('git', ['-C', repo, '--no-pager', ...args], {
     encoding: 'utf8', maxBuffer: 16 * 1024 * 1024, timeout: 15_000,

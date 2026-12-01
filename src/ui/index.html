@@ -85,7 +85,7 @@ const act = (fn) => async (...a) => { try { await fn(...a); } catch (e) { if (!(
 
 // ---- minimal safe Markdown renderer (input escaped first) ----
 function md(src) {
-  const blocks = []; let t = String(src || '').replace(/^---\n[\s\S]*?\n---\n?/, '');
+  const blocks = []; let t = String(src || '').replace(/^---\n[\s\S]*?\n---\n?/, '').replace(/<!--[\s\S]*?-->/g, '');
   t = t.replace(/```[\w-]*\n([\s\S]*?)```/g, (_, c) => { blocks.push(`<pre><code>${esc(c)}</code></pre>`); return `\u0000${blocks.length - 1}\u0000`; });
   t = esc(t);
   const inline = (s) => s.replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/(^|\W)_([^_]+)_(?=\W|$)/g, '$1<i>$2</i>')
@@ -208,7 +208,10 @@ V.projects = async (slug) => {
     const ps = await api('/api/projects');
     M(h`<h1>Projects</h1><table><tr><th>Project</th><th>Status</th><th>Priority</th><th>Repository</th></tr>${ps.map((p) => h`<tr><td><a href="#/projects/${p.slug}">${p.name}</a> <span class="faint mono">${p.slug}</span></td><td>${p.status}</td><td>${p.priority ?? ''}</td><td class="mono dim">${p.repo_path || ''}</td></tr>`)}</table>
      ${ps.length ? '' : raw('<div class="empty">No projects yet.</div>')}
-     <h2>New project</h2><div class="row"><input id="slug" placeholder="slug"><input id="name" placeholder="Name"><input id="repo" placeholder="repository path (optional)" style="width:280px"><button class="primary" id="create">Create</button></div>`);
+     <h2>Import a repository</h2><div class="row"><input id="ipath" placeholder="/path/to/repository" style="width:360px"><button class="primary" id="import">Import</button>
+       <span class="faint">Read-only: files are analysed and manuals generated with citations; nothing in the repository is executed or changed.</span></div>
+     <h2>New project</h2><div class="row"><input id="slug" placeholder="slug"><input id="name" placeholder="Name"><input id="repo" placeholder="repository path (optional)" style="width:280px"><button id="create">Create</button></div>`);
+    $('#import').onclick = act(async () => { toast('Analysing repository…'); const r = await api('/api/projects/import', { method: 'POST', body: { path: $('#ipath').value.trim() } }); toast(`Imported ${r.name}: ${r.analysis.files} files, ${r.manuals.length} manuals`); go('projects', r.slug); });
     $('#create').onclick = act(async () => { await api('/api/projects', { method: 'POST', body: { slug: $('#slug').value, name: $('#name').value || undefined, repo_path: $('#repo').value || undefined } }); go('projects', $('#slug').value); });
     return;
   }
@@ -222,15 +225,27 @@ V.projects = async (slug) => {
     <h2>Decisions</h2><div class="list">${p.decisions.map((d) => h`<div><a data-neuron="${d.id}">${d.title}</a> <span class="faint">${d.status} · ${day(d.updated)}</span></div>`)}${p.decisions.length ? '' : raw('<div class="empty">No decision memories.</div>')}</div>
    </div><div>
     <h2>Sessions</h2><div class="list">${p.handoffs.map((s) => h`<div><a data-path="${s.path}">${day(s.date)} ${s.agent}</a> <span class="dim">${s.title}</span></div>`)}${p.handoffs.length ? '' : raw('<div class="empty">No handoffs.</div>')}</div>
-    <h2>Manuals</h2><div class="list">${p.manuals.map((m) => h`<div><a data-path="${m.path}">${m.title}</a></div>`)}</div>
-    ${p.meta.repo_path ? h`<button id="gen" style="margin-top:6px">Generate / refresh repository manual</button>` : raw('<div class="faint">Set repo_path in PROJECT.md to enable read-only git and manual generation.</div>')}
+    <h2>Manuals</h2><div class="list" id="pmanuals">${p.manuals.map((m) => h`<div data-mpath="${m.path}"><a data-path="${m.path}">${m.title}</a> <span class="faint fr"></span></div>`)}${p.manuals.length ? '' : raw('<div class="empty">No manuals yet.</div>')}</div>
+    ${p.meta.repo_path ? h`<div class="row" style="margin-top:6px"><button id="gen">Re-analyse &amp; regenerate manuals</button><span class="faint">Edited manuals get a proposal in the Memory Inbox instead of being overwritten.</span></div>` : raw('<div class="faint">Set repo_path in PROJECT.md to enable read-only git, code analysis and manual generation.</div>')}
+    ${p.meta.repo_path ? h`<h2>Code (read-only analysis)</h2><div id="pcode" class="faint">Loading…</div><div class="row"><input id="psym" placeholder="Find symbol…"><button id="psymb">Search</button></div><div id="psyms" class="list mono" style="font-size:12px"></div>` : ''}
     <h2>Git (read-only)</h2>${p.git ? ('error' in p.git ? h`<div class="warn">${p.git.error}</div>` : h`<div class="kv"><div>branch</div><div class="mono">${p.git.branch} @ ${p.git.head}</div><div>uncommitted</div><div>${p.git.dirty.length}</div></div><div class="list mono" style="font-size:11.5px">${p.git.recent.map((c) => h`<div>${c.sha} ${c.date} ${c.subject}</div>`)}</div>`) : raw('<div class="empty">No repository configured.</div>')}
     ${p.docs.map((d) => h`<h2>${d.file}</h2><div class="md" style="max-height:220px;overflow:auto">${raw(md(d.text))}</div>`)}
    </div></div>`);
   $('#sst').onclick = act(async () => { await api(`/api/project/${slug}/status`, { method: 'POST', body: { state: $('#st').value, next: $('#nx').value.split(';').map((s) => s.trim()).filter(Boolean) } }); V.projects(slug); });
   $('#at').onclick = act(async () => { await api(`/api/project/${slug}/task`, { method: 'POST', body: { add: $('#nt').value } }); V.projects(slug); });
   document.querySelectorAll('[data-t]').forEach((c) => (c.onchange = act(async () => { await api(`/api/project/${slug}/task`, { method: 'POST', body: { match: c.dataset.t, done: c.checked } }); })));
-  if ($('#gen')) $('#gen').onclick = act(async () => { const r = await api(`/api/project/${slug}/manual`, { method: 'POST' }); toast(`${r.action}: ${r.path}`); V.projects(slug); });
+  if ($('#gen')) $('#gen').onclick = act(async () => { const r = await api(`/api/project/${slug}/reindex`, { method: 'POST' }); toast(r.manuals.map((m) => `${m.generator}: ${m.action}`).join(' · ')); V.projects(slug); });
+  // Freshness per manual.
+  api('/api/manuals').then((r) => { for (const f of r.freshness) { const el = document.querySelector(`[data-mpath="${CSS.escape(f.path)}"] .fr`); if (el) { el.textContent = `${f.status}${f.commits_since ? ` · ${f.commits_since} commit(s) since` : ''}${f.changed.length ? ` · ${f.changed.length} source(s) changed` : ''}`; el.className = `fr ${f.status === 'stale' ? 'warn' : f.status === 'fresh' ? 'ok' : 'faint'}`; } } }).catch(() => {});
+  if ($('#pcode')) {
+    api(`/api/project/${slug}/code`).then((c) => {
+      $('#pcode').innerHTML = c ? h`<div class="kv"><div>Analysed</div><div class="mono">${c.analysis.files} files at ${c.analysis.head || '—'} · ${day(c.analysis.analyzed_at)}</div>${c.langs.slice(0, 6).map((l) => h`<div>${l.lang}</div><div>${l.files} files · ${l.lines ?? 0} lines</div>`)}</div>` : 'Not analysed yet — use Re-analyse.';
+    }).catch(() => {});
+    $('#psymb').onclick = act(async () => { const c = await api(`/api/project/${slug}/code?q=${encodeURIComponent($('#psym').value)}`); $('#psyms').innerHTML = c && c.symbols.length ? c.symbols.map((x) => h`<div>${x.exported ? '+' : '·'} ${x.kind} <b>${x.name}</b> <span class="faint">${x.path}:${x.line}</span></div>`).join('') : '<div class="empty">No matching symbols.</div>'; });
+  }
+  const rm = document.createElement('div'); rm.innerHTML = '<h2>Danger zone</h2><button class="danger" id="prm">Remove project…</button> <span class="faint">Moves the project folder to archive/deleted (restorable). The repository is never touched.</span>';
+  $('#main').append(rm);
+  $('#prm').onclick = act(async () => { const c = prompt(`Type "${slug}" to remove this project from the vault`); if (c !== slug) return; const r = await api(`/api/project/${slug}/remove`, { method: 'POST', body: { confirm: c } }); toast(`Archived to ${r.archived_to}`); go('projects'); });
 };
 
 V.people = async () => {

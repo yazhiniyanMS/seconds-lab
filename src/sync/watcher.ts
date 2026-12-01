@@ -21,7 +21,7 @@ export function watchVault(brain: Brain, opts: { debounceMs?: number; fullScanMs
       if (!name) return;
       const n = String(name).split(/[\\/]/);
       if (n.some((p) => p.startsWith('.') || isTempFile(p)) || n[0] === 'system' || n[0] === 'archive') return;
-      if (!/\.(md|markdown|txt)$/i.test(String(name))) return;
+      if (!/\.(md|markdown|txt|pdf)$/i.test(String(name))) return;
       pending.add(String(name));
       clearTimeout(timer);
       timer = setTimeout(flush, opts.debounceMs ?? 300);

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0 — 2026-12-01 — Milestone 5: project intelligence
+* Read-only source analysis (symbols, imports, internal resolution, roles, components) for TS/JS, Python, Rust, Go, Swift.
+* Manual generators: architecture (Mermaid dependency graph), API surface, development guide, history; shared writer
+  with version history and user-edit protection; git-aware freshness (commits/files since verification).
+* `brain project import|reindex|remove`, `brain code`, manual `--only/--reanalyze`; project dashboard UI.
+* Git integration hardened: per-subcommand argument validation blocks writing forms of read commands.
+* PDF text extraction and indexing (best-effort).
+
 ## 0.3.0 — 2026-12-01 — Milestone 4: hybrid retrieval and context engine
 * Local semantic search (Ollama: nomic-embed-text, all-minilm) with measured calibration, incremental/cancellable
   embedding jobs, model discovery/versioning/migration, `brain model` commands and a Settings panel.

@@ -56,6 +56,17 @@ const MIGRATIONS: string[] = [
   CREATE TABLE IF NOT EXISTS cache_stats (k TEXT PRIMARY KEY, hits INTEGER, misses INTEGER);
   DELETE FROM fts; DELETE FROM fts_rows; DELETE FROM embeddings; DELETE FROM edges; DELETE FROM docs; DELETE FROM neurons; DELETE FROM id_dupes; DELETE FROM files;
   `,
+  // v5: read-only source analysis of project repositories (derived; rebuilt by `brain project reindex`).
+  `
+  CREATE TABLE code_files (project TEXT NOT NULL, path TEXT NOT NULL, lang TEXT, lines INTEGER, bytes INTEGER, hash TEXT, role TEXT, PRIMARY KEY (project, path));
+  CREATE TABLE code_symbols (project TEXT NOT NULL, path TEXT NOT NULL, name TEXT NOT NULL, kind TEXT NOT NULL, line INTEGER NOT NULL, exported INTEGER NOT NULL, signature TEXT);
+  CREATE INDEX code_symbols_name ON code_symbols(name);
+  CREATE INDEX code_symbols_pp ON code_symbols(project, path);
+  CREATE TABLE code_imports (project TEXT NOT NULL, path TEXT NOT NULL, target TEXT NOT NULL, resolved TEXT, line INTEGER NOT NULL);
+  CREATE INDEX code_imports_pp ON code_imports(project, path);
+  CREATE INDEX code_imports_res ON code_imports(project, resolved);
+  CREATE TABLE code_analysis (project TEXT PRIMARY KEY, repo TEXT, head TEXT, analyzed_at TEXT, files INTEGER, ms INTEGER);
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

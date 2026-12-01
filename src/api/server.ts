@@ -5,7 +5,7 @@ import { BrainError, err } from '../core/errors.ts';
 import { apiToken, tokenOk } from './token.ts';
 import { healthReport } from '../health/health.ts';
 import { syncStatus, findConflicts, resolveConflict, lineDiff, type Resolution } from '../sync/sync.ts';
-import { manualFreshness, generateRepoManual } from '../projects/manuals.ts';
+import { manualFreshness } from '../projects/manuals.ts';
 import { createHandoff, resumeContext } from '../projects/handoff.ts';
 import { mcpConfigs } from '../mcp/config.ts';
 import { TOOL_NAMES } from '../mcp/server.ts';
@@ -23,6 +23,8 @@ import { validateRel } from '../neurons/schema.ts';
 import { discoverModels, MODEL_PROFILES } from '../search/embeddings.ts';
 import { loadUiState, saveUiState } from '../vault/uistate.ts';
 import { CATEGORIES } from '../context/context.ts';
+import { importRepo, reindexProject, removeProject, codeSummary } from '../projects/lifecycle.ts';
+import { generateManuals, GENERATORS } from '../projects/generators.ts';
 import { stringify as yamlStringify, parse as yamlParse } from 'yaml';
 
 const USER = { by: 'user' as const };
@@ -178,7 +180,11 @@ export async function startApi(brain: Brain, opts: { port?: number; host?: strin
   on('POST', '/api/project/([a-z0-9-]+)/task', (_q, b, m) => brain.projects.updateTask(m[1], b, 'user'));
   on('POST', '/api/project/([a-z0-9-]+)/handoff', (_q, b, m) => createHandoff(brain, { ...b, project: m[1], agent: 'user' }));
   on('GET', '/api/project/([a-z0-9-]+)/resume', (_q, _b, m) => resumeContext(brain, m[1]));
-  on('POST', '/api/project/([a-z0-9-]+)/manual', (_q, _b, m) => generateRepoManual(brain, m[1]));
+  on('POST', '/api/project/([a-z0-9-]+)/manual', (_q, b, m) => generateManuals(brain, m[1], Array.isArray(b.generators) ? b.generators.filter((g: string) => (GENERATORS as readonly string[]).includes(g)) : [...GENERATORS], { reanalyze: !!b.reanalyze }));
+  on('POST', '/api/projects/import', (_q, b) => importRepo(brain, String(b.path ?? ''), { slug: b.slug || undefined, name: b.name || undefined, manuals: b.manuals !== false }));
+  on('POST', '/api/project/([a-z0-9-]+)/reindex', (_q, _b, m) => reindexProject(brain, m[1]));
+  on('POST', '/api/project/([a-z0-9-]+)/remove', (_q, b, m) => { if (b.confirm !== m[1]) throw new BrainError('VALIDATION', 'Type the project slug to confirm removal'); return removeProject(brain, m[1]); });
+  on('GET', '/api/project/([a-z0-9-]+)/code', (q, _b, m) => codeSummary(brain, m[1], q.get('q') || undefined));
   on('GET', '/api/people', () => brain.db.prepare(`SELECT id, title, content, entity, updated FROM neurons WHERE type = 'person' AND status = 'active' ORDER BY title`).all()
     .map((p: any) => ({ ...p, links: brain.graph.edgesOf(p.id).length })));
   on('GET', '/api/goals', () => brain.db.prepare(`SELECT id, title, content, status, project, importance, updated, valid_to FROM neurons WHERE type IN ('goal','milestone') ORDER BY status, importance DESC`).all());

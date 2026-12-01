@@ -6,13 +6,13 @@ import { err } from '../core/errors.ts';
 import { git, gitState } from './git.ts';
 import type { Brain } from '../brain.ts';
 
-interface SourceRef { path: string; sha256: string }
+export interface SourceRef { path: string; sha256: string }
 const GENERATOR = 'repo-overview@1';
 /** Hash of a document body, insensitive to the surrounding whitespace added by frontmatter serialization. */
 export const bodyHash = (body: string) => sha256(body.trim());
 const SKIP = new Set(['.git', 'node_modules', 'dist', 'build', 'target', '.next', 'vendor', '__pycache__', '.venv', 'venv']);
 
-function repoFiles(repo: string): string[] {
+export function repoFiles(repo: string): string[] {
   try {
     const tracked = git(repo, ['ls-files', '-co', '--exclude-standard']).split('\n').filter(Boolean);
     if (tracked.length) return tracked;
@@ -30,7 +30,7 @@ function repoFiles(repo: string): string[] {
   return out;
 }
 
-function readSource(repo: string, rel: string, max = 200_000): string | undefined {
+export function readSource(repo: string, rel: string, max = 200_000): string | undefined {
   const abs = resolve(repo, rel);
   if (relative(repo, abs).startsWith('..')) return undefined;
   if (!existsSync(abs) || statSync(abs).size > max) return undefined;
@@ -115,30 +115,49 @@ export function generateRepoManual(brain: Brain, slug: string): { path: string; 
 
   const body = `# ${meta.name} — Repository overview\n\n_Generated from repository evidence by \`${GENERATOR}\`. Statements cite their source file; a later\nchange to any cited file marks this manual stale. Edit freely: user edits are never overwritten without review._\n\n${sections.join('\n\n')}\n`;
   const path = `projects/${slug}/manuals/repository-overview.md`;
-  const fm = { kind: 'manual', title: `${meta.name} — Repository overview`, project: slug, generated: true, generator: GENERATOR, repo: repo,
-    last_verified: nowIso(), body_hash: bodyHash(body), sources };
-
-  if (brain.vault.exists(path)) {
-    const cur = parseFrontmatter<any>(brain.vault.read(path));
-    const userEdited = cur.data.body_hash && bodyHash(cur.body) !== cur.data.body_hash;
-    if (userEdited) {
-      const pr = brain.inbox.propose({ kind: 'manual_update', title: `Regenerated ${path}`, target: path, content: body, evidence: sources.map((s) => s.path),
-        reason: 'Manual was edited by the user; regeneration is proposed instead of overwriting.' }, { by: 'rule', agent: GENERATOR });
-      return { path: pr.path, action: 'proposed', sources: sources.length };
-    }
-    if (bodyHash(cur.body) === bodyHash(body)) return { path, action: 'unchanged', sources: sources.length };
-    brain.vault.write(`system/history/manuals/${slug}/${nowIso().replace(/[:.]/g, '-')}-repository-overview.md`, brain.vault.read(path));
-    brain.vault.write(path, serializeFrontmatter(fm, body));
-    brain.indexer.indexPath(path);
-    return { path, action: 'updated', sources: sources.length };
-  }
-  brain.vault.write(path, serializeFrontmatter(fm, body));
-  brain.indexer.indexPath(path);
-  brain.projects.appendHistory(slug, `manual generated: ${path}`);
-  return { path, action: 'created', sources: sources.length };
+  return writeGeneratedManual(brain, slug, { path, title: `${meta.name} — Repository overview`, generator: GENERATOR, repo, body, sources });
 }
 
-export interface Freshness { path: string; status: 'fresh' | 'stale' | 'unverifiable' | 'user-edited'; changed: string[]; missing: string[]; last_verified?: string }
+export type ManualAction = 'created' | 'updated' | 'proposed' | 'unchanged';
+
+/**
+ * Shared writer for every generator: keeps the previous version in system/history, never overwrites a manual the
+ * user edited (a proposal is created instead), records cited sources with hashes and the git HEAD for freshness.
+ */
+export function writeGeneratedManual(brain: Brain, slug: string, m: { path: string; title: string; generator: string; repo: string; body: string; sources: SourceRef[] }): { path: string; action: ManualAction; sources: number } {
+  const st = gitState(m.repo, 1);
+  const head = 'error' in st ? undefined : st.head;
+  const fm = { kind: 'manual', title: m.title, project: slug, generated: true, generator: m.generator, repo: m.repo, last_verified: nowIso(), verified_head: head,
+    body_hash: bodyHash(m.body), sources: m.sources };
+  const n = m.sources.length;
+  if (brain.vault.exists(m.path)) {
+    const cur = parseFrontmatter<any>(brain.vault.read(m.path));
+    const userEdited = cur.data.body_hash && bodyHash(cur.body) !== cur.data.body_hash;
+    if (userEdited) {
+      const pr = brain.inbox.propose({ kind: 'manual_update', title: `Regenerated ${m.path}`, target: m.path, content: m.body, evidence: m.sources.map((s) => s.path).slice(0, 50),
+        reason: 'Manual was edited by the user; regeneration is proposed instead of overwriting.' }, { by: 'rule', agent: m.generator });
+      return { path: pr.path, action: 'proposed', sources: n };
+    }
+    if (bodyHash(cur.body) === bodyHash(m.body)) {
+      // Content unchanged: refresh verification metadata only (sources re-hashed, so freshness becomes "fresh").
+      brain.vault.write(m.path, serializeFrontmatter({ ...cur.data, last_verified: fm.last_verified, verified_head: head, sources: m.sources }, cur.body));
+      brain.indexer.indexPath(m.path);
+      return { path: m.path, action: 'unchanged', sources: n };
+    }
+    brain.vault.write(`system/history/manuals/${slug}/${nowIso().replace(/[:.]/g, '-')}-${m.path.split('/').pop()}`, brain.vault.read(m.path));
+    brain.vault.write(m.path, serializeFrontmatter(fm, m.body));
+    brain.indexer.indexPath(m.path);
+    brain.projects.appendHistory(slug, `manual regenerated: ${m.path}`);
+    return { path: m.path, action: 'updated', sources: n };
+  }
+  brain.vault.write(m.path, serializeFrontmatter(fm, m.body));
+  brain.indexer.indexPath(m.path);
+  brain.projects.appendHistory(slug, `manual generated: ${m.path}`);
+  return { path: m.path, action: 'created', sources: n };
+}
+
+export interface Freshness { path: string; status: 'fresh' | 'stale' | 'unverifiable' | 'user-edited'; changed: string[]; missing: string[]; last_verified?: string;
+  project?: string; generator?: string; commits_since?: number; repo_changed_files?: string[] }
 
 /** Compare every generated manual's cited sources against the repository now. */
 export function manualFreshness(brain: Brain): Freshness[] {
@@ -148,13 +167,25 @@ export function manualFreshness(brain: Brain): Freshness[] {
     const fm = r.frontmatter ? JSON.parse(r.frontmatter) : {};
     if (!Array.isArray(fm.sources) || !fm.repo) { if (fm.generated) out.push({ path: r.path, status: 'unverifiable', changed: [], missing: [] }); continue; }
     const changed: string[] = [], missing: string[] = [];
+    const st = gitState(fm.repo, 1);
+    const head = 'error' in st ? undefined : st.head;
     for (const s of fm.sources as SourceRef[]) {
+      if (s.path === 'git:HEAD') { if (head && head !== s.sha256) changed.push('git:HEAD'); continue; }
       const t = readSource(fm.repo, s.path, 5_000_000);
       if (t === undefined) missing.push(s.path); else if (sha256(t) !== s.sha256) changed.push(s.path);
     }
+    // Git intelligence: what changed in the repository since this manual was verified.
+    let commits_since: number | undefined, repo_changed_files: string[] | undefined;
+    if (fm.verified_head && head && fm.verified_head !== head) {
+      try {
+        commits_since = git(fm.repo, ['rev-list', '--count', `${fm.verified_head}..HEAD`]).trim() as unknown as number;
+        repo_changed_files = git(fm.repo, ['diff', '--name-only', `${fm.verified_head}..HEAD`]).split('\n').filter(Boolean).slice(0, 200);
+      } catch { /* history rewritten or shallow clone */ }
+    }
     const { body } = parseFrontmatter(brain.vault.read(r.path));
     const edited = fm.body_hash && bodyHash(body) !== fm.body_hash;
-    out.push({ path: r.path, status: changed.length || missing.length ? 'stale' : edited ? 'user-edited' : 'fresh', changed, missing, last_verified: fm.last_verified });
+    out.push({ path: r.path, status: changed.length || missing.length ? 'stale' : edited ? 'user-edited' : 'fresh', changed, missing, last_verified: fm.last_verified,
+      project: fm.project, generator: fm.generator, commits_since: commits_since === undefined ? undefined : Number(commits_since), repo_changed_files });
   }
   return out;
 }

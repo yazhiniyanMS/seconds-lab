@@ -10,7 +10,9 @@ import { healthReport } from '../health/health.ts';
 import { syncStatus, findConflicts, resolveConflict, lineDiff, type Resolution } from '../sync/sync.ts';
 import { backup, restore, exportJsonl } from '../backup/backup.ts';
 import { createHandoff, resumeContext } from '../projects/handoff.ts';
-import { generateRepoManual, manualFreshness } from '../projects/manuals.ts';
+import { manualFreshness } from '../projects/manuals.ts';
+import { generateManuals, GENERATORS, type GeneratorName } from '../projects/generators.ts';
+import { importRepo, reindexProject, removeProject, codeSummary } from '../projects/lifecycle.ts';
 import { mcpConfigs } from '../mcp/config.ts';
 import { TOOL_NAMES } from '../mcp/server.ts';
 import { watchVault } from '../sync/watcher.ts';
@@ -20,7 +22,7 @@ import { indexDir } from '../vault/home.ts';
 import { rmSync } from 'node:fs';
 
 const USER = { by: 'user' as const };
-const BOOL = ['json', 'force', 'default', 'done', 'undo', 'proposed', 'superseded', 'git', 'sensitive', 'help'];
+const BOOL = ['json', 'force', 'default', 'done', 'undo', 'proposed', 'superseded', 'git', 'sensitive', 'help', 'yes', 'reanalyze', 'no-manuals', 'prune'];
 
 const HELP = `brain — local-first personal memory OS
 
@@ -45,7 +47,8 @@ Projects
   brain handoff <slug> --objective "…" [--completed "…"]... [--next "…"]... [--unfinished "…"]... [--agent A]
   brain resume <slug>
 Manuals
-  brain manual generate <slug> | search "<q>" | freshness
+  brain project import <repo> [--slug S] | reindex <slug> | remove <slug> --yes     brain code <slug> [symbol]
+  brain manual generate <slug> [--only overview,architecture,api,development,history] [--reanalyze] | search "<q>" | freshness
 Inbox & maintenance
   brain inbox list | approve <id> | reject <id> [--reason R] | process [--project P] | consolidate
   brain import <file|dir>...                  copy files into inbox/raw (originals preserved)
@@ -143,6 +146,16 @@ async function main(argv: string[]) {
         break;
       }
       case 'project': return projectCmd(brain, a, sub, rest);
+      case 'code': {
+        const s = codeSummary(brain, sub ?? '', rest.join(' ') || undefined);
+        if (!s) throw new BrainError('NOT_ANALYZED', `Project ${sub} has no analysis. Run: brain project reindex ${sub}`);
+        out(a, s, () => {
+          console.log(`${s.analysis.files} files analysed at ${s.analysis.head ?? '(no git)'} (${s.analysis.analyzed_at}, ${s.analysis.ms} ms)`);
+          for (const l of s.langs as any[]) console.log(`  ${String(l.lang).padEnd(12)} ${String(l.files).padStart(5)} files ${String(l.lines ?? 0).padStart(8)} lines`);
+          for (const x of s.symbols as any[]) console.log(`${x.exported ? '+' : ' '} ${x.kind.padEnd(9)} ${x.name.padEnd(28)} ${x.path}:${x.line}`);
+        });
+        break;
+      }
       case 'handoff': {
         if (!sub) throw new BrainError('USAGE', 'brain handoff <slug> --objective "…"');
         const r = createHandoff(brain, { project: sub, agent: str(a, 'agent') ?? 'user', objective: str(a, 'objective') ?? '', completed: list(a, 'completed'),
@@ -159,8 +172,13 @@ async function main(argv: string[]) {
         break;
       }
       case 'manual': {
-        if (sub === 'generate') { const r = generateRepoManual(brain, rest[0]); out(a, r, () => console.log(`${r.action}: ${r.path} (${r.sources} cited sources)`)); }
-        else if (sub === 'freshness') { const r = manualFreshness(brain); out(a, r, () => { if (!r.length) console.log('No generated manuals.'); for (const m of r) console.log(`${m.status.padEnd(12)} ${m.path}${m.changed.length ? `  changed: ${m.changed.join(', ')}` : ''}${m.missing.length ? `  missing: ${m.missing.join(', ')}` : ''}`); }); }
+        if (sub === 'generate') {
+          const only = (list(a, 'only') ?? [...GENERATORS]) as GeneratorName[];
+          for (const g of only) if (!(GENERATORS as readonly string[]).includes(g)) throw new BrainError('USAGE', `--only: ${GENERATORS.join(',')}`);
+          const r = generateManuals(brain, rest[0], only, { reanalyze: !!a.flags.reanalyze });
+          out(a, r, () => { for (const x of r) console.log(`${x.action.padEnd(9)} ${x.generator.padEnd(13)} ${x.path} (${x.sources} cited sources)`); });
+        }
+        else if (sub === 'freshness') { const r = manualFreshness(brain); out(a, r, () => { if (!r.length) console.log('No generated manuals.'); for (const m of r) console.log(`${m.status.padEnd(12)} ${m.path}${m.changed.length ? `  changed: ${m.changed.slice(0, 5).join(', ')}${m.changed.length > 5 ? ` +${m.changed.length - 5}` : ''}` : ''}${m.missing.length ? `  missing: ${m.missing.join(', ')}` : ''}${m.commits_since ? `  (${m.commits_since} commit(s) since verification)` : ''}`); }); }
         else if (sub === 'search') { const r = await brain.search.search(rest.join(' '), { kinds: ['manual'], project: str(a, 'project') }); out(a, r.hits, () => { for (const h of r.hits) console.log(`${h.score.toFixed(3)} ${h.ref}\n      ${h.snippet}`); if (!r.hits.length) console.log('No relevant manual sections.'); }); }
         else throw new BrainError('USAGE', 'brain manual generate|freshness|search');
         break;
@@ -354,6 +372,17 @@ function projectCmd(brain: Brain, a: Args, sub: string | undefined, rest: string
       const p = brain.projects.create({ slug: rest[0], name: str(a, 'name'), description: str(a, 'description'), repo_path: str(a, 'repo') ? resolve(str(a, 'repo')!) : undefined,
         repo_url: str(a, 'repo-url'), stack: list(a, 'stack'), goals: list(a, 'goal'), people: list(a, 'person'), priority: num(a, 'priority') });
       console.log(`Created project ${p.slug} at projects/${p.slug}/`); break;
+    }
+    case 'import': {
+      if (!rest[0]) throw new BrainError('USAGE', 'brain project import <repo-path> [--slug S] [--name N] [--no-manuals]');
+      const r = importRepo(brain, rest[0], { slug: str(a, 'slug'), name: str(a, 'name'), manuals: !a.flags['no-manuals'] });
+      out(a, r, () => { console.log(`Imported ${r.name} as ${r.slug}: ${r.analysis.files} files, ${r.analysis.symbols} symbols, ${r.analysis.resolved}/${r.analysis.imports} imports resolved (${r.analysis.ms} ms). Repository was only read.`); for (const m of r.manuals) console.log(`  ${m.action.padEnd(9)} ${m.path}`); });
+      break;
+    }
+    case 'reindex': { const r = reindexProject(brain, rest[0]); out(a, r, () => { console.log(`Re-analysed ${r.analysis.files} files (${r.analysis.ms} ms)`); for (const m of r.manuals) console.log(`  ${m.action.padEnd(9)} ${m.path}`); }); break; }
+    case 'remove': {
+      if (a.flags.yes !== true) throw new BrainError('USAGE', `This moves projects/${rest[0]} to archive/deleted (restorable). Re-run with --yes to confirm.`);
+      const r = removeProject(brain, rest[0]); console.log(`Archived to ${r.archived_to}. The repository itself was not touched.`); break;
     }
     case 'list': case undefined: { const ps = brain.projects.list(); out(a, ps, () => { if (!ps.length) console.log('No projects.'); for (const p of ps) console.log(`${p.slug.padEnd(20)} ${p.status.padEnd(9)} ${p.name}`); }); break; }
     case 'status': {

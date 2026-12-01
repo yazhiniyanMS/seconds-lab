@@ -86,3 +86,6 @@ NEURON_MODEL.md and RELATIONSHIPS.md.
 ## Retrieval & context
 See docs/RETRIEVAL_ARCHITECTURE.md, SEMANTIC_SEARCH.md, EMBEDDING_MODELS.md, INDEXING.md, CHUNKING.md, CONTEXT_ENGINE.md,
 CONTEXT_BUDGETS.md, RETRIEVAL_EVALUATION.md.
+
+## Project intelligence
+See docs/PROJECT_INTELLIGENCE.md (`src/projects/analyze.ts`, `generators.ts`, `lifecycle.ts`, `manuals.ts`, `git.ts`, `src/index/pdf.ts`).

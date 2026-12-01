@@ -1,10 +1,21 @@
 # Status — 2026-12-01
 
-**Completed milestones (gates met, verified):** M1 Vault, M2 Neuron engine, M3 Knowledge graph & UI, **M4 Hybrid retrieval,
-semantic search & context engine**, M7 Session handoffs (basic). **Partially done:** M5 (one evidence-based generator:
-repository overview), M6 (MCP tested with the official SDK client, not yet with Claude Code/Codex), M8 (folder-sync
+**Completed milestones (gates met, verified):** M1 Vault, M2 Neuron engine, M3 Knowledge graph & UI, M4 Hybrid retrieval,
+semantic search & context engine, **M5 Project intelligence & evidence-based manuals**, M7 Session handoffs (basic).
+**Partially done:** M6 (MCP tested with the official SDK client, not yet with Claude Code/Codex), M8 (folder-sync
 conflict handling; no device pairing/encrypted relay), M9 (rules-based).
 **Not started:** M10–M17.
+
+## Milestone 5 — what works (verified)
+* Read-only repository analysis (TS/JS, Python, Rust, Go, Swift symbols/imports/resolution; roles; components) in
+  derived tables; no code execution (tested with a postinstall booby-trap); hardened git argument validation.
+* Five evidence-based manual generators (overview, architecture with Mermaid dependency graph, API surface,
+  development guide, history with sessions↔commits); every citation verified to point at a real line.
+* Freshness with git intelligence (commits and files changed since verification); version history; user-edited
+  manuals get proposals.
+* Project import/reindex/remove (CLI, API, UI), code summary + symbol search, project dashboard.
+* PDF text extraction (best-effort, dependency-free) and indexing as derived documents.
+* Verified in the browser: importing this repository via the UI (126 files, 5 fresh manuals, code panel).
 
 ## Milestone 4 — what works (verified)
 * Real local semantic search: nomic-embed-text and all-minilm via Ollama (downloaded with owner approval), measured
@@ -46,14 +57,14 @@ conflict handling; no device pairing/encrypted relay), M9 (rules-based).
 * UI router no longer lets a slow view overwrite a newer one.
 
 ## Test results
-`npm test`: **127 tests, 127 pass, 0 skipped** (includes a real nomic-embed-text test that runs when Ollama has the model). `npm run typecheck` clean.
+`npm test`: **134 tests, 134 pass, 0 skipped** (includes a real nomic-embed-text test that runs when Ollama has the model). `npm run typecheck` clean.
 
 ## Known limitations
 * Graph: no WebGL (practical ceiling ~5–10k drawn nodes); global overview 130 ms at 25k; discovery 480 ms at 25k.
 * Browser frame rate measured only in the embedded pane (~30 fps cap there); draw time 2–4 ms.
 * No screen-reader testing with real assistive tech.
 * Relationship timestamps exist only for links created from now on.
-* PDF text extraction not implemented. Token counts are estimates, not a model tokenizer.
+* PDF extraction is best-effort (no CID/ToUnicode fonts, no OCR). Token counts are estimates, not a model tokenizer.
 * Semantic scan is brute force (107 ms at 100k vectors); no ANN index.
 * MCP not yet verified with Claude Code/Codex.
 * Project lives in a temporary session folder; it is backed up on GitHub (yazhiniyanMS/seconds-lab).

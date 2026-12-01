@@ -6,15 +6,17 @@ import { sha256, nowIso, slugify } from '../core/ids.ts';
 import { isTempFile } from '../core/atomic.ts';
 import { tx } from './db.ts';
 import { chunkMarkdown } from './chunker.ts';
+import { extractPdfText } from './pdf.ts';
 import type { Vault } from '../vault/vault.ts';
 import type { Neuron } from '../neurons/schema.ts';
 
-export type FileKind = 'neuron' | 'project' | 'manual' | 'handoff' | 'proposal' | 'note';
+export type FileKind = 'neuron' | 'project' | 'manual' | 'handoff' | 'proposal' | 'note' | 'document';
 export interface IndexStats { scanned: number; indexed: number; removed: number; unchanged: number; errors: { path: string; error: string }[]; ms: number }
 
-const INDEXED_EXT = /\.(md|markdown|txt)$/i;
+const INDEXED_EXT = /\.(md|markdown|txt|pdf)$/i;
+const PDF = /\.pdf$/i;
 /** Top-level folders that are not knowledge (derived, history, archive, raw inbox). */
-const SKIP_TOP = new Set(['system', 'archive', 'templates', 'attachments']);
+const SKIP_TOP = new Set(['system', 'archive', 'templates']);
 const WIKILINK = /\[\[([^\]|#\n]+)(?:#([^\]|\n]+))?(?:\|[^\]\n]*)?\]\]/g;
 const MDLINK = /\[[^\]\n]*\]\((?!https?:|mailto:)([^)\s#]+\.md)(?:#[^)\s]*)?\)/g;
 
@@ -23,7 +25,16 @@ export function projectOf(rel: string): string | undefined {
   return m?.[1];
 }
 
+/** Derived text of a PDF as Markdown (the original file is never modified). */
+function pdfAsMarkdown(rel: string, raw: Buffer): string {
+  const r = extractPdfText(raw);
+  const name = rel.split('/').pop()!.replace(/\.pdf$/i, '');
+  const note = r.text ? '' : '\n_No extractable text (scanned, encrypted or CID-encoded PDF)._\n';
+  return `---\nkind: document\ntitle: ${JSON.stringify(name)}\nsource_format: pdf\npages: ${r.pages}\n---\n# ${name}\n${note}\n${r.text.replace(/^#/gm, '\\#')}\n`;
+}
+
 export function classify(rel: string, fm: Record<string, unknown>): FileKind {
+  if (fm.kind === 'document' || /\.pdf$/i.test(rel)) return 'document';
   if (rel.startsWith('inbox/proposals/')) return 'proposal';
   if (fm.kind === 'handoff' || /^projects\/[^/]+\/sessions\//.test(rel)) return 'handoff';
   if (fm.kind === 'project' || /^projects\/[^/]+\/PROJECT\.md$/.test(rel)) return 'project';
@@ -62,13 +73,14 @@ export class Indexer {
           const k = known.get(rel);
           if (!opts.force && k && k.mtime === st.mtimeMs && k.size === st.size) { stats.unchanged++; continue; }
           try {
-            const text = readFileSync(abs, 'utf8');
-            const hash = sha256(text);
+            const raw = readFileSync(abs);
+            const hash = sha256(raw);
+            const text = PDF.test(rel) ? pdfAsMarkdown(rel, raw) : raw.toString('utf8');
             if (!opts.force && k && k.hash === hash) {
               this.db.prepare('UPDATE files SET mtime = ?, size = ? WHERE path = ?').run(st.mtimeMs, st.size, rel);
               stats.unchanged++; continue;
             }
-            this.indexText(rel, text, st.mtimeMs, st.size);
+            this.indexText(rel, text, st.mtimeMs, st.size, hash);
             stats.indexed++;
           } catch (e) {
             stats.errors.push({ path: rel, error: (e as Error).message });
@@ -88,8 +100,9 @@ export class Indexer {
   indexPath(rel: string): void {
     const abs = this.vault.path(rel);
     let text: string, st;
-    try { text = readFileSync(abs, 'utf8'); st = statSync(abs); } catch { this.removePath(rel); this.resolveEdges(rel); return; }
-    this.indexText(rel, text, st.mtimeMs, st.size);
+    let hash: string;
+    try { const raw = readFileSync(abs); hash = sha256(raw); text = PDF.test(rel) ? pdfAsMarkdown(rel, raw) : raw.toString('utf8'); st = statSync(abs); } catch { this.removePath(rel); this.resolveEdges(rel); return; }
+    this.indexText(rel, text, st.mtimeMs, st.size, hash);
     this.resolveEdges(rel);
   }
 
@@ -114,7 +127,7 @@ export class Indexer {
     db.prepare('DELETE FROM files WHERE path = ?').run(rel);
   }
 
-  private indexText(rel: string, text: string, mtime: number, size: number) {
+  private indexText(rel: string, text: string, mtime: number, size: number, fileHash?: string) {
     const db = this.db;
     const parsed = parseFrontmatter(text);
     const fm = parsed.data as Record<string, any>;
@@ -124,7 +137,7 @@ export class Indexer {
     tx(db, () => {
       this.clearPath(rel);
       db.prepare('INSERT INTO files(path, hash, mtime, size, kind, project, indexed_at, parse_error) VALUES (?,?,?,?,?,?,?,?)')
-        .run(rel, sha256(text), mtime, size, kind, project ?? null, nowIso(), parsed.error ?? null);
+        .run(rel, fileHash ?? sha256(text), mtime, size, kind, project ?? null, nowIso(), parsed.error ?? null);
 
       if (kind === 'neuron') {
         const n = fm as Neuron;

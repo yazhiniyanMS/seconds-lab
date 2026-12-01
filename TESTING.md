@@ -32,7 +32,8 @@ npm run typecheck
 | chunker.test.ts | heading hierarchy, exact line ranges, code/tables/lists intact, size-bounded splits with merged tails, provenance stored by the indexer |
 | retrieval.test.ts | query syntax + injection safety, inline filters, phrases/prefix/exclude, highlights, pagination, title/alias signals, durable vs transient recency, contradictions, archived/proposed, cache invalidation, modular retrievers, semantic failure fallback, embedding sync cancel/failure/resume, **real nomic-embed-text paraphrase search + model migration** |
 | context2.test.ts | interpretation, constraints, unfinished tasks, provenance lines, contradictions, graph-aware expansion, personal exclusion, per-category limits, include/exclude, budgets for every preset, expand |
+| project-intel.test.ts | per-language symbols/imports with lines, repo import (no execution, repo untouched, resolution), every manual citation valid, env values never copied, freshness with commits/files since verification, user-edit protection on reindex, code summary, remove, PDF extraction (plain/Flate) and PDF search |
 | embeddings.test.ts | **plumbing only (stub vectors)**: fusion, caching, model switching; non-local endpoint refused |
 
-Last run (2026-12-01): 127 tests, 127 pass, 0 fail, 0 skipped. Typecheck clean. Benchmarks: `bench/graph-bench.ts`, `bench/retrieval-eval.ts`, `bench/semantic-bench.ts`, `bench/cache-bench.ts`.
+Last run (2026-12-01): 134 tests, 134 pass, 0 fail, 0 skipped. Typecheck clean. Benchmarks: `bench/graph-bench.ts`, `bench/retrieval-eval.ts`, `bench/semantic-bench.ts`, `bench/cache-bench.ts`.
 Not covered by automated tests: real embedding model quality, real Claude Code/Codex clients, real multi-device sync, UI interactions beyond graph-core logic (graph UI was verified manually in a browser, see STATUS.md).

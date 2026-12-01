@@ -198,7 +198,7 @@ export class ContextEngine {
     }
     // T3: documentation chunks (manual sections first).
     if (maxTier >= 3) {
-      const r = await this.search.search(req.task, { ...base, kinds: ['manual', 'note', 'project'], limit: 25 });
+      const r = await this.search.search(req.task, { ...base, kinds: ['manual', 'note', 'project', 'document'], limit: 25 });
       const ordered = [...r.hits.filter((h) => h.kind === 'manual'), ...r.hits.filter((h) => h.kind !== 'manual')];
       for (const h of ordered) add(3, cap(3), { ...fromHit(h), category: h.kind === 'manual' ? 'manuals' : 'docs' });
     }

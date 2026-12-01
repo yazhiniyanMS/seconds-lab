@@ -17,6 +17,11 @@ g('init', '-q'); g('add', '.'); g('commit', '-qm', 'initial widget');
 
 test('git integration is read-only by construction', () => {
   for (const cmd of ['commit', 'push', 'checkout', 'reset', 'add', 'stash']) assert.throws(() => git(repo, [cmd]), /not permitted/);
+  // Read subcommands with writing forms are blocked too.
+  for (const a of [['branch', 'evil'], ['branch', '-D', 'main'], ['tag', 'v9'], ['remote', 'add', 'x', 'y'], ['diff', '--output=/tmp/x'], ['log', '--output=pwned']])
+    assert.throws(() => git(repo, a), /permitted/, a.join(' '));
+  assert.doesNotThrow(() => git(repo, ['branch', '--format=%(refname:short)']));
+  assert.doesNotThrow(() => git(repo, ['tag', '--list']));
   const s = gitState(repo);
   assert.ok(!('error' in s));
   if (!('error' in s)) { assert.equal(s.recent[0].subject, 'initial widget'); assert.equal(s.dirty.length, 0); }

@@ -68,3 +68,13 @@ No model tokenizer is bundled; packages state the estimator. Budgets are enforce
 ## D17 — Durable knowledge does not decay (2026-12-01)
 Decisions, preferences, constraints, concepts, lessons etc. keep recency ≥ 0.8 so old architectural decisions stay
 retrievable; tasks/observations/events/handoffs decay with a 45-day half-life.
+
+## D18 — Line-based source parsers instead of tree-sitter (2026-12-01)
+Dependency-free, fast (~95 ms for 124 files), good enough for symbols/imports with exact lines. Limitations documented
+(docs/PROJECT_INTELLIGENCE.md). Tree-sitter (WASM) is the upgrade path if precision becomes a problem.
+
+## D19 — Git read access is validated per argument, not only per subcommand (2026-12-01)
+`branch`, `tag`, `remote`, and `--output` have writing forms; the wrapper only permits listing/reading forms.
+
+## D20 — PDF text via a minimal built-in extractor (2026-12-01)
+No external dependency; handles common text PDFs; CID fonts and scans are reported as having no extractable text.
