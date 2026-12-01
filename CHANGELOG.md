@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.0 — 2026-12-01 — Milestone 7: session continuity
+* Resume engine with project resolution, stale-context findings, evidence-backed recommendations and context.
+* Interrupted-session detection and recovery; handoffs include the session summary.
+* `brain session` CLI, Sessions screen, session API endpoints; `session_recover` MCP tool (39 tools).
+* Verified a real cross-provider handoff with Codex CLI.
+
 ## 0.5.0 — 2026-12-01 — Milestone 6: universal AI memory bridge
 * 16 new MCP tools (38 total): memory_retrieve/related/timeline/create/unlink/consolidate, project_get/search/
   manual_search/manual_get/update_status, session_start/get/update/handoff/list.

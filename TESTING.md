@@ -34,7 +34,8 @@ npm run typecheck
 | context2.test.ts | interpretation, constraints, unfinished tasks, provenance lines, contradictions, graph-aware expansion, personal exclusion, per-category limits, include/exclude, budgets for every preset, expand |
 | project-intel.test.ts | per-language symbols/imports with lines, repo import (no execution, repo untouched, resolution), every manual citation valid, env values never copied, freshness with commits/files since verification, user-edit protection on reindex, code summary, remove, PDF extraction (plain/Flate) and PDF search |
 | mcp2.test.ts | all 38 tools registered; attributed create; duplicate and conflict handling with supersede approval; speculative origins unconfirmed; sessions start/update/handoff/resume by another agent; project tools; related/timeline/retrieve privacy; unlink permissions; consolidate proposals; validation and concurrency; **Streamable HTTP** auth/host/origin/body/session/tools/shutdown; storage failure → tool error |
+| resume.test.ts | project resolution (exact, phrase, hyphen, typo, ambiguity, unknown), handoff parsing, no-handoff case, commits/files since handoff, uncommitted changes, recommendations with evidence and dedupe, context defaults, interrupted detection and recovery |
 | embeddings.test.ts | **plumbing only (stub vectors)**: fusion, caching, model switching; non-local endpoint refused |
 
-Last run (2026-12-01): 143 tests, 143 pass, 0 fail, 0 skipped. Typecheck clean. Real-client check: Codex CLI 0.172.0 (docs/MCP_SETUP.md).
+Last run (2026-12-01): 148 tests, 148 pass, 0 fail, 0 skipped. Typecheck clean. Real-client checks: Codex CLI 0.172.0 (MCP writes, cross-provider resume/handoff).
 Not covered by automated tests: real embedding model quality, real Claude Code/Codex clients, real multi-device sync, UI interactions beyond graph-core logic (graph UI was verified manually in a browser, see STATUS.md).

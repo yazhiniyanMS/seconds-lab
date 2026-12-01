@@ -8,7 +8,7 @@ export interface HandoffInput {
   project: string; agent?: string; model?: string; objective: string; initial_state?: string; completed?: string[];
   files_modified?: string[]; commands?: string[]; tests?: string[]; test_results?: string; decisions?: string[]; problems?: string[];
   unfinished?: string[]; next_actions?: string[]; memories?: string[]; manuals?: string[];
-  provider?: string; session_id?: string; interrupted?: boolean; discoveries?: string[]; failed_attempts?: string[]; blockers?: string[]; questions?: string[]; assumptions?: string[];
+  provider?: string; session_id?: string; interrupted?: boolean; summary?: string; discoveries?: string[]; failed_attempts?: string[]; blockers?: string[]; questions?: string[]; assumptions?: string[];
 }
 
 const list = (xs?: string[]) => (xs && xs.length ? xs.map((x) => `- ${x.replace(/\n/g, ' ')}`).join('\n') : '_none recorded_');
@@ -28,7 +28,7 @@ export function createHandoff(brain: Brain, h: HandoffInput): { path: string } {
 ${h.interrupted ? '\n> The session ended without a handoff. Only recorded entries are below; verify progress before relying on it.\n' : ''}
 ## Objective
 ${h.objective}
-
+${h.summary ? `\n## Summary\n${h.summary}\n` : ''}
 ## Initial state
 ${h.initial_state ?? '_not recorded_'}
 

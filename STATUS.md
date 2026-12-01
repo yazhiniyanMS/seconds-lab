@@ -1,10 +1,17 @@
 # Status — 2026-12-01
 
 **Completed milestones (gates met, verified):** M1 Vault, M2 Neuron engine, M3 Knowledge graph & UI, M4 Hybrid retrieval,
-semantic search & context engine, M5 Project intelligence & evidence-based manuals, **M6 Universal AI memory bridge (MCP)**, M7 Session continuity (sessions + handoffs; resume engine refinements pending).
+semantic search & context engine, M5 Project intelligence & evidence-based manuals, M6 Universal AI memory bridge (MCP), **M7 Session continuity**.
 **Partially done:** M8 (folder-sync
 conflict handling; no device pairing/encrypted relay), M9 (rules-based).
 **Not started:** M10–M17.
+
+## Milestone 7 — what works (verified)
+* Resume engine: project resolution from free text (ambiguity reported), latest handoff, changes since handoff,
+  stale-context findings, evidence-backed recommendations, context package (MCP, CLI, API, Sessions screen).
+* Interrupted-session detection and recovery into marked handoffs from recorded entries only.
+* `brain session` commands; Sessions screen with timeline, resume panel, end/recover.
+* Real cross-provider handoff: Codex CLI resumed another agent's work from the vault alone and handed off.
 
 ## Milestone 6 — what works (verified)
 * 38 MCP tools (retrieval, relationships, timeline, attributed/conflict-safe writes, consolidation proposals, project
@@ -68,7 +75,7 @@ conflict handling; no device pairing/encrypted relay), M9 (rules-based).
 * UI router no longer lets a slow view overwrite a newer one.
 
 ## Test results
-`npm test`: **143 tests, 143 pass, 0 skipped**. `npm run typecheck` clean.
+`npm test`: **148 tests, 148 pass, 0 skipped**. `npm run typecheck` clean.
 
 ## Known limitations
 * Graph: no WebGL (practical ceiling ~5–10k drawn nodes); global overview 130 ms at 25k; discovery 480 ms at 25k.

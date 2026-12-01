@@ -36,7 +36,10 @@ export function resolveProject(brain: Brain, text: string): { slug: string; via:
     let s = 0, via = '';
     for (const n of names) {
       if (n && (words.has(n) || q.includes(n))) { s = Math.max(s, 3); via = 'mentioned'; }
-      for (const w of words) if (w.length >= 4 && n.length >= 4 && lev(w, n) <= (n.length > 6 ? 2 : 1)) { if (s < 2) { s = 2; via = 'fuzzy'; } }
+      // Fuzzy: every word of the name appears in the query, exactly or with a small typo (≤1 edit, ≤2 for ≥5 letters).
+      const toks = n.split(' ').filter(Boolean);
+      const near = (t: string) => words.has(t) || [...words].some((w) => w.length >= 4 && t.length >= 4 && lev(w, t) <= (t.length >= 5 ? 2 : 1));
+      if (toks.length && toks.every(near) && s < 2) { s = 2; via = 'fuzzy'; }
     }
     return { p, s, via };
   }).filter((x) => x.s > 0).sort((a, b) => b.s - a.s);

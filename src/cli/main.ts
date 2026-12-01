@@ -10,7 +10,8 @@ import { healthReport } from '../health/health.ts';
 import { syncStatus, findConflicts, resolveConflict, lineDiff, type Resolution } from '../sync/sync.ts';
 import { backup, restore, exportJsonl } from '../backup/backup.ts';
 import { createHandoff } from '../projects/handoff.ts';
-import { resume } from '../projects/resume.ts';
+import { resume, interruptedSessions } from '../projects/resume.ts';
+import { ENTRY_TYPES, type EntryType } from '../projects/sessions.ts';
 import { manualFreshness } from '../projects/manuals.ts';
 import { generateManuals, GENERATORS, type GeneratorName } from '../projects/generators.ts';
 import { importRepo, reindexProject, removeProject, codeSummary } from '../projects/lifecycle.ts';
@@ -46,7 +47,8 @@ Projects
   brain project create <slug> [--name N] [--description D] [--repo PATH]
   brain project list | status <slug> | status-set <slug> "<state>" [--next "…"]... | task <slug> --add "…" | --done "<match>"
   brain handoff <slug> --objective "…" [--completed "…"]... [--next "…"]... [--unfinished "…"]... [--agent A]
-  brain resume <slug>
+  brain resume <project or phrase> [--task T]   (staleness, recommendations, context)
+  brain session list [--project P] | interrupted | show <id> | start <project> --objective "…" | log <id> --type progress|decision|blocker|next|… --text "…" | end <id> [--summary S] | recover <id>
 Manuals
   brain project import <repo> [--slug S] | reindex <slug> | remove <slug> --yes     brain code <slug> [symbol]
   brain manual generate <slug> [--only overview,architecture,api,development,history] [--reanalyze] | search "<q>" | freshness
@@ -162,6 +164,35 @@ async function main(argv: string[]) {
         const r = createHandoff(brain, { project: sub, agent: str(a, 'agent') ?? 'user', objective: str(a, 'objective') ?? '', completed: list(a, 'completed'),
           unfinished: list(a, 'unfinished'), next_actions: list(a, 'next'), decisions: list(a, 'decision'), problems: list(a, 'problem'), files_modified: list(a, 'file'), test_results: str(a, 'tests') });
         console.log(`Handoff written: ${r.path}`); break;
+      }
+      case 'session': {
+        const who = str(a, 'agent') ?? 'user';
+        if (!sub || sub === 'list') {
+          const l = brain.sessions.list({ project: str(a, 'project'), status: str(a, 'status'), limit: num(a, 'limit') ?? 20 });
+          out(a, l, () => { if (!l.length) console.log('No sessions.'); for (const s of l) console.log(`${s.id}  ${s.status.padEnd(11)} ${s.project.padEnd(16)} ${s.agent.padEnd(12)} ${String(s.updated).slice(0, 16)}  ${s.objective}`); });
+        } else if (sub === 'interrupted') {
+          const l = interruptedSessions(brain, num(a, 'hours') ?? 6);
+          out(a, l, () => { if (!l.length) console.log('No interrupted sessions.'); for (const s of l) console.log(`${s.id}  ${s.project}  ${s.agent}  idle since ${String(s.updated).slice(0, 16)}  ${s.objective}`); });
+        } else if (sub === 'show') {
+          const s = brain.sessions.get(rest[0]);
+          out(a, s, () => console.log(brain.vault.read(s.path).replace(/^---[\s\S]*?\n---\n/, '')));
+        } else if (sub === 'start') {
+          const s = brain.sessions.start(rest[0], { objective: str(a, 'objective') ?? '', agent: who, provider: str(a, 'provider'), model: str(a, 'model'), state: str(a, 'state') });
+          out(a, s, () => console.log(`Started ${s.id} on ${s.project}. Log with: brain session log ${s.id} --type progress --text "…"`));
+        } else if (sub === 'log') {
+          const type = (str(a, 'type') ?? 'progress') as EntryType;
+          if (!ENTRY_TYPES.includes(type)) throw new BrainError('USAGE', `--type ${ENTRY_TYPES.join('|')}`);
+          const texts = list(a, 'text') ?? (rest.slice(1).length ? [rest.slice(1).join(' ')] : []);
+          const s = brain.sessions.update(rest[0], { entries: texts.map((text) => ({ type, text })), state: str(a, 'state') }, who);
+          console.log(`${s.id}: ${s.entries.length} entries`);
+        } else if (sub === 'end' || sub === 'handoff') {
+          const r = brain.sessions.handoff(rest[0], { summary: str(a, 'summary'), next_actions: list(a, 'next') }, who);
+          console.log(`Session ${r.session.id} ${r.session.status}; handoff ${r.handoff}`);
+        } else if (sub === 'recover') {
+          const r = brain.sessions.recover(rest[0], who);
+          console.log(`Recovered ${r.session.id} (interrupted); handoff ${r.handoff}`);
+        } else throw new BrainError('USAGE', 'brain session list|interrupted|show|start|log|end|recover');
+        break;
       }
       case 'resume': {
         if (!sub) throw new BrainError('USAGE', 'brain resume <project or phrase>');

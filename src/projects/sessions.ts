@@ -104,7 +104,7 @@ export class Sessions {
     if (s.status !== 'active') throw err('CONFLICT', `Session ${id} is already ${s.status}`);
     const pick = (t: EntryType) => s.entries.filter((e) => e.type === t).map((e) => e.text);
     const tests = pick('test');
-    const h = createHandoff(this.brain, { project: s.project, agent: s.agent, provider: s.provider, model: s.model, session_id: s.id, interrupted: extra.status === 'interrupted',
+    const h = createHandoff(this.brain, { project: s.project, agent: s.agent, provider: s.provider, model: s.model, session_id: s.id, interrupted: extra.status === 'interrupted', summary: extra.summary,
       objective: s.objective, initial_state: s.state, completed: [...pick('completed'), ...pick('progress')], files_modified: pick('file'), commands: pick('command'),
       tests, test_results: tests.length ? tests[tests.length - 1] : undefined, decisions: pick('decision'), discoveries: pick('discovery'), problems: [],
       blockers: pick('blocker'), failed_attempts: pick('failed_attempt'), questions: pick('question'), assumptions: pick('assumption'),

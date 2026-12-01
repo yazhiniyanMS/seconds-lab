@@ -9,7 +9,7 @@
 | M4 Hybrid retrieval | **done** — local embeddings (2 models, calibrated), chunking, query syntax, context engine v2, evaluation (docs/RETRIEVAL_EVALUATION.md) |
 | M5 Project intelligence & manuals | **done** — read-only analysis, 5 cited generators, git-aware freshness, import/reindex/remove, dashboard, PDF text |
 | M6 MCP | **done** — 38 tools, stdio + Streamable HTTP, attribution, conflict-safe writes, verified with Codex CLI |
-| M7 Session continuity | **next** — sessions/handoffs done; ⏳ resume engine (stale-context detection, next-task recommendation), interrupted-session recovery, UI |
-| M8 Sync | done for simulated devices; ⏳ verify on two real devices |
+| M7 Session continuity | **done** — sessions, resume engine, interrupted recovery, Sessions UI, verified cross-provider with Codex |
+| M8 Sync | **next** — folder-sync conflict handling exists; ⏳ device identity/pairing, change journal, E2E-encrypted LAN + relay sync, device UI, recovery |
 | M9 Memory automation | rules-based done; ⏳ optional local-LLM extractor, relationship suggestions |
 | M10 Hardening & release | ⏳ Tauri shell, packaging/installer, PDF indexing, encryption at rest, accessibility pass, perf tests |

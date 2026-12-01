@@ -117,7 +117,7 @@ document.addEventListener('click', (e) => {
 });
 
 // ---- router ----
-const VIEWS = [['overview', 'Overview'], ['search', 'Search & Context'], ['graph', 'Graph'], ['vault', 'Vault'], ['projects', 'Projects'], ['people', 'People'],
+const VIEWS = [['overview', 'Overview'], ['search', 'Search & Context'], ['graph', 'Graph'], ['vault', 'Vault'], ['projects', 'Projects'], ['sessions', 'Sessions'], ['people', 'People'],
   ['goals', 'Goals'], ['manuals', 'Manuals'], ['inbox', 'Memory Inbox'], ['health', 'Health'], ['sync', 'Sync'], ['ai', 'AI Connections'], ['settings', 'Settings']];
 let counts = {};
 function nav(cur) {
@@ -246,6 +246,36 @@ V.projects = async (slug) => {
   const rm = document.createElement('div'); rm.innerHTML = '<h2>Danger zone</h2><button class="danger" id="prm">Remove project…</button> <span class="faint">Moves the project folder to archive/deleted (restorable). The repository is never touched.</span>';
   $('#main').append(rm);
   $('#prm').onclick = act(async () => { const c = prompt(`Type "${slug}" to remove this project from the vault`); if (c !== slug) return; const r = await api(`/api/project/${slug}/remove`, { method: 'POST', body: { confirm: c } }); toast(`Archived to ${r.archived_to}`); go('projects'); });
+};
+
+V.sessions = async (id) => {
+  const [r, ps] = await Promise.all([api('/api/sessions'), api('/api/projects')]);
+  const intr = new Set(r.interrupted);
+  M(h`<h1>Sessions <span class="sub">AI-independent work records · handoffs are generated from recorded entries</span></h1>
+   <div class="cols"><div>
+    <h2>Resume a project</h2><div class="row"><select id="rp">${ps.map((p) => h`<option>${p.slug}</option>`)}</select><button class="primary" id="rgo">Resume</button></div><div id="rout"></div>
+    <h2>All sessions</h2><table><tr><th>Status</th><th>Project</th><th>Agent</th><th>Objective</th><th>Updated</th></tr>
+    ${r.sessions.map((s) => h`<tr><td class="${intr.has(s.id) ? 'warn' : s.status === 'active' ? 'ok' : 'faint'}">${intr.has(s.id) ? 'interrupted?' : s.status}</td><td>${s.project}</td><td>${s.agent}</td><td><a href="#/sessions/${s.id}">${s.objective}</a> <span class="faint">${s.entries} entries</span></td><td class="mono faint">${(s.updated || '').slice(0, 16)}</td></tr>`)}</table>
+    ${r.sessions.length ? '' : raw('<div class="empty">No sessions yet. Agents start them with session_start; or use brain session start.</div>')}
+   </div><div id="sdetail">${raw('<div class="empty">Select a session.</div>')}</div></div>`);
+  $('#rgo').onclick = act(async () => {
+    const x = await api(`/api/project/${$('#rp').value}/resume`);
+    $('#rout').innerHTML = h`<h2>Findings</h2><div class="list">${x.findings.map((f) => h`<div class="${f.severity === 'warn' ? 'warn' : 'dim'}">${f.message}</div>`)}${x.findings.length ? '' : raw('<div class="ok">Context is current.</div>')}</div>
+      <h2>Recommended next</h2><ol>${x.recommendations.map((c) => h`<li>${c.action} <div class="faint">${c.reason} · ${c.evidence.slice(0, 3).join(', ')}</div></li>`)}</ol>
+      ${x.latest_handoff ? h`<div>Latest handoff: <a data-path="${x.latest_handoff.path}">${x.latest_handoff.objective}</a> <span class="faint">${x.latest_handoff.agent} · ${(x.latest_handoff.date || '').slice(0, 16)}</span></div>` : ''}`;
+  });
+  if (!id) return;
+  const s = await api('/api/session/' + id);
+  const groups = {}; for (const e of s.entries) (groups[e.type] = groups[e.type] || []).push(e);
+  $('#sdetail').innerHTML = h`<h2>Session</h2><div style="font-weight:600">${s.objective}</div>
+    <div class="kv"><div>Status</div><div>${intr.has(s.id) ? 'active (idle — likely interrupted)' : s.status}</div><div>Project</div><div><a href="#/projects/${s.project}">${s.project}</a></div>
+      <div>Agent</div><div>${s.agent}${s.model ? ' · ' + s.model : ''}${s.provider ? ' · ' + s.provider : ''}</div><div>Started</div><div class="mono">${s.started}</div><div>Updated</div><div class="mono">${s.updated}</div>
+      <div>Git</div><div class="mono">${s.git_start || '—'} → ${s.git_end || '…'}</div>${s.handoff ? h`<div>Handoff</div><div><a data-path="${s.handoff}">${s.handoff}</a></div>` : ''}</div>
+    ${s.state ? h`<h2>Current state</h2><div class="md">${raw(md(s.state))}</div>` : ''}
+    <h2>Timeline (${s.entries.length})</h2><table>${s.entries.map((e) => h`<tr><td class="mono faint">${e.at.slice(11, 16)}</td><td><span class="tag">${e.type}</span></td><td>${e.text}</td></tr>`)}</table>
+    ${s.status === 'active' ? h`<div class="row" style="margin-top:8px"><button class="primary" id="send">End &amp; generate handoff</button><button id="srec">Recover as interrupted</button></div>` : ''}`;
+  if ($('#send')) $('#send').onclick = act(async () => { const x = await api(`/api/session/${id}/end`, { method: 'POST', body: { summary: prompt('Summary (optional)') || undefined } }); toast('Handoff: ' + x.handoff); V.sessions(id); });
+  if ($('#srec')) $('#srec').onclick = act(async () => { const x = await api(`/api/session/${id}/recover`, { method: 'POST' }); toast('Recovered: ' + x.handoff); V.sessions(id); });
 };
 
 V.people = async () => {

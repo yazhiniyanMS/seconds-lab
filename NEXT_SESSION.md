@@ -1,43 +1,36 @@
 # Next session
 
 ## Current objective
-**Milestone 7 — Session continuity: resume engine, interrupted-session recovery, cross-provider continuity.**
+**Milestone 8 — Cross-device synchronization, device pairing and encrypted replication.**
 
 ## Current status
-M1–M6 complete (STATUS.md). Sessions (`src/projects/sessions.ts`) record incremental entries and generate handoffs;
-`project_resume` returns latest handoff + status + tasks + decisions + git. Missing: a real resume engine.
+M1–M7 complete and verified (STATUS.md). Sync today: the vault works with folder-sync tools (Syncthing/iCloud/
+Dropbox/git); conflict copies and duplicate ids are detected and resolved without loss (`src/sync/sync.ts`); each
+device keeps its own index. Missing: device identity keys, pairing, change journal, encrypted LAN/relay sync.
 
 ## Last completed step
-Milestone 6 pushed. **M7 in progress (committed, partial):** `src/projects/resume.ts` (project resolution, staleness
-findings, evidence-backed recommendations, context package) wired into MCP `project_resume`, CLI `brain resume`, API;
-`session_recover` tool + interrupted handoffs. 143/143 tests pass. NOT yet done: tests for resume/recover, Sessions UI,
-CLI `brain session …`, real cross-provider run, M7 docs/status.
+Milestone 7 committed and pushed; 148/148 tests; Codex cross-provider handoff verified.
 
 ## Immediate next actions
-0. Write test/resume.test.ts (resolution incl. ambiguity, commits-since-handoff, interrupted detection + recover, recommendations cite evidence).
-1. `src/projects/resume.ts`: resolve project from free text ("resume nexus", name/alias/fuzzy); latest session/handoff;
-   **stale-context detection** (commits since the handoff's git_head, files changed, stale manuals, STATUS older than
-   activity, active sessions left open); assemble context (engineering preset + handoff); **recommend next task** from
-   handoff next actions, blockers, open tasks and stale items — each recommendation with evidence refs.
-2. Interrupted sessions: active sessions idle > N hours flagged; `session_recover` writes an "interrupted" handoff from
-   recorded entries (no invented progress).
-3. MCP: upgrade `project_resume` (staleness + recommendations + context), add `session_recover`; CLI `brain session …`.
-4. Sessions UI: per-project session timeline, active sessions, handoff readiness, recovery.
-5. Cross-provider test: agent A (one client) works + hands off, agent B (another) resumes; repeat with Codex for real.
-
-## Relevant files
-`src/projects/sessions.ts`, `src/projects/handoff.ts`, `src/mcp/tools-ext.ts`, `src/mcp/server.ts`, `src/cli/main.ts`, `src/ui/index.html`.
-
-## Important decisions
-D6, D21–D23; sessions are records (allowed under propose permission); handoffs are generated only from recorded entries.
+1. Device identity: Ed25519 signing + X25519 key pair per device (node:crypto), stored in ~/.brainos/secrets (0600);
+   vault key (random 32 bytes) wrapped per device; recovery key (printable) wraps the vault key.
+2. Change journal: per-device append-only op log of file-level changes (path, op, content hash, Lamport clock,
+   device, deps); built from the file watcher/indexer; derived data never synced.
+3. Sync protocol: exchange vectors/cursors, pull missing ops, fetch blobs by hash, AES-256-GCM encrypted payloads
+   signed by the device key; replay protection; idempotent apply with atomic writes; concurrent edits → conflict copies
+   (reuse resolveConflict); revocation list.
+4. Transports: LAN (HTTP on loopback/LAN with mDNS discovery optional) and a minimal relay server (`server/relay.ts`)
+   that stores only ciphertext; Docker file.
+5. Pairing: short-lived pairing code/QR payload (ephemeral X25519 + SAS confirmation), vault key transfer encrypted.
+6. Devices UI; multi-instance tests (two BRAINOS_HOME + two vault dirs + relay in-process).
 
 ## Commands
 ```bash
 npm test
 ```
 ```bash
-node scripts/gen-mcp-tool-docs.ts
+npm run typecheck
 ```
 
 ## Owner input required
-None. (Claude Code verification would need `claude /login` on this machine — optional.)
+None for M8 implementation. Testing on two physical devices would need the owner.

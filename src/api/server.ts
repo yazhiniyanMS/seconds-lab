@@ -7,7 +7,7 @@ import { healthReport } from '../health/health.ts';
 import { syncStatus, findConflicts, resolveConflict, lineDiff, type Resolution } from '../sync/sync.ts';
 import { manualFreshness } from '../projects/manuals.ts';
 import { createHandoff } from '../projects/handoff.ts';
-import { resume } from '../projects/resume.ts';
+import { resume, interruptedSessions } from '../projects/resume.ts';
 import { mcpConfigs } from '../mcp/config.ts';
 import { TOOL_NAMES } from '../mcp/server.ts';
 import { parseFrontmatter } from '../core/frontmatter.ts';
@@ -155,6 +155,11 @@ export async function startApi(brain: Brain, opts: { port?: number; host?: strin
   on('GET', '/api/graph/state', () => loadGraphState(brain.vault.meta.vault_id));
   on('PUT', '/api/graph/state', (_q, b) => saveGraphState(brain.vault.meta.vault_id, b));
   on('DELETE', '/api/graph/state', (q) => resetGraphState(brain.vault.meta.vault_id, q.get('presets') !== 'drop'));
+  on('GET', '/api/sessions', (q) => ({ sessions: brain.sessions.list({ project: q.get('project') || undefined, status: q.get('status') || undefined, limit: Number(q.get('limit') ?? 100) }),
+    interrupted: interruptedSessions(brain, Number(q.get('hours') ?? 6)).map((s) => s.id) }));
+  on('GET', '/api/session/(s_[a-z0-9]+)', (_q, _b, m) => brain.sessions.get(m[1]));
+  on('POST', '/api/session/(s_[a-z0-9]+)/recover', (_q, _b, m) => brain.sessions.recover(m[1], 'user'));
+  on('POST', '/api/session/(s_[a-z0-9]+)/end', (_q, b, m) => brain.sessions.handoff(m[1], { summary: b.summary || undefined }, 'user'));
   on('GET', '/api/archived', () => brain.neurons.listArchived());
   on('POST', '/api/restore', (_q, b) => brain.neurons.restore(String(b.path ?? '')));
   on('GET', '/api/graph/seeds', (q) => {
