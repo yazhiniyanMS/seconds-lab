@@ -7,7 +7,7 @@ import { nowIso } from '../core/ids.ts';
 import { Brain } from '../brain.ts';
 import { RelayClient } from './client.ts';
 import { sharedKey, sas, seal, open, signB64, sha256hex, recoveryKek, recoveryAuthority } from './crypto.ts';
-import { deviceKeys, selfRecord, vaultKey, storeVaultKey, DeviceRegistry, initSync, type DeviceRecord } from './devices.ts';
+import { abortInit, deviceKeys, selfRecord, vaultKey, storeVaultKey, DeviceRegistry, initSync, type DeviceRecord } from './devices.ts';
 import { SyncEngine, enrollmentMessage } from './engine.ts';
 
 /**
@@ -31,15 +31,17 @@ function client(brain: Brain, url?: string) {
 }
 
 /** First device: create the vault key + recovery key and register the vault on a relay. */
-export async function setupSync(brain: Brain, relayUrl: string, opts: { deviceType?: string } = {}) {
+export async function setupSync(brain: Brain, relayUrl: string, opts: { deviceType?: string; relayToken?: string } = {}) {
   const r = initSync(brain, opts);
   const vid = brain.vault.meta.vault_id;
   const rec = JSON.parse(brain.vault.read('system/sync/recovery.json'));
   const { e, c } = client(brain, relayUrl);
+  try {
+    await c.req('POST', '/v1/vaults', { vault_id: vid, device: dev(r.device), recovery_pub: rec.recovery_authority_pub, recovery_box: rec.sealed_vault_key,
+    enrollment_sig: signB64(r.authority.priv, enrollmentMessage(vid, dev(r.device))) }, opts.relayToken ? { headers: { 'x-relay-token': opts.relayToken } } : {});
+  } catch (x) { abortInit(brain, r.device.device_id); throw x; }
   e.setMeta('relay', relayUrl);
   e.setMeta('recovery_pub', rec.recovery_authority_pub);
-  await c.req('POST', '/v1/vaults', { vault_id: vid, device: dev(r.device), recovery_pub: rec.recovery_authority_pub, recovery_box: rec.sealed_vault_key,
-    enrollment_sig: signB64(r.authority.priv, enrollmentMessage(vid, dev(r.device))) });
   const rep = await e.syncNow();
   return { recoveryKey: r.recoveryKey, device: r.device, first_sync: rep };
 }

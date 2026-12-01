@@ -13,7 +13,12 @@
 | Audit integrity | Tampering | per-device append-only JSONL in `system/audit/` | Not cryptographically protected; anyone with file access can edit it |
 
 ## Not implemented (do not assume)
-* Encryption at rest — rely on FileVault/BitLocker. A robust encrypted-vault mode is on the roadmap; a weak one was deliberately not built.
-* OS keychain storage — the API token is a 0600 file. No third-party API keys are stored anywhere by this app.
-* MCP over network transports — stdio only; agents run as your user.
+* Encryption at rest — rely on FileVault/BitLocker/LUKS. A robust encrypted-vault mode is on the roadmap; a weak one was deliberately not built.
+* OS keychain storage — the API token, MCP token, device keys and vault keys are files in `~/.brainos/secrets` (dir 0700, files 0600;
+  `brain doctor` checks and `--fix` tightens them). No third-party API keys are stored anywhere by this app.
+* MCP over the network — the Streamable HTTP transport binds to loopback only, with its own token (docs/MCP_SECURITY.md).
+* Vault key rotation after revoking a device (docs/PAIRING.md).
 * Sandboxing of agents — MCP limits what *this server* exposes, not what the agent process can otherwise do on your machine.
+
+## Audits
+* 2026-12-01 (M10): docs/SECURITY_AUDIT.md — findings, fixes and residual risks.

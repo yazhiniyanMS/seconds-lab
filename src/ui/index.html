@@ -5,19 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BrainOS</title>
 <style>
-:root{--bg:#0e0f11;--bg2:#15171a;--bg3:#1c1f23;--line:#2a2e34;--fg:#d7dae0;--dim:#8b919b;--faint:#5c626b;--acc:#7aa2f7;--ok:#7dc4a0;--warn:#e0b45c;--err:#e06c75;--mono:ui-monospace,SFMono-Regular,Menlo,monospace;--sans:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif}
+:root{color-scheme:dark;--bg:#101211;--bg2:#151816;--bg3:#1B1F1C;--bg4:#222824;--line:#292F2B;--line2:#353D37;--fg:#E6EAE6;--dim:#A0AAA2;--faint:#808A82;--acc:#8EBFA6;--acc-hover:#A3D0B6;--acc-bg:#1D2A23;--acc-fg:#101211;--ok:#8FC39F;--warn:#D9B26A;--err:#D98C84;--info:#8DB4D9;--mark:#3A3420;--mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;--sans:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Ubuntu,Cantarell,"Noto Sans",sans-serif;--doc:Charter,"Iowan Old Style","Source Serif Pro",Georgia,serif}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){color-scheme:light;--bg:#F5F5F1;--bg2:#ECEEE9;--bg3:#FFFFFF;--bg4:#E4E8E2;--line:#DDE1DA;--line2:#C9D0C8;--fg:#202522;--dim:#59635B;--faint:#68716A;--acc:#486F58;--acc-hover:#3E604C;--acc-bg:#E5EEE7;--acc-fg:#FFFFFF;--ok:#3A6F4E;--warn:#7A5D18;--err:#A64B47;--info:#3E6C9A;--mark:#F3E3B5}}
+:root[data-theme="light"]{color-scheme:light;--bg:#F5F5F1;--bg2:#ECEEE9;--bg3:#FFFFFF;--bg4:#E4E8E2;--line:#DDE1DA;--line2:#C9D0C8;--fg:#202522;--dim:#59635B;--faint:#68716A;--acc:#486F58;--acc-hover:#3E604C;--acc-bg:#E5EEE7;--acc-fg:#FFFFFF;--ok:#3A6F4E;--warn:#7A5D18;--err:#A64B47;--info:#3E6C9A;--mark:#F3E3B5}
 *{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:13px/1.45 var(--sans)}
 a{color:var(--acc);text-decoration:none;cursor:pointer}a:hover{text-decoration:underline}
 button{background:var(--bg3);color:var(--fg);border:1px solid var(--line);border-radius:4px;padding:4px 10px;font:inherit;cursor:pointer}button:hover{border-color:var(--dim)}
-button.primary{background:#24324d;border-color:#35507f}button.danger{color:var(--err)}.card{border:1px solid var(--line,#2a2f38);border-radius:8px;padding:12px;margin:8px 0}
+button.primary{background:var(--acc);border-color:var(--acc);color:var(--acc-fg)}button.primary:hover{background:var(--acc-hover);border-color:var(--acc-hover)}button.danger{color:var(--err)}a.btn{display:inline-block;padding:4px 10px;border:1px solid var(--acc);border-radius:4px;background:var(--acc);color:var(--acc-fg);text-decoration:none;font-size:13px;margin-left:12px;vertical-align:middle}.form{display:grid;gap:10px;max-width:640px}.form label{display:grid;gap:4px}.steps li{margin:6px 0}.card{border:1px solid var(--line);border-radius:4px;padding:12px;margin:8px 0}
 input,select,textarea{background:var(--bg2);color:var(--fg);border:1px solid var(--line);border-radius:4px;padding:5px 8px;font:inherit}
-input:focus,select:focus,textarea:focus{outline:none;border-color:var(--acc)}
+input:focus,select:focus,textarea:focus{border-color:var(--acc)}:focus-visible{outline:2px solid var(--acc);outline-offset:2px}.skip{position:absolute;left:-9999px;top:0}.skip:focus{left:8px;top:8px;z-index:100;background:var(--bg3);padding:6px 10px;border-radius:4px}.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 textarea{font-family:var(--mono);font-size:12.5px;width:100%;resize:vertical}
 #app{display:grid;grid-template-columns:184px 1fr;height:100vh}
 nav{background:var(--bg2);border-right:1px solid var(--line);padding:10px 0;display:flex;flex-direction:column;overflow-y:auto}
 nav .brand{padding:4px 16px 12px;font-weight:600;letter-spacing:.02em;color:var(--dim)}
 nav a{display:flex;justify-content:space-between;padding:5px 16px;color:var(--dim)}nav a:hover{color:var(--fg);text-decoration:none;background:var(--bg3)}
-nav a.on{color:var(--fg);background:var(--bg3);box-shadow:inset 2px 0 var(--acc)}
+nav a.on{color:var(--fg);background:var(--acc-bg);border-left:2px solid var(--acc);padding-left:14px}
 nav .n{font-family:var(--mono);font-size:11px;color:var(--faint)}nav .foot{margin-top:auto;padding:10px 16px;font-size:11px;color:var(--faint)}
 main{overflow:auto;padding:18px 24px}
 h1{font-size:15px;font-weight:600;margin:0 0 14px;display:flex;gap:12px;align-items:center}h1 .sub{font-weight:400;color:var(--dim);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
@@ -50,8 +52,9 @@ table{width:100%;border-collapse:collapse}td,th{padding:4px 8px 4px 0;border-bot
 </head>
 <body>
 <div id="app">
-  <nav id="nav"></nav>
-  <main id="main"><div class="empty">Loading…</div></main>
+  <a class="skip" href="#main">Skip to content</a>
+  <nav id="nav" aria-label="Sections"></nav>
+  <main id="main" tabindex="-1"><div class="empty">Loading…</div></main>
 </div>
 <script>
 'use strict';
@@ -80,7 +83,7 @@ async function api(path, opts = {}) {
   if (!r.ok) throw new Error(j.message || j.error || r.statusText);
   return j;
 }
-function toast(msg, isErr) { const t = document.createElement('div'); t.className = 'toast' + (isErr ? ' e' : ''); t.textContent = msg; document.body.append(t); setTimeout(() => t.remove(), isErr ? 6000 : 2500); }
+function toast(msg, isErr) { const t = document.createElement('div'); t.className = 'toast' + (isErr ? ' e' : ''); t.setAttribute('role', isErr ? 'alert' : 'status'); t.textContent = msg; document.body.append(t); setTimeout(() => t.remove(), isErr ? 6000 : 2500); }
 const act = (fn) => async (...a) => { try { await fn(...a); } catch (e) { if (!(e instanceof StaleRender)) toast(e.message, true); } };
 
 // ---- minimal safe Markdown renderer (input escaped first) ----
@@ -133,6 +136,21 @@ async function route() {
   routeGen++;
   try { await (V[view] || V.overview)(arg ? decodeURIComponent(arg) : undefined); } catch (e) { if (e instanceof StaleRender) return; $('#main').innerHTML = h`<h1>Error</h1><p class="err">${e.message}</p>`; }
 }
+// Appearance (per browser): theme follows the OS unless chosen; accent presets are solid colours, never gradients.
+const ACCENTS = { mint: ['#8EBFA6', '#486F58'], slate: ['#9FB2D0', '#47618A'], terracotta: ['#D39A80', '#9A5338'], amber: ['#D4B06A', '#7A5D18'], mono: ['#C4CAC5', '#3D443F'] };
+function applyAppearance() {
+  let theme = 'system', accent = 'mint';
+  try { theme = localStorage.getItem('brain-theme') || 'system'; accent = localStorage.getItem('brain-accent') || 'mint'; } catch { /* storage blocked */ }
+  const r = document.documentElement;
+  if (theme === 'system') r.removeAttribute('data-theme'); else r.setAttribute('data-theme', theme);
+  for (const p of ['--acc', '--acc-hover', '--acc-bg']) r.style.removeProperty(p);
+  if (accent !== 'mint' && ACCENTS[accent]) {
+    const light = getComputedStyle(r).getPropertyValue('color-scheme').trim() === 'light', c = ACCENTS[accent][light ? 1 : 0];
+    r.style.setProperty('--acc', c); r.style.setProperty('--acc-hover', `color-mix(in srgb, ${c} 85%, ${light ? 'black' : 'white'})`); r.style.setProperty('--acc-bg', `color-mix(in srgb, ${c} 14%, var(--bg))`);
+  }
+}
+applyAppearance();
+matchMedia('(prefers-color-scheme: light)').addEventListener('change', applyAppearance);
 window.addEventListener('hashchange', route);
 const M = (html) => ($('#main').innerHTML = String(html));
 
@@ -141,8 +159,17 @@ const V = {};
 V.overview = async () => {
   const o = await api('/api/overview');
   counts = { inbox: o.inbox.length || '', health: o.health.total || '', projects: o.projects.length || '', sync: o.sync.conflicts || '' }; nav('overview');
-  M(h`<h1>Overview <span class="sub">${o.sync.vault}</span></h1>
-  <input class="searchbox" id="q" placeholder="Search memories, manuals, projects…  (Enter)">
+  const empty = !o.recent.length && !o.projects.length;
+  M(h`<h1>Overview <span class="sub">${o.sync.vault}</span><a class="btn primary" href="#/new">New memory</a></h1>
+  ${empty ? h`<section class="card" aria-labelledby="welcome"><h2 id="welcome">Welcome to BrainOS</h2>
+    <p>Your vault is a plain folder of Markdown files at <span class="mono">${o.sync.vault}</span>. Everything stays on this device unless you set up sync.</p>
+    <ol class="steps"><li><a href="#/new">Add your first memory</a> — a decision, a preference, a fact about a person or project.</li>
+    <li>Bring in existing notes: copy <span class="mono">.md</span> files into <span class="mono">inbox/raw</span> in the vault (or run <span class="mono">brain import &lt;folder&gt;</span>), then <a href="#/inbox">Memory Inbox → Process</a>. You approve each extracted memory.</li>
+    <li><a href="#/projects">Import a project</a> to track status, tasks, handoffs and generated manuals.</li>
+    <li><a href="#/ai">Connect an AI assistant</a> (Claude Code, Codex, …) so it can read and propose memories over MCP.</li>
+    <li>Optional: <a href="#/sync">sync your devices</a> end-to-end encrypted, and keep backups with <span class="mono">brain backup</span>.</li></ol>
+    <p class="dim">Want to look around first? Run <span class="mono">brain init ~/BrainDemo --example</span> for a vault with fictional sample data.</p></section>` : ''}
+  <input class="searchbox" id="q" aria-label="Search" placeholder="Search memories, manuals, projects…  (Enter)">
   <div class="cols">
    <div><h2>Brain health</h2><div class="kv">
      <div>Findings</div><div class="${o.health.errors ? 'err' : o.health.total ? 'warn' : 'ok'}">${o.health.total} (${o.health.errors} errors) <a href="#/health">review</a></div>
@@ -185,6 +212,23 @@ V.neuron = async (id) => {
 // ---- graph workspace (src/ui/graph.js) ----
 V.graph = async (ref) => { unmountView = GraphView.mount($('#main'), { api, go, toast, md, esc, arg: ref }); };
 
+V.new = async () => {
+  const ps = await api('/api/projects').catch(() => []);
+  const types = ['fact', 'decision', 'preference', 'lesson', 'goal', 'task', 'idea', 'observation', 'person', 'project', 'problem', 'solution', 'event', 'resource'];
+  M(h`<h1>New memory</h1><form id="nf" class="form">
+    <label>Type <select id="nt">${types.map((t) => h`<option>${t}</option>`)}</select></label>
+    <label>Title <input id="nti" required maxlength="200" placeholder="One line: what should be remembered"></label>
+    <label>Details <textarea id="nco" rows="6" placeholder="Optional. Markdown. Link other memories with [[Title]]."></textarea></label>
+    <label>Project <select id="np"><option value="">— none —</option>${ps.map((p) => h`<option value="${p.slug}">${p.name}</option>`)}</select></label>
+    <label>Tags <input id="ntg" placeholder="comma, separated"></label>
+    <label>Importance <select id="ni">${[1, 2, 3, 4, 5].map((i) => h`<option ${i === 3 ? 'selected' : ''}>${i}</option>`)}</select></label>
+    <div class="row"><button class="primary" type="submit">Save memory</button><a href="#/overview">Cancel</a></div></form>`);
+  $('#nti').focus();
+  $('#nf').onsubmit = act(async (e) => { e.preventDefault();
+    const n = await api('/api/neurons', { method: 'POST', body: { type: $('#nt').value, title: $('#nti').value.trim(), content: $('#nco').value.trim() || undefined, project: $('#np').value || undefined,
+      tags: $('#ntg').value.split(',').map((x) => x.trim()).filter(Boolean), importance: Number($('#ni').value) } });
+    toast('Saved'); go('neuron', n.id); });
+};
 V.vault = async (path) => {
   const files = await api('/api/files');
   M(h`<h1>Vault</h1><div class="split"><div class="tree" id="tree"></div><div id="doc"><div class="empty">Select a file. Everything here is plain Markdown on disk.</div></div></div>`);
@@ -208,9 +252,9 @@ V.projects = async (slug) => {
     const ps = await api('/api/projects');
     M(h`<h1>Projects</h1><table><tr><th>Project</th><th>Status</th><th>Priority</th><th>Repository</th></tr>${ps.map((p) => h`<tr><td><a href="#/projects/${p.slug}">${p.name}</a> <span class="faint mono">${p.slug}</span></td><td>${p.status}</td><td>${p.priority ?? ''}</td><td class="mono dim">${p.repo_path || ''}</td></tr>`)}</table>
      ${ps.length ? '' : raw('<div class="empty">No projects yet.</div>')}
-     <h2>Import a repository</h2><div class="row"><input id="ipath" placeholder="/path/to/repository" style="width:360px"><button class="primary" id="import">Import</button>
+     <h2>Import a repository</h2><div class="row"><input id="ipath" aria-label="Repository folder to import" placeholder="/path/to/repository" style="width:360px"><button class="primary" id="import">Import</button>
        <span class="faint">Read-only: files are analysed and manuals generated with citations; nothing in the repository is executed or changed.</span></div>
-     <h2>New project</h2><div class="row"><input id="slug" placeholder="slug"><input id="name" placeholder="Name"><input id="repo" placeholder="repository path (optional)" style="width:280px"><button id="create">Create</button></div>`);
+     <h2>New project</h2><div class="row"><input id="slug" aria-label="Project slug" placeholder="slug"><input id="name" aria-label="Project name" placeholder="Name"><input id="repo" aria-label="Repository path (optional)" placeholder="repository path (optional)" style="width:280px"><button id="create">Create</button></div>`);
     $('#import').onclick = act(async () => { toast('Analysing repository…'); const r = await api('/api/projects/import', { method: 'POST', body: { path: $('#ipath').value.trim() } }); toast(`Imported ${r.name}: ${r.analysis.files} files, ${r.manuals.length} manuals`); go('projects', r.slug); });
     $('#create').onclick = act(async () => { await api('/api/projects', { method: 'POST', body: { slug: $('#slug').value, name: $('#name').value || undefined, repo_path: $('#repo').value || undefined } }); go('projects', $('#slug').value); });
     return;
@@ -253,7 +297,7 @@ V.sessions = async (id) => {
   const intr = new Set(r.interrupted);
   M(h`<h1>Sessions <span class="sub">AI-independent work records · handoffs are generated from recorded entries</span></h1>
    <div class="cols"><div>
-    <h2>Resume a project</h2><div class="row"><select id="rp">${ps.map((p) => h`<option>${p.slug}</option>`)}</select><button class="primary" id="rgo">Resume</button></div><div id="rout"></div>
+    <h2>Resume a project</h2><div class="row"><select id="rp" aria-label="Project to resume">${ps.map((p) => h`<option>${p.slug}</option>`)}</select><button class="primary" id="rgo">Resume</button></div><div id="rout"></div>
     <h2>All sessions</h2><table><tr><th>Status</th><th>Project</th><th>Agent</th><th>Objective</th><th>Updated</th></tr>
     ${r.sessions.map((s) => h`<tr><td class="${intr.has(s.id) ? 'warn' : s.status === 'active' ? 'ok' : 'faint'}">${intr.has(s.id) ? 'interrupted?' : s.status}</td><td>${s.project}</td><td>${s.agent}</td><td><a href="#/sessions/${s.id}">${s.objective}</a> <span class="faint">${s.entries} entries</span></td><td class="mono faint">${(s.updated || '').slice(0, 16)}</td></tr>`)}</table>
     ${r.sessions.length ? '' : raw('<div class="empty">No sessions yet. Agents start them with session_start; or use brain session start.</div>')}
@@ -289,7 +333,7 @@ V.goals = async () => {
 V.manuals = async () => {
   const r = await api('/api/manuals');
   const fr = new Map(r.freshness.map((f) => [f.path, f]));
-  M(h`<h1>Manuals</h1><input class="searchbox" id="q" placeholder="Search manuals (Enter)"><table style="margin-top:10px"><tr><th>Manual</th><th>Project</th><th>Sections</th><th>Freshness</th><th>Updated</th></tr>
+  M(h`<h1>Manuals</h1><input class="searchbox" id="q" aria-label="Search manuals" placeholder="Search manuals (Enter)"><table style="margin-top:10px"><tr><th>Manual</th><th>Project</th><th>Sections</th><th>Freshness</th><th>Updated</th></tr>
    ${r.manuals.map((m) => { const f = fr.get(m.path); return h`<tr><td><a data-path="${m.path}">${m.title}</a></td><td>${m.project || ''}</td><td>${m.sections}</td><td class="${f ? (f.status === 'stale' ? 'warn' : 'ok') : 'faint'}">${f ? f.status : 'hand-written'}${f && f.changed.length ? ` (${f.changed.length} changed)` : ''}</td><td class="faint">${day(m.updated)}</td></tr>`; })}</table>${r.manuals.length ? '' : raw('<div class="empty">No manuals yet.</div>')}`);
   $('#q').onkeydown = (e) => { if (e.key === 'Enter') { location.hash = '#/search/' + encodeURIComponent(e.target.value); } };
 };
@@ -319,7 +363,7 @@ V.health = async () => {
    <table><tr><th></th><th>Check</th><th>Finding</th><th>Suggestion</th></tr>${r.findings.map((f) => h`<tr><td class="${f.severity === 'error' ? 'err' : f.severity === 'warn' ? 'warn' : 'faint'}">●</td><td class="mono">${f.check}</td><td>${f.message} ${f.refs.filter((x) => x.startsWith('n_')).map((x) => h`<a data-neuron="${x}">open</a> `)}</td><td class="dim">${f.suggestion}</td></tr>`)}</table>${r.findings.length ? '' : raw('<div class="empty ok">No issues found.</div>')}`);
 };
 const devicesBlock = (d) => !d.configured ? h`<h2>Encrypted device sync</h2><p class="dim">Sync this vault end-to-end encrypted through a relay you run (<span class="mono">brain relay</span>). The relay only ever stores ciphertext.</p>
-   <div class="row"><input id="relay" placeholder="https://relay.example.com" style="flex:1"><button id="setup" class="primary">Set up sync</button></div><div id="rk"></div>`
+   <div class="row"><input id="relay" aria-label="Relay URL" placeholder="https://relay.example.com" style="flex:1"><input id="rtok" aria-label="Relay registration token (if the relay needs one)" placeholder="registration token (optional)" type="password"><button id="setup" class="primary">Set up sync</button></div><div id="rk"></div>`
   : h`<h2>Encrypted device sync</h2><div class="kv"><div>Status</div><div><span class="tag ${d.summary === 'up to date' ? 'ok' : d.summary === 'failed' || d.summary === 'conflict detected' ? 'err' : 'warn'}">${d.summary}</span>${d.last_error ? h` <span class="err">${d.last_error}</span>` : ''}</div>
    <div>Relay</div><div class="mono">${d.relay ?? ''}</div><div>Vault id</div><div class="mono">${d.vault_id} <span class="faint">(needed with the recovery key)</span></div><div>Last sync</div><div class="mono">${d.last_sync ?? 'never'}</div><div>Pending uploads</div><div>${d.pending}</div><div>Tracked files</div><div>${d.tracked_files}</div>${d.next_sync ? h`<div>Next sync</div><div class="mono">${d.next_sync}</div>` : ''}</div>
    <div class="row" style="margin-top:8px"><button id="snow" class="primary">Sync now</button><button id="pair">Add a device</button></div><div id="pairbox"></div>
@@ -337,13 +381,13 @@ V.sync = async () => {
   document.querySelectorAll('[data-diff]').forEach((b) => (b.onclick = act(async () => { const d = await api('/api/sync/diff?path=' + encodeURIComponent(b.dataset.diff)); document.querySelector(`[data-out="${CSS.escape(b.dataset.diff)}"]`).innerHTML = d.diff.filter((x) => x.op !== ' ').map((x) => `<div class="${x.op === '+' ? 'p' : 'm'}">${x.op} ${esc(x.line)}</div>`).join(''); })));
   document.querySelectorAll('[data-res]').forEach((b) => (b.onclick = act(async () => { await api('/api/sync/resolve', { method: 'POST', body: { path: b.dataset.p, how: b.dataset.res } }); toast('Resolved'); V.sync(); })));
   $('#bk').onclick = act(async () => { const r = await api('/api/backup', { method: 'POST' }); toast(`Backup: ${r.file}`); });
-  if (!d.configured) { $('#setup').onclick = act(async () => { const r = await api('/api/sync/setup', { method: 'POST', body: { relay: $('#relay').value.trim() } });
+  if (!d.configured) { $('#setup').onclick = act(async () => { const r = await api('/api/sync/setup', { method: 'POST', body: { relay: $('#relay').value.trim(), relay_token: $('#rtok').value.trim() } });
     $('#rk').innerHTML = h`<div class="card"><b>Recovery key — shown once.</b> Store it offline; it restores the vault if every device is lost.<div class="mono" style="font-size:16px;margin:8px 0">${r.recovery_key}</div><button id="rkdone">I have stored it</button></div>`;
     $('#rkdone').onclick = () => V.sync(); }); return; }
   $('#snow').onclick = act(async () => { const r = await api('/api/sync/now', { method: 'POST' }); toast(`Pushed ${r.report.pushed}, applied ${r.report.applied}${r.report.conflicts.length ? `, ${r.report.conflicts.length} conflict(s)` : ''}`); V.sync(); });
   $('#pair').onclick = act(async () => {
     const p = await api('/api/sync/pair', { method: 'POST' }); const box = $('#pairbox');
-    box.innerHTML = h`<div class="card"><div class="row" style="align-items:flex-start"><div style="width:200px;background:#fff;padding:6px;border-radius:6px">${raw(p.qr_svg)}</div><div><p>On the new device run:</p><div class="mono" style="word-break:break-all">brain sync join "${p.payload}" &lt;folder&gt;</div><p class="dim">Pairing code <span class="mono">${p.code}</span>, expires in 10 minutes.</p><div id="pst" class="dim">Waiting for the device…</div></div></div></div>`;
+    box.innerHTML = h`<div class="card"><div class="row" style="align-items:flex-start"><div style="width:200px;background:#FFFFFF;padding:6px;border-radius:4px">${raw(p.qr_svg)}</div><div><p>On the new device run:</p><div class="mono" style="word-break:break-all">brain sync join "${p.payload}" &lt;folder&gt;</div><p class="dim">Pairing code <span class="mono">${p.code}</span>, expires in 10 minutes.</p><div id="pst" class="dim">Waiting for the device…</div></div></div></div>`;
     const poll = async () => { if (!document.body.contains(box)) return; const c = await api('/api/sync/pair/' + p.pairing_id).catch(() => null);
       if (!c || c.status === 'open') return setTimeout(poll, 1500);
       if (c.status !== 'joined') { $('#pst').textContent = `Pairing ${c.status}`; return; }
@@ -371,7 +415,7 @@ V.ai = async () => {
    <h2>Capabilities (${m.tools.length} tools)</h2><div class="faint">Read</div><div>${byKind('read')}</div><div class="faint" style="margin-top:4px">Write (permission-checked, attributed)</div><div>${byKind('write')}</div><div class="faint" style="margin-top:4px">Destructive (require explicit permission)</div><div>${byKind('destructive')}</div>
    <h2>Permissions <span class="faint">system/permissions.yaml (synced with the vault)</span></h2>
    <div class="faint">Per agent: read, include_sensitive, write: none | propose | direct, delete, projects. Agent names come from the client config (--agent / X-Brain-Agent).</div>
-   <textarea id="perm" rows="11">${m.permissions}</textarea><button id="sp">Save permissions</button>
+   <textarea id="perm" aria-label="Agent permissions (YAML)" rows="11">${m.permissions}</textarea><button id="sp">Save permissions</button>
    </div><div>
    <h2>Setup</h2>
    ${pre('Claude Code — stdio (run in a terminal)', c.claude_code.command)}
@@ -391,12 +435,19 @@ V.ai = async () => {
 
 V.settings = async () => {
   const s = await api('/api/settings');
-  M(h`<h1>Settings</h1><div class="cols"><div><h2>Vault settings <span class="faint">system/settings.yaml (synced)</span></h2><textarea id="vs" rows="26">${s.raw}</textarea><button id="sv">Save</button></div>
+  let th = 'system', ac = 'mint'; try { th = localStorage.getItem('brain-theme') || 'system'; ac = localStorage.getItem('brain-accent') || 'mint'; } catch { /* storage blocked */ }
+  M(h`<h1>Settings</h1><h2>Appearance <span class="faint">this browser only</span></h2><div class="row">
+    <label>Theme <select id="theme">${['system', 'light', 'dark'].map((t) => h`<option value="${t}" ${t === th ? 'selected' : ''}>${t[0].toUpperCase() + t.slice(1)}</option>`)}</select></label>
+    <label>Accent <select id="accent">${Object.keys(ACCENTS).map((t) => h`<option value="${t}" ${t === ac ? 'selected' : ''}>${t[0].toUpperCase() + t.slice(1)}</option>`)}</select></label></div>
+   <div class="cols"><div><h2>Vault settings <span class="faint">system/settings.yaml (synced)</span></h2><textarea id="vs" aria-label="Vault settings (YAML)" rows="26">${s.raw}</textarea><button id="sv">Save</button></div>
    <div><h2>This device <span class="faint">~/.brainos/device.yaml (not synced)</span></h2><pre class="fm">${JSON.stringify(s.device, null, 2)}</pre>
    <div id="models"></div>
    <h2>Effective context presets</h2><table><tr><th>Preset</th><th>Budget</th><th>Tier</th><th>Mem</th><th>Chunks</th><th>Manuals</th><th>Hist</th><th>Hops</th></tr>${Object.entries(s.vault.context.presets).map(([k, p]) => h`<tr><td>${k}<div class="faint">${p.description || ''}</div></td><td>${p.budget}</td><td>T${p.maxTier}</td><td>${p.maxNeurons ?? ''}</td><td>${p.maxChunks ?? ''}</td><td>${p.maxManuals ?? ''}</td><td>${p.maxHistory ?? ''}</td><td>${p.graphDepth ?? ''}</td></tr>`)}</table>
    <h2>Ranking weights</h2><div class="kv">${Object.entries(s.vault.ranking).map(([k, v]) => h`<div>${k}</div><div class="mono">${v}</div>`)}</div></div></div>`);
   $('#sv').onclick = act(async () => { const r = await api('/api/settings', { method: 'PUT', body: { text: $('#vs').value } }); toast(r.note); });
+  const setAp = (k, v) => { try { localStorage.setItem(k, v); } catch { /* storage blocked: applies until reload */ } applyAppearance(); };
+  $('#theme').onchange = (e) => setAp('brain-theme', e.target.value);
+  $('#accent').onchange = (e) => setAp('brain-accent', e.target.value);
   SearchView.renderModels($('#models'), { api, toast, esc }).catch((e) => { if (!(e instanceof StaleRender)) toast(e.message, true); });
 };
 

@@ -1,5 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
 import { join } from 'node:path';
+import { existsSync, renameSync } from 'node:fs';
 
 /**
  * Derived, per-device index. Safe to delete: `brain index rebuild` recreates it from the vault.
@@ -78,6 +79,66 @@ const MIGRATIONS: string[] = [
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;
+
+/**
+ * Open the derived index, recovering from corruption: if the file cannot be opened or fails `quick_check`, it is
+ * moved aside (never deleted) and a fresh index is built from the vault. Nothing in index.db is a source of truth.
+ */
+export function openIndexSafe(dir: string): { db: DatabaseSync; recovered: string | null } {
+  try {
+    const db = openDb(dir);
+    const r = (db.prepare('PRAGMA quick_check').get() as any)?.quick_check;
+    if (r === 'ok') return { db, recovered: null };
+    try { db.close(); } catch { /* ignore */ }
+    return { db: rebuildAside(dir, `quick_check: ${String(r).slice(0, 200)}`), recovered: `quick_check: ${String(r).slice(0, 200)}` };
+  } catch (e) {
+    const why = (e as Error).message;
+    if (!/malformed|not a database|corrupt|disk image|file is not/i.test(why)) throw e;
+    return { db: rebuildAside(dir, why), recovered: why };
+  }
+}
+
+function rebuildAside(dir: string, _why: string): DatabaseSync {
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+  for (const suf of ['', '-wal', '-shm']) { const f = join(dir, `index.db${suf}`); if (existsSync(f)) renameSync(f, join(dir, `index.db.corrupt-${stamp}${suf}`)); }
+  return openDb(dir);
+}
+
+const SYNC_TABLES = `
+  CREATE TABLE IF NOT EXISTS sync_state (path TEXT PRIMARY KEY, hash TEXT, size INTEGER, mtime REAL, vv TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0, updated TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS sync_ops (op_id TEXT PRIMARY KEY, device TEXT NOT NULL, seq INTEGER NOT NULL, path TEXT NOT NULL, hash TEXT, size INTEGER, vv TEXT NOT NULL,
+    deleted INTEGER NOT NULL, at TEXT NOT NULL, direction TEXT NOT NULL, status TEXT NOT NULL, error TEXT);
+  CREATE INDEX IF NOT EXISTS sync_ops_status ON sync_ops(direction, status);
+  CREATE TABLE IF NOT EXISTS sync_meta (key TEXT PRIMARY KEY, value TEXT);`;
+
+/**
+ * Device-local sync state (version vectors, outbox, cursors) in its own file, so rebuilding the disposable index never
+ * loses it. On first open, state written by 0.7 (inside index.db) is moved here.
+ */
+export function openSyncDb(dir: string, index?: DatabaseSync): DatabaseSync {
+  const db = new DatabaseSync(join(dir, 'sync.db'));
+  db.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL; PRAGMA busy_timeout = 5000;');
+  db.exec(SYNC_TABLES);
+  const empty = !(db.prepare('SELECT 1 FROM sync_meta LIMIT 1').get() || db.prepare('SELECT 1 FROM sync_state LIMIT 1').get());
+  if (index && empty) {
+    const has = (t: string) => !!index.prepare(`SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?`).get(t);
+    if (has('sync_meta')) {
+      db.exec('BEGIN');
+      try {
+        for (const t of ['sync_state', 'sync_ops', 'sync_meta']) {
+          const rows = index.prepare(`SELECT * FROM ${t}`).all() as Record<string, any>[];
+          if (!rows.length) continue;
+          const cols = Object.keys(rows[0]);
+          const ins = db.prepare(`INSERT OR REPLACE INTO ${t}(${cols.join(',')}) VALUES (${cols.map(() => '?').join(',')})`);
+          for (const r of rows) ins.run(...cols.map((c) => r[c]));
+        }
+        db.exec('COMMIT');
+      } catch (e) { db.exec('ROLLBACK'); throw e; }
+      index.exec('DELETE FROM sync_state; DELETE FROM sync_ops; DELETE FROM sync_meta;');
+    }
+  }
+  return db;
+}
 
 export function openDb(dir: string, file = 'index.db'): DatabaseSync {
   const db = new DatabaseSync(join(dir, file));

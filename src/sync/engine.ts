@@ -31,7 +31,7 @@ export class SyncEngine {
   brain: Brain;
   registry: DeviceRegistry;
   constructor(brain: Brain) { this.brain = brain; this.registry = new DeviceRegistry(brain); }
-  get db() { return this.brain.db; }
+  get db() { return this.brain.syncDb; }
   get vid() { return this.brain.vault.meta.vault_id; }
   get self() { return deviceKeys(); }
   meta(k: string): string | undefined { return (this.db.prepare('SELECT value FROM sync_meta WHERE key = ?').get(k) as any)?.value; }

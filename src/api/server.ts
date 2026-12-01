@@ -206,6 +206,7 @@ export async function startApi(brain: Brain, opts: { port?: number; host?: strin
   on('POST', '/api/inbox/(p_[a-z0-9]+)/reject', (_q, b, m) => { brain.inbox.reject(m[1], b.reason); return { ok: true }; });
   on('POST', '/api/inbox/process', (_q, b) => brain.inbox.processRawSmart({ llm: b?.llm ? deviceConfig().extractor : undefined }));
   on('POST', '/api/inbox/suggest', async () => { const { suggestLinks, suggestSupersessions } = await import('../memory/suggest.ts'); return { links: suggestLinks(brain), contradictions: suggestSupersessions(brain), merges: brain.inbox.suggestConsolidation() }; });
+  on('GET', '/api/doctor', async () => (await import('../health/doctor.ts')).doctor(brain));
   on('GET', '/api/extractor', () => ({ extractor: deviceConfig().extractor ?? { provider: 'none' } }));
   on('POST', '/api/inbox/consolidate', () => ({ proposals: brain.inbox.suggestConsolidation() }));
   on('GET', '/api/health', () => healthReport(brain));
@@ -236,7 +237,7 @@ export async function startApi(brain: Brain, opts: { port?: number; host?: strin
   const sync = opts.sync ?? new SyncService(brain);
   // ---- Encrypted device sync (Milestone 8) ----
   on('GET', '/api/sync/devices', () => ({ ...sync.status() }));
-  on('POST', '/api/sync/setup', async (_q, b) => { const r = await setupSync(brain, String(b.relay ?? ''), { deviceType: b.type }); sync.start(); return { recovery_key: r.recoveryKey, device: r.device.device_id, note: 'Store the recovery key offline now. It is shown only once.' }; });
+  on('POST', '/api/sync/setup', async (_q, b) => { const r = await setupSync(brain, String(b.relay ?? ''), { deviceType: b.type, relayToken: b.relay_token || undefined }); sync.start(); return { recovery_key: r.recoveryKey, device: r.device.device_id, note: 'Store the recovery key offline now. It is shown only once.' }; });
   on('POST', '/api/sync/now', async () => ({ report: await sync.syncNow(), status: sync.status() }));
   on('POST', '/api/sync/relay', (_q, b) => { const u = new URL(String(b.relay)); sync.engine.setMeta('relay', u.toString().replace(/\/$/, '')); return { relay: sync.engine.meta('relay') }; });
   on('POST', '/api/sync/pair', async () => { const p = await startPairing(brain); return { ...p, qr_svg: await QRCode.toString(p.payload, { type: 'svg', margin: 1, errorCorrectionLevel: 'M' }) }; });

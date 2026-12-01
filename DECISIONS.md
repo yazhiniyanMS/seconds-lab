@@ -101,3 +101,20 @@ A local chat model may propose memories only with an exact quote from the note; 
 (whitespace/case-insensitive) and becomes the evidence line. Unlocatable quotes are dropped. Model output is
 `inferred`, confidence 0.6, and always goes through the inbox. Semantic link floors are measured per model and set
 for precision, because every suggestion costs the user a review.
+
+## D26 — Ship compiled JavaScript; keep running sources in development (2026-12-01)
+Node refuses to strip TypeScript types inside `node_modules`, so the "no build step" design could not be installed as a
+package (found by installing the packed tarball). `npm pack` now compiles `src/` to `dist/` (`rewriteRelativeImportExtensions`)
+and copies UI assets; `bin/brain.js` prefers `src/` when present so development stays build-free. CI installs the
+packed tarball on every push. Alternative considered: a bundler — rejected as an extra dependency for no gain.
+
+## D27 — No desktop shell or signed installers in M10 (2026-12-01)
+The app is a local server plus the system browser (`brain start` opens it). A Tauri/Electron shell would need a bundled
+Node runtime (sidecar) and code-signing/notarisation certificates that only the owner can provide; an unsigned app is
+blocked or warned about by macOS and Windows. Releases are an npm tarball on GitHub Releases with SHA256SUMS. Revisit
+when the owner provides signing identities. Consequence: users need Node ≥ 24 installed.
+
+## D28 — Sync state lives outside the disposable index (2026-12-01)
+`sync.db` (FULL synchronous) holds version vectors and the unsent-change outbox; `index.db` stays fully rebuildable and
+is rebuilt automatically when corrupt. Migration from 0.7 moves rows on first use.
+

@@ -2,7 +2,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { Vault } from './vault/vault.ts';
 import { deviceConfig, saveDeviceConfig, indexDir, type DeviceConfig, type EmbeddingConfig } from './vault/home.ts';
 import type { SyncProgress } from './search/embeddings.ts';
-import { openDb } from './index/db.ts';
+import { openIndexSafe, openSyncDb } from './index/db.ts';
 import { Indexer } from './index/indexer.ts';
 import { NeuronStore } from './neurons/store.ts';
 import { Graph } from './neurons/graph.ts';
@@ -21,6 +21,11 @@ export class Brain {
   vault: Vault;
   device: DeviceConfig;
   db: DatabaseSync;
+  /** Set when a corrupt index was moved aside and rebuilt on open (reason). */
+  indexRecovered: string | null = null;
+  private _syncDb: DatabaseSync | null = null;
+  /** Device-local sync state, separate from the disposable index. */
+  get syncDb(): DatabaseSync { return (this._syncDb ??= openSyncDb(indexDir(this.vault.meta.vault_id), this.db)); }
   indexer: Indexer;
   neurons: NeuronStore;
   graph: Graph;
@@ -36,7 +41,8 @@ export class Brain {
   constructor(vault: Vault, opts: { scan?: boolean } = {}) {
     this.vault = vault;
     this.device = deviceConfig();
-    this.db = openDb(indexDir(vault.meta.vault_id));
+    const opened = openIndexSafe(indexDir(vault.meta.vault_id));
+    this.db = opened.db; this.indexRecovered = opened.recovered;
     this.indexer = new Indexer(vault, this.db);
     this.neurons = new NeuronStore(vault, this.db, this.indexer);
     this.graph = new Graph(this.db);
@@ -84,5 +90,5 @@ export class Brain {
     return { started: true, progress: job.progress };
   }
 
-  close() { try { this.db.close(); } catch { /* already closed */ } }
+  close() { try { this.db.close(); } catch { /* already closed */ } try { this._syncDb?.close(); } catch { /* already closed */ } }
 }

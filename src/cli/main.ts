@@ -19,8 +19,13 @@ import { mcpConfigs } from '../mcp/config.ts';
 import { TOOL_NAMES } from '../mcp/server.ts';
 import { watchVault } from '../sync/watcher.ts';
 import { makeProvider, EmbeddingIndex, discoverModels, MODEL_PROFILES } from '../search/embeddings.ts';
-import { spawnSync } from 'node:child_process';
+import { spawnSync, spawn } from 'node:child_process';
 import { createInterface } from 'node:readline/promises';
+import { homedir } from 'node:os';
+import { VERSION } from '../version.ts';
+import { seedExample } from '../examples/demo.ts';
+/** Open a URL in the default browser without a shell (no injection through the URL). */
+const openUrl = (url: string) => { const [c, args] = process.platform === 'darwin' ? ['open', [url]] : process.platform === 'win32' ? ['rundll32', ['url.dll,FileProtocolHandler', url]] : ['xdg-open', [url]]; try { spawn(c as string, args as string[], { stdio: 'ignore', detached: true }).unref(); } catch { /* no browser: the URL is printed */ } };
 import { setupSync, startPairing, checkPairing, approvePairing, joinPairing, revokeDevice, recoverFromRelay } from '../sync/pairing.ts';
 import { SyncEngine } from '../sync/engine.ts';
 import { SyncService } from '../sync/service.ts';
@@ -30,12 +35,17 @@ import { indexDir } from '../vault/home.ts';
 import { rmSync } from 'node:fs';
 
 const USER = { by: 'user' as const };
-const BOOL = ['llm', 'show-token', 'json', 'force', 'default', 'done', 'undo', 'proposed', 'superseded', 'git', 'sensitive', 'help', 'yes', 'reanalyze', 'no-manuals', 'prune'];
+const BOOL = ['llm', 'fix', 'open-registration', 'version', 'example', 'no-open', 'open', 'show-token', 'json', 'force', 'default', 'done', 'undo', 'proposed', 'superseded', 'git', 'sensitive', 'help', 'yes', 'reanalyze', 'no-manuals', 'prune'];
 
 const HELP = `brain — local-first personal memory OS
 
+Get started
+  brain start [--dir ~/BrainVault] [--example] [--no-open]   create a vault if there is none, open the app in your browser
+  brain doctor [--fix]                        check the installation and the vault
+  brain --version
+
 Vault
-  brain init <dir> [--name N] [--default]     create a vault (and make it the default)
+  brain init <dir> [--name N] [--default] [--example]   create a vault (--example: add fictional sample data)
   brain use <dir>                             set default vault for this device
   brain status                                vault, index and sync summary
 Search & context
@@ -69,6 +79,7 @@ Sync, backup
   brain backup [--out DIR]  |  brain restore <archive.tar.gz> <new-dir>  |  brain export --jsonl FILE
   brain index rebuild | status  |  brain watch
 Semantic search (local models only)
+  brain doctor [--fix]      system integrity: index, sync state, interrupted writes, key permissions, disk, backups
   brain model list | pull <name> | use <name>|none | extractor <name>|none | prune     brain embed [--prune]
 AI interoperability
   brain mcp config | serve | tools            |  brain audit [--limit N]
@@ -82,12 +93,14 @@ function out(a: Args, v: unknown, human?: () => void) {
 async function main(argv: string[]) {
   const a = parseArgs(argv, BOOL);
   const [cmd, sub, ...rest] = a._;
+  if (a.flags.version || cmd === 'version') { console.log(`brainos ${VERSION} (node ${process.versions.node})`); return; }
   if (!cmd || cmd === 'help' || a.flags.help) { console.log(HELP); return; }
   const vaultArg = str(a, 'vault');
 
   if (cmd === 'init') {
     if (!sub) throw new BrainError('USAGE', 'brain init <dir>');
     const v = Vault.create(sub, str(a, 'name'));
+    if (a.flags.example) { const b = Brain.open(v.root); seedExample(b); b.close(); }
     const cfg = deviceConfig();
     if (a.flags.default || !cfg.default_vault) { cfg.default_vault = v.root; saveDeviceConfig(cfg); }
     console.log(`Created vault ${v.meta.name} at ${v.root}${cfg.default_vault === v.root ? ' (default)' : ''}`);
@@ -116,10 +129,14 @@ async function main(argv: string[]) {
   }
   if (cmd === 'relay') {
     const { createRelay } = await import('../sync/relay.ts');
-    const r = createRelay({ dataDir: resolve(str(a, 'data') ?? join(appHome(), 'relay')), port: num(a, 'port') ?? 7900, host: str(a, 'host') ?? '127.0.0.1', quotaMB: num(a, 'quota-mb') });
+    const host = str(a, 'host') ?? '127.0.0.1', registrationToken = str(a, 'registration-token') ?? process.env.BRAINOS_RELAY_TOKEN;
+    const local = ['127.0.0.1', 'localhost', '::1'].includes(host);
+    if (!local && !registrationToken && a.flags['open-registration'] !== true) throw new BrainError('UNSAFE_RELAY', 'A relay reachable from the network needs --registration-token T (or BRAINOS_RELAY_TOKEN), otherwise anyone can store data on it. Pass --open-registration to allow that deliberately.');
+    const r = createRelay({ dataDir: resolve(str(a, 'data') ?? join(appHome(), 'relay')), port: num(a, 'port') ?? 7900, host, quotaMB: num(a, 'quota-mb'), registrationToken });
     const u = await r.listen();
     console.log(`BrainOS relay listening on ${u} (stores ciphertext only). Data: ${str(a, 'data') ?? join(appHome(), 'relay')}`);
-    if ((str(a, 'host') ?? '127.0.0.1') === '0.0.0.0') console.log('Listening on all interfaces: put it behind HTTPS (reverse proxy) when reachable from the internet.');
+    if (registrationToken) console.log('New vaults need the registration token (brain sync setup <url> --relay-token T).');
+    if (!local) console.log('Listening on all interfaces: put it behind HTTPS (reverse proxy) when reachable from the internet.');
     await new Promise(() => {});
   }
   if (cmd === 'restore') {
@@ -128,6 +145,30 @@ async function main(argv: string[]) {
     console.log(`Restored ${r.files} files to ${r.root} (verified against manifest)`); return;
   }
 
+  let startOpen = false;
+  if (cmd === 'start') {
+    // First-run friendly: use the configured vault, or create one (default ~/BrainVault), then open the app.
+    let root = vaultArg ?? process.env.BRAIN_VAULT ?? deviceConfig().default_vault;
+    if (!root) {
+      root = resolve(str(a, 'dir') ?? join(homedir(), 'BrainVault'));
+      if (existsSync(join(root, 'system', 'vault.yaml'))) console.log(`Using the existing vault at ${root}`);
+      else if (existsSync(root) && readdirSync(root).some((f) => !f.startsWith('.'))) throw new BrainError('NOT_EMPTY', `${root} exists and is not a BrainOS vault. Choose another folder: brain start --dir <folder>`);
+      else {
+        const v = Vault.create(root, str(a, 'name'));
+        if (a.flags.example) { const b = Brain.open(v.root); seedExample(b); b.close(); }
+        console.log(`Created your vault at ${v.root}${a.flags.example ? ' with example data' : ''}. It is a plain folder of Markdown files; back it up like any folder.`);
+      }
+      const cfg = deviceConfig(); cfg.default_vault = root; saveDeviceConfig(cfg);
+    }
+    startOpen = a.flags['no-open'] !== true;
+    a._[0] = 'ui';
+    return main2(a, root, startOpen);
+  }
+  return main2(a, vaultArg, startOpen);
+}
+
+async function main2(a: Args, vaultArg: string | undefined, openBrowser: boolean) {
+  const [cmd, sub, ...rest] = a._;
   const brain = Brain.open(vaultArg);
   try {
     switch (cmd) {
@@ -285,6 +326,13 @@ async function main(argv: string[]) {
         console.log(`Copied ${n} file(s) to inbox/raw. Run \`brain inbox process\` to extract candidate memories.`);
         break;
       }
+      case 'doctor': {
+        const { doctor } = await import('../health/doctor.ts');
+        const r = doctor(brain, { fix: a.flags.fix === true });
+        out(a, r, () => { for (const x of r.checks) console.log(`${{ ok: '✓', warn: '!', error: '✗', fixed: '↻' }[x.status]} ${x.check.padEnd(20)} ${x.message}${x.fix ? `\n  → ${x.fix}` : ''}`); console.log(r.ok ? '\nNo errors.' : '\nErrors found.'); });
+        if (!r.ok) process.exitCode = 1;
+        break;
+      }
       case 'health': {
         const r = healthReport(brain);
         out(a, r, () => {
@@ -298,7 +346,7 @@ async function main(argv: string[]) {
         const eng = new SyncEngine(brain);
         if (sub === 'setup') {
           if (!rest[0]) throw new BrainError('USAGE', 'brain sync setup <relay-url>');
-          const r = await setupSync(brain, rest[0], { deviceType: str(a, 'type') });
+          const r = await setupSync(brain, rest[0], { deviceType: str(a, 'type'), relayToken: str(a, 'relay-token') ?? process.env.BRAINOS_RELAY_TOKEN });
           console.log(`Encrypted sync set up. ${r.first_sync.pushed} files uploaded (encrypted).\n\nRECOVERY KEY (shown once — store it offline with the vault id ${brain.vault.meta.vault_id}; it can restore the vault if every device is lost):\n\n    ${r.recoveryKey}\n`);
           break;
         }
@@ -444,6 +492,7 @@ async function main(argv: string[]) {
         const { startApi } = await import('../api/server.ts');
         const s = await startApi(brain, { port: num(a, 'port') ?? 7878 });
         console.log(`BrainOS UI: ${s.url}\n(local only; the token in the URL fragment authorizes this browser session)`);
+        if (openBrowser || a.flags.open === true) openUrl(s.url);
         // Keep embeddings fresh and devices in sync in the background (both incremental).
         watchVault(brain, { onChange: () => { if (brain.embeddings) brain.startEmbedding(); s.sync.poke(); } });
         if (s.sync.configured()) s.sync.start();

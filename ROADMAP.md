@@ -12,4 +12,11 @@
 | M7 Session continuity | **done** — sessions, resume engine, interrupted recovery, Sessions UI, verified cross-provider with Codex |
 | M8 Sync | **done** — E2E-encrypted relay sync, pairing (QR + SAS), revoke, recovery, background sync, Devices UI; ⏳ LAN/mDNS, key rotation, physical-device test |
 | M9 Memory automation | **done** — local-model extraction (quote-verified), link/contradiction suggestions, measured floors (docs/MEMORY_INTELLIGENCE.md); was: rules-based done; ⏳ optional local-LLM extractor, relationship suggestions |
-| M10 Hardening & release | **next** — ⏳ Tauri shell, packaging/installer, PDF indexing, encryption at rest, accessibility pass, perf tests |
+| M10 Hardening & release | **done** — installable package + GitHub release workflow, CI (Linux/macOS, Node 24/26), doctor, crash/corruption recovery, security audit, onboarding, a11y + theme; ⏳ signed desktop installers (owner certificates), encryption at rest, Windows |
+| M11 Android companion | **next** — needs Android SDK on this machine; pairing payload and relay protocol are ready |
+| M12 Integrations & extensions | ⏳ |
+| M13 Personal intelligence | ⏳ |
+| M14 iOS companion | ⏳ (Xcode available) |
+| M15 Browser extensions | ⏳ |
+| M16 Self-hosted infrastructure | partly — relay + Dockerfile exist |
+| M17 Developer ecosystem | ⏳ |

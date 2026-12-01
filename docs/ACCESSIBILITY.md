@@ -1,4 +1,17 @@
-# Accessibility (graph)
+# Accessibility
+
+## Whole app (M10 audit, 2026-12-01)
+Automated in-browser audit of all 15 screens (unnamed buttons/links, unlabelled inputs, one `h1` per screen) plus
+manual contrast calculation. Fixed: 8 unlabelled fields, missing headings on Search and Graph, toasts now announced
+(`role=status` / `alert`), "Skip to content" link, visible keyboard focus ring (`:focus-visible`) where outlines had
+been removed, a primary button with dark-on-dark text. Result after fixes: 0 findings on all screens.
+
+Colour: graphite + muted-mint tokens in dark and light themes (follows the OS, or Settings → Appearance), accent
+presets (mint, slate, terracotta, amber, mono). All body text and status colours are ≥ 4.5:1 on their backgrounds;
+the spec's muted text (#707A72 dark, #858E86 light) was below 4.5:1 and was adjusted to #808A82 / #68716A; the light
+accent to #486F58. Not yet tested with VoiceOver/NVDA end to end; no reduced-motion setting.
+
+## Graph
 
 Implemented:
 * Canvas is focusable (`role="application"`, descriptive `aria-label`) with full keyboard operation (GRAPH_INTERACTIONS.md).

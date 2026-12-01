@@ -18,7 +18,7 @@ export const UNVERIFIED_CLIENTS: Record<string, string> = {
 };
 
 export function mcpConfigs(vaultRoot: string, opts: { httpUrl?: string; token?: string } = {}) {
-  const entry = resolve(fileURLToPath(new URL('./stdio.ts', import.meta.url)));
+  const entry = resolve(fileURLToPath(new URL(import.meta.url.endsWith('.ts') ? './stdio.ts' : './stdio.js', import.meta.url)));
   const node = process.execPath;
   const args = (agent: string) => [entry, '--vault', vaultRoot, '--agent', agent];
   const q = (s: string) => (/[\s"'$]/.test(s) ? `'${s.replace(/'/g, `'\\''`)}'` : s);

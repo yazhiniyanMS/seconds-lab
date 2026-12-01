@@ -14,6 +14,7 @@
     const act = (fn) => async (...a) => { try { await fn(...a); } catch (e) { if (e.message !== 'stale' && !destroyed) toast(e.message, true); } };
 
     host.innerHTML = `
+    <h1 class="vh">Search and context</h1>
     <div class="s-wrap">
       <div class="s-bar">
         <input id="sq" class="searchbox" placeholder='Search or describe a task — try: project:atlas type:decision "exact phrase" retr* -exclude' aria-label="Search query" autocomplete="off">

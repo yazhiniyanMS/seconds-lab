@@ -1,8 +1,19 @@
 # Status — 2026-12-01
 
 **Completed milestones (gates met, verified):** M1 Vault, M2 Neuron engine, M3 Knowledge graph & UI, M4 Hybrid retrieval,
-semantic search & context engine, M5 Project intelligence & evidence-based manuals, M6 Universal AI memory bridge (MCP), M7 Session continuity, M8 Encrypted device sync, **M9 Memory intelligence**.
-**Not started:** M10–M17.
+semantic search & context engine, M5 Project intelligence & evidence-based manuals, M6 Universal AI memory bridge (MCP), M7 Session continuity, M8 Encrypted device sync, M9 Memory intelligence, **M10 Hardening & release** (installable package; desktop installers deferred, D27).
+**Not started:** M11–M17.
+
+## Milestone 10 — what works (verified)
+* Install: `npm install -g <release tarball>` → `brain start` creates the vault and opens the app; `--example` data;
+  verified by installing the packed tarball into a clean prefix on this Mac (CI repeats it on Linux/macOS, Node 24/26).
+* Integrity: corrupt index auto-rebuilt (old file kept); sync state split into `sync.db`; `brain doctor [--fix]`;
+  SIGKILL mid-write test leaves only complete notes.
+* Security audit (docs/SECURITY_AUDIT.md): relay vault-id squatting fixed, registration token, retryable setup.
+* UI: New memory screen, empty-vault onboarding, graphite + mint theme (dark/light, accent presets), accessibility
+  audit with 0 findings on 15 screens.
+* Not done: signed desktop installers / app shell (needs owner certificates), encryption at rest, screen-reader
+  end-to-end test, Windows.
 
 ## Milestone 9 — what works (verified)
 * Optional local-model extraction (Ollama chat model) with verbatim-quote verification; rules always run; model

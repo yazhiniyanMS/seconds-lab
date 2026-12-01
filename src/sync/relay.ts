@@ -2,6 +2,7 @@ import { createServer, type IncomingMessage, type ServerResponse, type Server } 
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync, existsSync, readFileSync, writeFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { timingSafeEqual } from 'node:crypto';
 import { verifyB64, sha256hex } from './crypto.ts';
 import { enrollmentMessage } from './engine.ts';
 
@@ -10,7 +11,7 @@ import { enrollmentMessage } from './engine.ts';
  * handshakes. It never sees plaintext, file names or the vault key. Requests are signed by enrolled devices
  * (Ed25519 over method, path, timestamp, nonce, body hash); revoked devices are rejected.
  */
-export interface RelayOptions { dataDir: string; port?: number; host?: string; quotaMB?: number; maxBlobMB?: number }
+export interface RelayOptions { dataDir: string; port?: number; host?: string; quotaMB?: number; maxBlobMB?: number; /** When set, registering a new vault needs this token (x-relay-token header). */ registrationToken?: string }
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS vaults (id TEXT PRIMARY KEY, recovery_pub TEXT, recovery_box TEXT, created TEXT, bytes INTEGER NOT NULL DEFAULT 0);
@@ -22,6 +23,8 @@ CREATE TABLE IF NOT EXISTS pairings (id TEXT PRIMARY KEY, vault TEXT NOT NULL, c
   attempts INTEGER NOT NULL DEFAULT 0, joiner TEXT, joiner_eph TEXT, sealed_key TEXT, status TEXT NOT NULL);
 `;
 const ID = /^[a-z0-9_-]{3,64}$/i, HEX = /^[0-9a-f]{16,128}$/;
+
+const safeEq = (a: string, b: string) => { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && timingSafeEqual(x, y); };
 
 export function createRelay(opts: RelayOptions) {
   mkdirSync(join(opts.dataDir, 'blobs'), { recursive: true });
@@ -55,7 +58,7 @@ export function createRelay(opts: RelayOptions) {
     if (d) db.prepare('UPDATE devices SET last_seen = ? WHERE vault = ? AND id = ?').run(new Date().toISOString(), vault, device);
     return device;
   }
-  const limited = (key: string, per10s: number) => { const t = now(), r = rate.get(key); if (!r || t - r.t > 10_000) { rate.set(key, { t, n: 1 }); return false; } return ++r.n > per10s; };
+  const limited = (key: string, per10s: number) => { const t = now(); if (rate.size > 10_000) for (const [k, v] of rate) if (t - v.t > 10_000) rate.delete(k); const r = rate.get(key); if (!r || t - r.t > 10_000) { rate.set(key, { t, n: 1 }); return false; } return ++r.n > per10s; };
   const blobPath = (vault: string, id: string) => join(opts.dataDir, 'blobs', vault.replace(/[^\w-]/g, ''), id.slice(0, 2), id);
 
   async function handle(req: IncomingMessage, res: ServerResponse) {
@@ -72,14 +75,19 @@ export function createRelay(opts: RelayOptions) {
     if (req.method === 'POST' && path === '/v1/vaults') {
       const buf = await body(req, 64 * 1024); const b = JSON.parse(buf.toString() || '{}');
       if (!ID.test(b.vault_id ?? '') || !ID.test(b.device?.id ?? '')) return json(res, 400, { error: 'VALIDATION' });
+      if (opts.registrationToken && !safeEq(String(req.headers['x-relay-token'] ?? ''), opts.registrationToken)) return json(res, 403, { error: 'REGISTRATION_CLOSED', message: 'this relay needs a registration token to add a vault' });
       if (db.prepare('SELECT 1 FROM vaults WHERE id = ?').get(b.vault_id)) return json(res, 409, { error: 'EXISTS', message: 'vault already registered' });
       auth(req, signed, buf, b.vault_id, b.device.sign_pub);
-      db.prepare('INSERT INTO vaults(id, recovery_pub, recovery_box, created) VALUES (?,?,?,?)').run(b.vault_id, b.recovery_pub ?? null, b.recovery_box ?? null, new Date().toISOString());
+      // Verify everything before writing anything, so a rejected request cannot claim the vault id.
       if (!b.recovery_pub || !verifyB64(b.recovery_pub, enrollmentMessage(b.vault_id, b.device), b.enrollment_sig ?? '')) return json(res, 400, { error: 'VALIDATION', message: 'first device must be enrolled by the recovery authority' });
-      db.prepare('INSERT INTO devices(vault, id, sign_pub, kex_pub, enrolled_by, enrollment_sig) VALUES (?,?,?,?,?,?)').run(b.vault_id, b.device.id, b.device.sign_pub, b.device.kex_pub, 'recovery', b.enrollment_sig);
+      db.exec('BEGIN');
+      try {
+        db.prepare('INSERT INTO vaults(id, recovery_pub, recovery_box, created) VALUES (?,?,?,?)').run(b.vault_id, b.recovery_pub, b.recovery_box ?? null, new Date().toISOString());
+        db.prepare('INSERT INTO devices(vault, id, sign_pub, kex_pub, enrolled_by, enrollment_sig) VALUES (?,?,?,?,?,?)').run(b.vault_id, b.device.id, b.device.sign_pub, b.device.kex_pub, 'recovery', b.enrollment_sig);
+        db.exec('COMMIT');
+      } catch (e) { db.exec('ROLLBACK'); throw e; }
       return json(res, 201, { ok: true });
     }
-
     // ---- Pairing (join/result are unauthenticated: the joining device is not enrolled yet; codes are single-use and expire).
     if (path === '/v1/pair/join' && req.method === 'POST') {
       if (limited(`join:${ip}`, 10)) return json(res, 429, { error: 'RATE_LIMITED' });

@@ -9,4 +9,5 @@ RUN useradd -r -u 10001 relay && mkdir -p /data && chown relay /data
 USER relay
 VOLUME /data
 EXPOSE 7900
+# Set BRAINOS_RELAY_TOKEN (docker run -e BRAINOS_RELAY_TOKEN=...) so only you can register vaults.
 CMD ["node", "src/cli/main.ts", "relay", "--host", "0.0.0.0", "--port", "7900", "--data", "/data"]

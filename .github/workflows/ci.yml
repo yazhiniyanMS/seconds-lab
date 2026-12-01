@@ -1,0 +1,36 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        node: [24, 26]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      # Tests needing a local Ollama model skip themselves on CI runners.
+      - name: Install the packed package and smoke-test it
+        shell: bash
+        run: |
+          npm pack --pack-destination "$RUNNER_TEMP"
+          npm install -g --prefix "$RUNNER_TEMP/prefix" "$RUNNER_TEMP"/brainos-*.tgz
+          export PATH="$RUNNER_TEMP/prefix/bin:$PATH" BRAINOS_HOME="$RUNNER_TEMP/home"
+          cd "$RUNNER_TEMP"
+          brain --version
+          brain init "$RUNNER_TEMP/vault" --example
+          brain search "thumbnail cache" | head -3
+          brain doctor

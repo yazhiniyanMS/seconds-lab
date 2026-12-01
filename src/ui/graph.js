@@ -28,10 +28,14 @@
     const COL = {
       bg: tok('--bg2', '#15171a'), line: tok('--line', '#2a2e34'), fg: tok('--fg', '#d7dae0'), dim: tok('--dim', '#8b919b'), faint: tok('--faint', '#5c626b'),
       acc: tok('--acc', '#7aa2f7'), ok: tok('--ok', '#7dc4a0'), warn: tok('--warn', '#e0b45c'), err: tok('--err', '#e06c75'),
-      cat: { person: '#c9a86a', org: '#9aa5b8', project: '#8aa4d6', decision: '#a996c9', goal: '#86b59a', task: '#8f9aa8', problem: '#c98a8a',
-        solution: '#7fb3ad', event: '#b3a07f', doc: '#6f7785', other: '#9097a1' },
+      // Node categories: muted, distinguishable hues; a darker set keeps ≥3:1 against the light background.
+      cat: css.getPropertyValue('color-scheme').trim() === 'light'
+        ? { person: '#8A6A2E', org: '#56657D', project: '#3F5F96', decision: '#6A5893', goal: '#3F7550', task: '#5A6470', problem: '#9A4F4F',
+          solution: '#2F6F69', event: '#7A6640', doc: '#6B7280', other: '#626A73' }
+        : { person: '#c9a86a', org: '#9aa5b8', project: '#8aa4d6', decision: '#a996c9', goal: '#86b59a', task: '#8f9aa8', problem: '#c98a8a',
+          solution: '#7fb3ad', event: '#b3a07f', doc: '#6f7785', other: '#9097a1' },
     };
-    const toneColor = { strong: COL.dim, normal: COL.faint, faint: '#3a3f47', ok: '#4e7d64', err: COL.err, warn: COL.warn };
+    const toneColor = { strong: COL.dim, normal: COL.faint, faint: tok('--line2', '#353D37'), ok: COL.ok, err: COL.err, warn: COL.warn };
 
     // ---------- data loading ----------
     const fq = () => encodeURIComponent(JSON.stringify(S.filters));
@@ -758,6 +762,7 @@
   const TL_KINDS = ['created', 'updated', 'decision', 'milestone', 'link', 'superseded', 'handoff'];
 
   const TEMPLATE = `
+  <h1 class="vh">Knowledge graph</h1>
   <div class="g-wrap">
     <aside class="g-left" aria-label="Graph controls">
       <div class="g-row"><span class="g-h">Graph</span><span class="g-modes" role="tablist"><button class="g-btn on" data-mode="graph" role="tab">Graph</button><button class="g-btn" data-mode="timeline" role="tab">Timeline</button></span></div>

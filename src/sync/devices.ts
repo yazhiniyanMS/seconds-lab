@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, writeFileSync, chmodSync, readdirSync, mkdirSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, chmodSync, readdirSync, mkdirSync, unlinkSync } from 'node:fs';
 import { hostname, platform, release } from 'node:os';
 import { randomBytes } from 'node:crypto';
 import { parse, stringify } from 'yaml';
@@ -8,6 +8,7 @@ import { err } from '../core/errors.ts';
 import { nowIso } from '../core/ids.ts';
 import { generateDeviceKeys, newRecoveryKey, recoveryKek, recoveryAuthority, seal, open, type DeviceKeys } from './crypto.ts';
 import type { Brain } from '../brain.ts';
+import { VERSION } from '../version.ts';
 
 /**
  * Device identity and vault membership (docs/SYNC_ARCHITECTURE.md).
@@ -30,7 +31,7 @@ export function deviceKeys(): DeviceKeys & { device_id: string } {
 
 export function selfRecord(type = 'desktop', addedBy?: string): DeviceRecord {
   const k = deviceKeys(), cfg = deviceConfig();
-  return { device_id: k.device_id, name: cfg.device_name ?? hostname(), type, os: `${platform()} ${release()}`, sign_pub: k.signPub, kex_pub: k.kexPub, added: nowIso(), added_by: addedBy ?? k.device_id, app_version: '0.7.0' };
+  return { device_id: k.device_id, name: cfg.device_name ?? hostname(), type, os: `${platform()} ${release()}`, sign_pub: k.signPub, kex_pub: k.kexPub, added: nowIso(), added_by: addedBy ?? k.device_id, app_version: VERSION };
 }
 
 const vkPath = (vaultId: string) => { mkdirSync(join(appHome(), 'secrets', 'vault-keys'), { recursive: true, mode: 0o700 }); return secretFile(join('vault-keys', `${vaultId.replace(/[^\w-]/g, '')}.key`)); };
@@ -80,6 +81,16 @@ export function initSync(brain: Brain, opts: { deviceType?: string } = {}): { re
     recovery_authority_pub: recoveryAuthority(kek).pub, created: nowIso() }, null, 1));
   brain.indexer.scan();
   return { recoveryKey, device, authority: recoveryAuthority(kek) };
+}
+
+/**
+ * Undo an initSync whose relay registration failed, so setup can simply be retried. Only removes what initSync just
+ * created on this device (the vault key, recovery data and this device's registry entry); the vault key was never sent.
+ */
+export function abortInit(brain: Brain, deviceId: string) {
+  const vid = brain.vault.meta.vault_id;
+  for (const p of [vkPath(vid), brain.vault.path('system/sync/recovery.json'), brain.vault.path(`system/devices/${deviceId}.yaml`)]) { try { unlinkSync(p); } catch { /* not there */ } }
+  brain.indexer.scan();
 }
 
 /** Restore the vault key on this device from the recovery key (e.g. after losing every device). */

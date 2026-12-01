@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.10.0 — 2026-12-01 — Milestone 10: hardening and release
+* Installable package: `npm pack` compiles to `dist/` (Node cannot strip types in node_modules); GitHub release
+  workflow with tarball and SHA256SUMS; CI on Linux/macOS with Node 24 and 26 that installs the packed tarball.
+* `brain start` (creates a vault if needed and opens the app), `brain init --example`, `brain --version`.
+* `brain doctor [--fix]`; corrupt index rebuilt automatically; sync state moved to its own `sync.db`.
+* Security: relay vault-id squatting fixed, relay registration token, failed sync setup can be retried.
+* UI: New memory screen, empty-vault onboarding, graphite + muted-mint theme with light mode and accent presets,
+  accessibility fixes (labels, headings, focus ring, announced toasts, skip link).
+
 ## 0.8.0 — 2026-12-01 — Milestone 9: memory intelligence
 * Optional local-model extraction through Ollama; every memory must quote its source verbatim or it is dropped.
 * Relationship suggestions from mentions, embeddings (measured per-model floors) and IDF lexical overlap.

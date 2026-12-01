@@ -1,21 +1,38 @@
 {
   "name": "brainos",
-  "version": "0.1.0",
+  "version": "0.10.0",
   "description": "Local-first personal memory operating system: Markdown vault, neuron graph, hybrid retrieval, context engine, MCP server, CLI.",
   "type": "module",
   "private": true,
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yazhiniyanMS/seconds-lab.git"
+  },
   "engines": {
     "node": ">=24"
   },
   "bin": {
     "brain": "bin/brain.js"
   },
+  "files": [
+    "bin/",
+    "dist/",
+    "examples/",
+    "docs/",
+    "Dockerfile.relay",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md",
+    "SECURITY.md"
+  ],
   "scripts": {
     "brain": "node src/cli/main.ts",
-    "mcp": "node src/mcp/stdio.ts",
+    "mcp": "node bin/brain.js mcp serve",
     "test": "node --test --test-reporter=dot test/",
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "build": "node scripts/build.ts",
+    "prepack": "node scripts/build.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",

@@ -14,7 +14,7 @@
 .s-title { font-weight: 500; }
 .s-date { margin-left: auto; font-size: 11px; }
 .s-snip { color: var(--dim); margin: 2px 0 0 50px; }
-.s-snip mark { background: #3a3420; color: var(--fg); border-radius: 2px; padding: 0 1px; }
+.s-snip mark { background: var(--mark); color: var(--fg); border-radius: 2px; padding: 0 1px; }
 .s-why { font-size: 11px; margin-left: 50px; }
 .s-side { position: sticky; top: 0; max-height: calc(100vh - 40px); overflow-y: auto; }
 .s-side label { display: inline-flex; flex-direction: column; font-size: 11px; color: var(--faint); gap: 2px; }
