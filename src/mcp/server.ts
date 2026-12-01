@@ -316,4 +316,4 @@ export const TOOL_NAMES = ['memory_search', 'memory_get', 'memory_context', 'con
   'manual_propose_update', 'memory_archive',
   // Milestone 6
   'memory_retrieve', 'memory_related', 'memory_timeline', 'memory_create', 'memory_unlink', 'memory_consolidate', 'project_get', 'project_search',
-  'project_manual_search', 'project_manual_get', 'project_update_status', 'session_start', 'session_get', 'session_update', 'session_handoff', 'session_list', 'session_recover'];
+  'project_manual_search', 'project_manual_get', 'project_update_status', 'session_start', 'session_get', 'session_update', 'session_handoff', 'session_list', 'session_recover', 'today_overview'];

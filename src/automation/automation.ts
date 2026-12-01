@@ -160,17 +160,17 @@ export class AutomationRunner {
   }
 
   async tick(now = new Date()) {
-    for (const a of this.due(now)) await this.fire(a, { type: 'schedule', at: now.toISOString() });
+    for (const a of this.due(now)) await this.fire(a, { type: 'schedule', at: now.toISOString() }, now.toISOString());
   }
 
   async emit(event: string, payload: Record<string, unknown> = {}) {
     for (const a of loadAutomations(this.brain).automations.filter((x) => x.enabled && x.on === event)) await this.fire(a, { type: event, ...payload });
   }
 
-  private async fire(a: Automation, event: Record<string, unknown>) {
+  private async fire(a: Automation, event: Record<string, unknown>, at = nowIso()) {
     if (this.running.has(a.name)) return; // no overlapping runs of the same automation
     this.running.add(a.name);
-    try { this.setLast(a.name, nowIso()); await this.runAction(a.run, event, a.name); } finally { this.running.delete(a.name); }
+    try { this.setLast(a.name, at); await this.runAction(a.run, event, a.name); } finally { this.running.delete(a.name); }
   }
 
   start(intervalMs = 60_000) { this.stop(); this.timer = setInterval(() => void this.tick(), intervalMs); this.timer.unref?.(); void this.tick(); }

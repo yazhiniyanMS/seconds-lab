@@ -157,7 +157,7 @@ const M = (html) => ($('#main').innerHTML = String(html));
 // ---- views ----
 const V = {};
 V.overview = async () => {
-  const o = await api('/api/overview');
+  const [o, td] = await Promise.all([api('/api/overview'), api('/api/today').catch(() => null)]);
   counts = { inbox: o.inbox.length || '', health: o.health.total || '', projects: o.projects.length || '', sync: o.sync.conflicts || '' }; nav('overview');
   const empty = !o.recent.length && !o.projects.length;
   M(h`<h1>Overview <span class="sub">${o.sync.vault}</span><a class="btn primary" href="#/new">New memory</a></h1>
@@ -169,6 +169,12 @@ V.overview = async () => {
     <li><a href="#/ai">Connect an AI assistant</a> (Claude Code, Codex, …) so it can read and propose memories over MCP.</li>
     <li>Optional: <a href="#/sync">sync your devices</a> end-to-end encrypted, and keep backups with <span class="mono">brain backup</span>.</li></ol>
     <p class="dim">Want to look around first? Run <span class="mono">brain init ~/BrainDemo --example</span> for a vault with fictional sample data.</p></section>` : ''}
+  ${td && !empty ? h`<section aria-labelledby="today-h"><h2 id="today-h">Today <span class="faint">${td.date} · computed from your vault</span> <button id="wrev" style="float:right">Weekly review</button></h2>
+    <div class="cols"><div>${td.next_actions.length ? td.next_actions.slice(0, 6).map((n) => h`<div class="list"><div><span class="tag">${n.project}</span>${n.action}<div class="dim" style="font-size:12px">${n.reason}</div></div></div>`) : raw('<div class="empty">No next actions recorded. Add tasks or a session handoff to a project.</div>')}</div>
+    <div>${td.goals.stalled.map((g) => h`<div class="warn">▼ Stalled goal: <a data-neuron="${g.id}">${g.title}</a> <span class="faint">${g.last_activity ? 'since ' + g.last_activity.slice(0, 10) : ''}</span></div>`)}
+     ${td.goals.moving.slice(0, 3).map((g) => h`<div class="ok">▲ <a data-neuron="${g.id}">${g.title}</a> <span class="faint">${g.activity_30d} related in 30 days</span></div>`)}
+     ${td.interrupted_sessions.map((s) => h`<div class="warn">Interrupted session: <a href="#/sessions">${s.objective}</a></div>`)}
+     ${td.insights.slice(0, 4).map((i) => h`<div class="${i.severity === 'warn' ? 'warn' : 'dim'}" style="margin-top:4px">${i.message}<div class="faint" style="font-size:12px">→ ${i.suggestion}</div></div>`)}</div></div></section>` : ''}
   <input class="searchbox" id="q" aria-label="Search" placeholder="Search memories, manuals, projects…  (Enter)">
   <div class="cols">
    <div><h2>Brain health</h2><div class="kv">
@@ -183,6 +189,7 @@ V.overview = async () => {
     <h2>Memory inbox</h2><div class="list">${o.inbox.map((p) => h`<div><span class="tag">${p.kind}</span><a href="#/inbox">${p.title}</a></div>`)}${o.inbox.length ? '' : raw('<div class="empty">Nothing to review.</div>')}</div></div>
   </div>`);
   $('#q').onkeydown = (e) => { if (e.key === 'Enter') go('search', e.target.value); };
+  if ($('#wrev')) $('#wrev').onclick = act(async () => { const r = await api('/api/review/weekly', { method: 'POST' }); toast(r.written ? `Wrote ${r.path}` : r.edited ? 'You edited this week\'s review; left unchanged' : 'Not written'); go('vault', r.path); });
 };
 
 V.search = async (q) => { unmountView = SearchView.mount($('#main'), { api, go, toast, esc, arg: q }); };

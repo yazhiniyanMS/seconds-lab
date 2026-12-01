@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — Milestone 13: personal intelligence
+* `brain today` / Overview → Today: next actions across projects, goal momentum, interrupted sessions, insights —
+  each with evidence. MCP tool `today_overview` (40 tools).
+* Weekly reviews written to `reviews/<year>-W<nn>.md`; never overwrite a review you edited; `review.weekly` automation.
+* Automations record scheduled runs at the tick time (fixes a re-run around midnight).
+
 ## Unreleased — Milestone 12: integrations
 * Scoped API keys (`brain token`), integration API `/v1` exposing the 39 tools over REST with identical permissions,
   attribution and audit; TypeScript and Python SDKs; plugins (pinned to their code, temporary scoped keys, timeouts);

@@ -176,4 +176,13 @@ export function registerExtendedTools(x: ToolCtx) {
   tool('session_list', 'List work sessions (newest first), optionally for one project or status.', {
     project: slug.optional(), status: z.enum(['active', 'ended', 'abandoned']).optional(), limit: z.number().int().min(1).max(100).optional(),
   }, 'read', (a, c) => { if (a.project) readProject(c, a.project); return { sessions: brain.sessions.list({ project: a.project, status: a.status, limit: a.limit ?? 20 }).filter((s) => canReadProject(c, s.project)) }; }, (a) => a.project);
+  tool('today_overview', 'The user\'s priorities right now, computed from the vault with evidence: next actions across active projects (from handoffs, blockers and open tasks), goal momentum (moving/quiet/stalled), pending reviews, interrupted sessions and insights. Use it to suggest what to work on.', {
+    limit: z.number().int().min(1).max(20).optional(),
+  }, 'read', async (a, c) => {
+    const { today } = await import('../intelligence/intelligence.ts');
+    const t = await today(brain);
+    const ok = (p?: string | null) => canReadProject(c, p ?? undefined);
+    return { ...t, next_actions: t.next_actions.filter((n) => ok(n.project)).slice(0, a.limit ?? 8), recent: t.recent.filter((r: any) => ok(r.project)),
+      goals: Object.fromEntries(Object.entries(t.goals).map(([k, v]) => [k, (v as any[]).filter((g) => ok(g.project))])) };
+  });
 }

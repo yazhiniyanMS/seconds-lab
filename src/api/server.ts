@@ -238,7 +238,10 @@ export async function startApi(brain: Brain, opts: { port?: number; host?: strin
   const mcp = mcpHttpHandler(brain);
   const sync = opts.sync ?? new SyncService(brain);
   let base = '';
-  const automations = new AutomationRunner(brain, () => base || undefined, { sync: () => sync.syncNow() });
+  const intel = () => import('../intelligence/intelligence.ts');
+  const automations = new AutomationRunner(brain, () => base || undefined, { sync: () => sync.syncNow(), 'review.weekly': async () => { const r = await (await intel()).weeklyReview(brain); return { path: r.path, written: r.written, stats: r.stats }; } });
+  on('GET', '/api/today', async () => (await intel()).today(brain));
+  on('POST', '/api/review/weekly', async (_q, b) => { const r = await (await intel()).weeklyReview(brain, { date: b?.date ? new Date(b.date) : undefined }); return { path: r.path, written: r.written, edited: r.edited ?? false, stats: r.stats }; });
   on('GET', '/api/automations', () => ({ ...loadAutomations(brain), plugins: listPlugins(), history: automations.history, actions: ACTIONS, events: EVENTS }));
   on('POST', '/api/automations/run', async (_q, b) => automations.runAction(String(b.action ?? ''), { type: 'manual' }, b.name));
   on('GET', '/api/keys', () => listKeys());

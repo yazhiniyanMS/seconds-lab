@@ -35,7 +35,7 @@ import { indexDir } from '../vault/home.ts';
 import { rmSync } from 'node:fs';
 
 const USER = { by: 'user' as const };
-const BOOL = ['llm', 'fix', 'open-registration', 'version', 'example', 'no-open', 'open', 'show-token', 'json', 'force', 'default', 'done', 'undo', 'proposed', 'superseded', 'git', 'sensitive', 'help', 'yes', 'reanalyze', 'no-manuals', 'prune'];
+const BOOL = ['dry-run', 'llm', 'fix', 'open-registration', 'version', 'example', 'no-open', 'open', 'show-token', 'json', 'force', 'default', 'done', 'undo', 'proposed', 'superseded', 'git', 'sensitive', 'help', 'yes', 'reanalyze', 'no-manuals', 'prune'];
 
 const HELP = `brain — local-first personal memory OS
 
@@ -79,6 +79,8 @@ Sync, backup
   brain backup [--out DIR]  |  brain restore <archive.tar.gz> <new-dir>  |  brain export --jsonl FILE
   brain index rebuild | status  |  brain watch
 Semantic search (local models only)
+  brain today                                 next actions, goal momentum, insights (with evidence)
+  brain review [--week YYYY-MM-DD] [--dry-run]  weekly review → reviews/<year>-W<nn>.md
   brain token create <name> [--write none|propose|direct] [--projects a,b] [--days N] | list | revoke <id|name>
   brain plugin list | enable <name> | disable <name> | run <name>      brain automation list | run <name|action>
   brain doctor [--fix]      system integrity: index, sync state, interrupted writes, key permissions, disk, backups
@@ -328,6 +330,27 @@ async function main2(a: Args, vaultArg: string | undefined, openBrowser: boolean
         console.log(`Copied ${n} file(s) to inbox/raw. Run \`brain inbox process\` to extract candidate memories.`);
         break;
       }
+      case 'today': {
+        const { today } = await import('../intelligence/intelligence.ts');
+        const t = await today(brain);
+        out(a, t, () => {
+          console.log(`Today ${t.date}\n\nNext actions`);
+          for (const n of t.next_actions) console.log(`  • [${n.project}] ${n.action}\n      ${n.reason}${n.evidence.length ? ` — ${n.evidence.slice(0, 2).join(', ')}` : ''}`);
+          if (!t.next_actions.length) console.log('  (none recorded: add tasks or a handoff to a project)');
+          console.log(`\nGoals: ${t.goals.moving.length} moving, ${t.goals.quiet.length} quiet, ${t.goals.stalled.length} stalled`);
+          for (const g of t.goals.stalled) console.log(`  ▼ ${g.title} (last activity ${g.last_activity?.slice(0, 10) ?? 'never'})`);
+          if (t.inbox.pending) console.log(`\nMemory inbox: ${t.inbox.pending} to review`);
+          for (const s of t.interrupted_sessions) console.log(`Interrupted session: ${s.objective} (${s.project ?? ''})`);
+          if (t.insights.length) { console.log('\nWorth attention'); for (const i of t.insights) console.log(`  ${i.severity === 'warn' ? '!' : '·'} ${i.message}\n      → ${i.suggestion}`); }
+        });
+        break;
+      }
+      case 'review': {
+        const { weeklyReview } = await import('../intelligence/intelligence.ts');
+        const r = await weeklyReview(brain, { date: str(a, 'week') ? new Date(str(a, 'week')!) : undefined, write: a.flags['dry-run'] !== true });
+        out(a, r, () => { if (a.flags['dry-run'] === true) console.log(r.body); else console.log(r.written ? `Wrote ${r.path} (${JSON.stringify(r.stats)})` : `${r.path}: ${r.note ?? 'not written'}`); });
+        break;
+      }
       case 'token': {
         const K = await import('../api/keys.ts');
         if (sub === 'create') {
@@ -540,6 +563,10 @@ async function main2(a: Args, vaultArg: string | undefined, openBrowser: boolean
         } });
         if (s.sync.configured()) s.sync.start();
         s.automations.start();
+        // Embedded in the macOS app: exit when the app process goes away (even if it crashed), so no server is orphaned.
+        const parent = Number(process.env.BRAINOS_PARENT_PID ?? 0);
+        if (parent > 1) setInterval(() => { try { process.kill(parent, 0); } catch { process.exit(0); } }, 2000).unref();
+        process.on('SIGTERM', () => { void s.close().finally(() => process.exit(0)); });
         if (brain.embeddings) brain.startEmbedding();
         await new Promise(() => {});
         break;
