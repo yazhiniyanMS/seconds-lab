@@ -6,7 +6,8 @@ import { apiToken, tokenOk } from './token.ts';
 import { healthReport } from '../health/health.ts';
 import { syncStatus, findConflicts, resolveConflict, lineDiff, type Resolution } from '../sync/sync.ts';
 import { manualFreshness } from '../projects/manuals.ts';
-import { createHandoff, resumeContext } from '../projects/handoff.ts';
+import { createHandoff } from '../projects/handoff.ts';
+import { resume } from '../projects/resume.ts';
 import { mcpConfigs } from '../mcp/config.ts';
 import { TOOL_NAMES } from '../mcp/server.ts';
 import { parseFrontmatter } from '../core/frontmatter.ts';
@@ -181,7 +182,7 @@ export async function startApi(brain: Brain, opts: { port?: number; host?: strin
   on('POST', '/api/project/([a-z0-9-]+)/status', (_q, b, m) => { brain.projects.setStatus(m[1], b.state, b.next, 'user'); return { ok: true }; });
   on('POST', '/api/project/([a-z0-9-]+)/task', (_q, b, m) => brain.projects.updateTask(m[1], b, 'user'));
   on('POST', '/api/project/([a-z0-9-]+)/handoff', (_q, b, m) => createHandoff(brain, { ...b, project: m[1], agent: 'user' }));
-  on('GET', '/api/project/([a-z0-9-]+)/resume', (_q, _b, m) => resumeContext(brain, m[1]));
+  on('GET', '/api/project/([a-z0-9-]+)/resume', (q, _b, m) => resume(brain, m[1], { task: q.get('task') || undefined }));
   on('POST', '/api/project/([a-z0-9-]+)/manual', (_q, b, m) => generateManuals(brain, m[1], Array.isArray(b.generators) ? b.generators.filter((g: string) => (GENERATORS as readonly string[]).includes(g)) : [...GENERATORS], { reanalyze: !!b.reanalyze }));
   on('POST', '/api/projects/import', (_q, b) => importRepo(brain, String(b.path ?? ''), { slug: b.slug || undefined, name: b.name || undefined, manuals: b.manuals !== false }));
   on('POST', '/api/project/([a-z0-9-]+)/reindex', (_q, _b, m) => reindexProject(brain, m[1]));

@@ -169,6 +169,10 @@ export function registerExtendedTools(x: ToolCtx) {
     session_id: z.string().regex(/^s_[a-z0-9]+$/), summary: z.string().max(4000).optional(), next_actions: z.array(z.string().max(300)).max(30).optional(), abandoned: z.boolean().optional(),
   }, 'write', (a, c) => { const s0 = brain.sessions.get(a.session_id); sessionWrite(c, s0.project); const r = brain.sessions.handoff(a.session_id, { summary: a.summary, next_actions: a.next_actions, status: a.abandoned ? 'abandoned' : 'ended' }, agent()); return { session_id: r.session.id, status: r.session.status, handoff: r.handoff }; }, (a) => a.session_id);
 
+  tool('session_recover', 'Close a session that stopped without a handoff (crash, usage limit, closed window). Generates an interrupted handoff from its recorded entries only; nothing is invented.', {
+    session_id: z.string().regex(/^s_[a-z0-9]+$/),
+  }, 'write', (a, c) => { const s0 = brain.sessions.get(a.session_id); sessionWrite(c, s0.project); const r = brain.sessions.recover(a.session_id, agent()); return { session_id: r.session.id, status: r.session.status, handoff: r.handoff }; }, (a) => a.session_id);
+
   tool('session_list', 'List work sessions (newest first), optionally for one project or status.', {
     project: slug.optional(), status: z.enum(['active', 'ended', 'abandoned']).optional(), limit: z.number().int().min(1).max(100).optional(),
   }, 'read', (a, c) => { if (a.project) readProject(c, a.project); return { sessions: brain.sessions.list({ project: a.project, status: a.status, limit: a.limit ?? 20 }).filter((s) => canReadProject(c, s.project)) }; }, (a) => a.project);

@@ -14,7 +14,7 @@ export const ENTRY_TYPES = ['progress', 'completed', 'decision', 'discovery', 'b
 export type EntryType = typeof ENTRY_TYPES[number];
 export interface SessionEntry { at: string; type: EntryType; text: string; by?: string }
 export interface SessionMeta {
-  kind: 'session'; id: string; project: string; objective: string; status: 'active' | 'ended' | 'abandoned'; agent: string; provider?: string; model?: string;
+  kind: 'session'; id: string; project: string; objective: string; status: 'active' | 'ended' | 'abandoned' | 'interrupted'; agent: string; provider?: string; model?: string;
   started: string; updated: string; ended?: string; git_start?: string; git_end?: string; handoff?: string; state?: string; entries: SessionEntry[];
 }
 
@@ -90,13 +90,21 @@ export class Sessions {
     return rest as SessionMeta;
   }
 
+  /**
+   * Close a session that stopped without a handoff (crash, usage limit, closed window). The handoff is built only from
+   * recorded entries and is marked interrupted, so the next agent knows completion was not confirmed.
+   */
+  recover(id: string, by: string) {
+    return this.handoff(id, { status: 'interrupted', summary: `Recovered by ${by}: the session stopped without a handoff; only recorded entries are included and completion is unconfirmed.` }, by);
+  }
+
   /** End the session and generate a handoff from its recorded entries (plus git state). */
-  handoff(id: string, extra: { summary?: string; next_actions?: string[]; status?: 'ended' | 'abandoned' } = {}, by: string) {
+  handoff(id: string, extra: { summary?: string; next_actions?: string[]; status?: 'ended' | 'abandoned' | 'interrupted' } = {}, by: string) {
     const s = this.get(id);
     if (s.status !== 'active') throw err('CONFLICT', `Session ${id} is already ${s.status}`);
     const pick = (t: EntryType) => s.entries.filter((e) => e.type === t).map((e) => e.text);
     const tests = pick('test');
-    const h = createHandoff(this.brain, { project: s.project, agent: s.agent, provider: s.provider, model: s.model, session_id: s.id,
+    const h = createHandoff(this.brain, { project: s.project, agent: s.agent, provider: s.provider, model: s.model, session_id: s.id, interrupted: extra.status === 'interrupted',
       objective: s.objective, initial_state: s.state, completed: [...pick('completed'), ...pick('progress')], files_modified: pick('file'), commands: pick('command'),
       tests, test_results: tests.length ? tests[tests.length - 1] : undefined, decisions: pick('decision'), discoveries: pick('discovery'), problems: [],
       blockers: pick('blocker'), failed_attempts: pick('failed_attempt'), questions: pick('question'), assumptions: pick('assumption'),

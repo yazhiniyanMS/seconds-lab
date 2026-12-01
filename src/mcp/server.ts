@@ -2,7 +2,8 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { BrainError, err } from '../core/errors.ts';
 import { loadCapability, normalizeAgent, canWriteProject, canReadProject, visiblePrivacy, type Capability } from '../security/permissions.ts';
-import { createHandoff, resumeContext } from '../projects/handoff.ts';
+import { createHandoff } from '../projects/handoff.ts';
+import { resume, resolveProject } from '../projects/resume.ts';
 import { estimateTokens } from '../core/text.ts';
 import { BUILTIN_TYPES, BUILTIN_RELATIONS } from '../neurons/schema.ts';
 import { CATEGORIES } from '../context/context.ts';
@@ -173,11 +174,13 @@ export function createMcpServer(brain: Brain, opts: { agent?: string } = {}) {
     return brain.projects.status(a.project);
   }, (a) => a.project);
 
-  tool('project_resume', 'Everything needed to continue a project without the previous chat: latest handoff (full), status, open tasks, decisions, git state.', {
-    project: z.string(),
-  }, 'read', (a, c) => {
-    if (!canReadProject(c, a.project)) throw err('PERMISSION_DENIED', `No read access to ${a.project}`);
-    return resumeContext(brain, a.project);
+  tool('project_resume', 'Resume a project without the previous chat: resolves the project from free text ("nexus", "continue development on Nexus"), returns the latest handoff (full + sections), what changed since (commits, files), stale context (interrupted sessions, uncommitted changes, stale manuals, outdated status), evidence-backed next-step recommendations, open tasks, decisions, git state, and a budgeted context package for the task.', {
+    project: z.string().min(1).max(200), task: z.string().max(1000).optional().describe('What you are about to do; defaults to the latest handoff objective'),
+    preset: z.string().max(40).optional(), budget: z.number().int().min(200).max(50000).optional(), include_context: z.boolean().optional().describe('Default true'), include_sensitive: sens,
+  }, 'read', async (a, c) => {
+    const { slug } = resolveProject(brain, a.project);
+    if (!canReadProject(c, slug)) throw err('PERMISSION_DENIED', `No read access to ${slug}`);
+    return resume(brain, slug, { task: a.task, preset: a.preset, budget: a.budget, context: a.include_context !== false, privacy: privacyFor(c, a.include_sensitive) });
   }, (a) => a.project);
 
   tool('goal_context', 'Current goals with progress and related projects/milestones.', {
@@ -312,4 +315,4 @@ export const TOOL_NAMES = ['memory_search', 'memory_get', 'memory_context', 'con
   'manual_propose_update', 'memory_archive',
   // Milestone 6
   'memory_retrieve', 'memory_related', 'memory_timeline', 'memory_create', 'memory_unlink', 'memory_consolidate', 'project_get', 'project_search',
-  'project_manual_search', 'project_manual_get', 'project_update_status', 'session_start', 'session_get', 'session_update', 'session_handoff', 'session_list'];
+  'project_manual_search', 'project_manual_get', 'project_update_status', 'session_start', 'session_get', 'session_update', 'session_handoff', 'session_list', 'session_recover'];

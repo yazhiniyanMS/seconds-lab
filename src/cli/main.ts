@@ -9,7 +9,8 @@ import { parseArgs, str, list, num, type Args } from './args.ts';
 import { healthReport } from '../health/health.ts';
 import { syncStatus, findConflicts, resolveConflict, lineDiff, type Resolution } from '../sync/sync.ts';
 import { backup, restore, exportJsonl } from '../backup/backup.ts';
-import { createHandoff, resumeContext } from '../projects/handoff.ts';
+import { createHandoff } from '../projects/handoff.ts';
+import { resume } from '../projects/resume.ts';
 import { manualFreshness } from '../projects/manuals.ts';
 import { generateManuals, GENERATORS, type GeneratorName } from '../projects/generators.ts';
 import { importRepo, reindexProject, removeProject, codeSummary } from '../projects/lifecycle.ts';
@@ -163,9 +164,11 @@ async function main(argv: string[]) {
         console.log(`Handoff written: ${r.path}`); break;
       }
       case 'resume': {
-        if (!sub) throw new BrainError('USAGE', 'brain resume <slug>');
-        const r = resumeContext(brain, sub);
+        if (!sub) throw new BrainError('USAGE', 'brain resume <project or phrase>');
+        const r = await resume(brain, [sub, ...rest].join(' '), { task: str(a, 'task'), context: !!a.flags.json });
         out(a, r, () => {
+          for (const f of r.findings) console.log(`${f.severity === 'warn' ? '!' : '·'} ${f.message}`);
+          console.log(`\n## Recommended next\n${r.recommendations.map((x, i) => `${i + 1}. ${x.action}  — ${x.reason}`).join('\n')}\n`);
           console.log(`# ${r.project.name} (${r.project.status})\n\n${r.status.trim()}\n\n## Open tasks\n${r.open_tasks.map((t) => `- [ ] ${t.text}`).join('\n') || '_none_'}`);
           console.log(`\n## Latest handoff\n${r.latest_handoff ? `${r.latest_handoff.path}\n${(r.latest_handoff as any).body}` : '_none_'}`);
         });

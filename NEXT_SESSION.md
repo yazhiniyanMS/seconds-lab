@@ -8,9 +8,13 @@ M1–M6 complete (STATUS.md). Sessions (`src/projects/sessions.ts`) record incre
 `project_resume` returns latest handoff + status + tasks + decisions + git. Missing: a real resume engine.
 
 ## Last completed step
-Milestone 6 committed and pushed; 143/143 tests; Codex CLI verified end-to-end.
+Milestone 6 pushed. **M7 in progress (committed, partial):** `src/projects/resume.ts` (project resolution, staleness
+findings, evidence-backed recommendations, context package) wired into MCP `project_resume`, CLI `brain resume`, API;
+`session_recover` tool + interrupted handoffs. 143/143 tests pass. NOT yet done: tests for resume/recover, Sessions UI,
+CLI `brain session …`, real cross-provider run, M7 docs/status.
 
 ## Immediate next actions
+0. Write test/resume.test.ts (resolution incl. ambiguity, commits-since-handoff, interrupted detection + recover, recommendations cite evidence).
 1. `src/projects/resume.ts`: resolve project from free text ("resume nexus", name/alias/fuzzy); latest session/handoff;
    **stale-context detection** (commits since the handoff's git_head, files changed, stale manuals, STATUS older than
    activity, active sessions left open); assemble context (engineering preset + handoff); **recommend next task** from
