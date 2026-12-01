@@ -1,0 +1,50 @@
+{
+ "a": {
+  "signPub": "MCowBQYDK2VwAyEATEYERl/0yX7qjU7SEIYQvD9RRwjlJnVx4fYIgO/7h5w=",
+  "signPriv": "MC4CAQAwBQYDK2VwBCIEIPyvyRalOBzLyBhDLu+QZdM5/q58YQVKFa8pplhzm4+k",
+  "kexPub": "MCowBQYDK2VuAyEA0qUw46R1zHxONwYwGH4jLA+gcn0KVPQefTGpHIjv4xE=",
+  "kexPriv": "MC4CAQAwBQYDK2VuBCIEILhvVLxlY881BFbc9TMTyi1RU3VqOtO9fRxzQAdeCRJF"
+ },
+ "b": {
+  "signPub": "MCowBQYDK2VwAyEA4sdaF1WRRu8ff377LdbvAllBhV/B1fx32/N+Zxrz+6c=",
+  "signPriv": "MC4CAQAwBQYDK2VwBCIEIPS0FgJxNMBFIxfzi96Mi4M1XqjfA62XaRzcq/2trteo",
+  "kexPub": "MCowBQYDK2VuAyEAz2H2nTfIkEZOpVNTxn7avG/EAXJYr43dINpfpVmN0C8=",
+  "kexPriv": "MC4CAQAwBQYDK2VuBCIEIOhDgJB43tjUZuLhXnCo9wilFzp7Hu5bdjgnYx4fK9lx"
+ },
+ "msg": "GET\n/v1/vaults/v_x/ops?after=0&limit=200\n1700000000000\n00112233445566778899aabb\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+ "sig": "0AwO2xBROysYsAuOIcJIa7VpCND8vfmzf0g08orQhJlQvDPOjMa9xFcd7Qf9hQ/6wjiUpnY+iuw/qqMLr+LQCg==",
+ "shared_sas_hex": "2c9175724aaaf56538841213145b4e14b8509c2ccde21151f73a2df38b6293c6",
+ "shared_rev_hex": "2c9175724aaaf56538841213145b4e14b8509c2ccde21151f73a2df38b6293c6",
+ "sas": "000131",
+ "vault_key_b64": "6f7XGMcsZAMxH0tneRT9jJetMb8TooN1B+9ayc73nfA=",
+ "subkey_ops_hex": "bd5ee4110d9b55f8a15e8dfdf28d456830ce762b8c70a0a47d3ae7e3d6837407",
+ "subkey_blobs_hex": "7ff062bca8a568356155a5d313545becfb2d4fb2b6b68e4b9c25c6e78f8d8566",
+ "blob_id": "b39219399fc17baa490d18fe6733dee41d3318ca874913f0cbf4f47bbdb7482a",
+ "box_b64": "RmE6rx2EHDwuZppGPxP67ExX3YTCL8GZ6jAIymoLS5isy19rAvHAmGsaM2kccWpT6JW+wOI=",
+ "box_aad": "v_x:op:dev_a:1",
+ "box_plain": "{\"path\":\"inbox/raw/x.md\"}",
+ "code_hash": "d34d159fcbafc96878651964519386c507f4309021148dfacc9350aedf52d6fe",
+ "enroll": {
+  "vault": "v_x",
+  "dev": {
+   "id": "dev_abc123",
+   "sign_pub": "MCowBQYDK2VwAyEA4sdaF1WRRu8ff377LdbvAllBhV/B1fx32/N+Zxrz+6c=",
+   "kex_pub": "MCowBQYDK2VuAyEAz2H2nTfIkEZOpVNTxn7avG/EAXJYr43dINpfpVmN0C8="
+  },
+  "sig": "ubiTCoAmdjoXsm9H2uXOgh9j0MCwhMkL017mdxOfG7MWNd0evMghKiXt6XZ+mdnNXMT6mwprw7d/+2tDIcL0Ag=="
+ },
+ "conflict_names": [
+  {
+   "p": "notes/a.md",
+   "at": "2026-12-01T14:03:09.123Z",
+   "d": "dev_01m8ryway0e67chhhf07",
+   "out": "notes/a.sync-conflict-20261201-140309-CHHHF07.md"
+  },
+  {
+   "p": "projects/x/STATUS",
+   "at": "2026-01-02T03:04:05.000Z",
+   "d": "dev_zz",
+   "out": "projects/x/STATUS.sync-conflict-20260102-030405-DEV_ZZ"
+  }
+ ]
+}

@@ -1,31 +1,29 @@
 # Next session
 
 ## Current objective
-**Milestone 11 — Android companion** (pairing, capture, voice, OCR, search, projects, sessions, tasks, offline).
+**Finish Milestone 11 — run the Android app on a device**, then M12.
 
 ## Current status
-M1–M10 complete (STATUS.md); 170/170 tests. 0.10.0 is installable from a GitHub release tarball; CI runs on Linux and
-macOS with Node 24/26. Desktop installers are deferred until signing certificates exist (DECISIONS.md D27).
-
-## Last completed step
-Milestone 10 committed and pushed; CI result recorded in STATUS.md.
+M1–M10 complete; v0.10.0 released. M11: protocol port verified (vectors + live E2E with desktop and relay); the
+Compose app builds (`android/app/build/outputs/apk/debug/app-debug.apk`) but has not run on a device: the local API 37
+emulator (Medium_Phone_API_37.0) refuses to launch any sideloaded app with START_CLASS_NOT_FOUND, including another
+previously working app, even after a reboot (docs/ANDROID.md).
 
 ## Immediate next actions
-1. Check for an Android toolchain (`sdkmanager`, `ANDROID_HOME`, JDK 17+). If absent, installing it is a large
-   download — record it as the blocker and ask the owner before installing.
-2. Architecture: Kotlin + Jetpack Compose, local SQLite (Room) cache, the existing relay protocol
-   (Ed25519/X25519/AES-GCM via Tink or libsodium), pairing by scanning the QR payload (`brainos-pair:v1:…`).
-3. Port the sync client protocol (docs/SYNC_ARCHITECTURE.md) and test it against `brain relay` with a desktop device.
-4. Capture → proposals in the vault inbox (never direct writes), search over the synced vault.
+1. Owner decision: wipe the emulator's data (`emulator -avd Medium_Phone_API_37.0 -wipe-data`, deletes the apps and
+   data installed on it) or connect a physical phone with USB debugging.
+2. Install the APK, `adb reverse tcp:7951 tcp:7951`, pair against a desktop (`brain relay --port 7951`,
+   `brain sync setup http://127.0.0.1:7951`, Sync & Devices → Add a device), paste the pairing text, compare codes.
+3. Exercise capture (typed/voice/photo), search, projects, sync now, background sync, remove vault; fix what breaks.
+4. Release signing config (keystore from the owner) and a GitHub release asset for the APK.
 
 ## Commands
 ```bash
-npm test
+cd android && ./gradlew :app:testDebugUnitTest
 ```
 ```bash
-npm pack
+node scripts/android-e2e.ts
 ```
 
 ## Owner input required
-Android SDK install (large download) if not present; a physical Android device for real testing; signing certificates
-for desktop installers (M10 follow-up).
+Permission to wipe the emulator, or a physical Android device; a signing keystore for release builds.

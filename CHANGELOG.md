@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — Milestone 11 (in progress): Android companion
+* `android/`: Kotlin/Compose app — QR or text pairing with confirmation code, capture (typed, voice, on-device OCR)
+  into `inbox/raw`, offline full-text search, projects/tasks/handoffs, background end-to-end-encrypted sync,
+  Android Keystore-wrapped keys.
+* Protocol port verified against the desktop: test vectors (`scripts/android-vectors.ts`) and a live end-to-end run
+  through a real relay (`scripts/android-e2e.ts`). Not yet run on a device.
+
 ## 0.10.0 — 2026-12-01 — Milestone 10: hardening and release
 * Installable package: `npm pack` compiles to `dist/` (Node cannot strip types in node_modules); GitHub release
   workflow with tarball and SHA256SUMS; CI on Linux/macOS with Node 24 and 26 that installs the packed tarball.

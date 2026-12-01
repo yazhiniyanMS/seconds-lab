@@ -118,3 +118,12 @@ when the owner provides signing identities. Consequence: users need Node ≥ 24 
 `sync.db` (FULL synchronous) holds version vectors and the unsent-change outbox; `index.db` stays fully rebuildable and
 is rebuilt automatically when corrupt. Migration from 0.7 moves rows on first use.
 
+## D29 — Android client: protocol core without Android APIs, verified against the desktop (2026-12-01)
+The phone reimplements the sync protocol in Kotlin (`core/`) using BouncyCastle's lightweight API (identical on all
+Android versions and on the JVM) so it can be tested on the JVM against vectors produced by the desktop code and
+end-to-end against a live relay and desktop. The phone stores the replica as plain files and never edits existing vault
+files; captures are new files in `inbox/raw/` that become proposals on the desktop, which keeps conflict handling
+trivial and preserves "agents/devices propose, the user approves". Secrets are wrapped with an Android Keystore key.
+Alternatives: Flutter/React Native (rejected: a second runtime for little gain), a shared Rust core (rejected for now:
+the protocol is small and the Node implementation is the reference).
+

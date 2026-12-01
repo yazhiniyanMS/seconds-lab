@@ -2,7 +2,16 @@
 
 **Completed milestones (gates met, verified):** M1 Vault, M2 Neuron engine, M3 Knowledge graph & UI, M4 Hybrid retrieval,
 semantic search & context engine, M5 Project intelligence & evidence-based manuals, M6 Universal AI memory bridge (MCP), M7 Session continuity, M8 Encrypted device sync, M9 Memory intelligence, **M10 Hardening & release** (installable package; desktop installers deferred, D27).
-**Not started:** M11–M17.
+**In progress:** M11 Android companion — protocol verified live against the desktop; app built but not yet run on a device (emulator blocker, docs/ANDROID.md).
+**Not started:** M12–M17.
+
+## Milestone 11 — status (partial)
+* Verified: Kotlin port of the sync protocol matches the desktop byte for byte (8 vector tests) and interoperates live
+  (scripts/android-e2e.ts: pairing with matching codes, 48 identical files, phone capture → desktop, desktop edit →
+  restarted phone).
+* Built, not run: Compose app (pair/scan, capture with voice and on-device OCR, offline search, projects/tasks/handoffs,
+  sync with WorkManager, Keystore-wrapped keys). The local API 37 emulator refuses to launch any sideloaded app
+  (START_CLASS_NOT_FOUND, also for another app), so no on-device run yet.
 
 ## Milestone 10 — what works (verified)
 * Install: `npm install -g <release tarball>` → `brain start` creates the vault and opens the app; `--example` data;
