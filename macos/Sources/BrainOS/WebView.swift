@@ -72,18 +72,20 @@ final class Router: ObservableObject {
 
 /// Makes the window chrome native-looking: transparent unified title bar with the page drawn underneath (the web
 /// toolbar reserves space for the traffic lights), plus a drag strip so the window can be moved from the toolbar.
-struct WindowChrome: NSViewRepresentable {
-    func makeNSView(context: Context) -> NSView {
-        let v = NSView()
-        DispatchQueue.main.async {
-            guard let w = v.window else { return }
-            w.titlebarAppearsTransparent = true
-            w.titleVisibility = .hidden
-            w.styleMask.insert(.fullSizeContentView)
-            w.isMovableByWindowBackground = false
-        }
-        return v
+final class ChromeView: NSView {
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        guard let w = window else { return }
+        w.styleMask.insert(.fullSizeContentView)
+        w.titlebarAppearsTransparent = true
+        w.titleVisibility = .hidden
+        w.toolbar = nil
+        w.titlebarSeparatorStyle = .none
+        w.backgroundColor = NSColor(name: nil) { $0.bestMatch(from: [.darkAqua]) == .darkAqua ? NSColor(red: 0x1C/255, green: 0x1C/255, blue: 0x1E/255, alpha: 1) : NSColor(red: 0xF5/255, green: 0xF5/255, blue: 0xF7/255, alpha: 1) }
     }
+}
+struct WindowChrome: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSView { ChromeView() }
     func updateNSView(_ v: NSView, context: Context) {}
 }
 final class DragView: NSView {

@@ -158,6 +158,7 @@ V.overview = async () => {
     <h2>Brain health</h2><div class="kv"><div>Findings</div><div class="${o.health.errors ? 'err' : o.health.total ? 'warn' : 'ok'}">${o.health.total} (${o.health.errors} errors) <a href="#/health">review</a></div>
       <div>Sync</div><div class="${o.sync.conflicts ? 'err' : 'ok'}">${o.sync.sync_tool} · ${o.sync.conflicts} conflict(s)</div><div>Vault</div><div class="mono-wrap">${short(o.sync.vault)}</div><div>Last index</div><div class="mono">${(o.sync.last_scan || '').slice(0, 19).replace('T', ' ')}</div></div></div>
   </div>`);
+  { const lead = $('#main .lead'), cols = $('#main .cols'); if (lead && cols) { lead.children[0] && cols.children[0].prepend(...lead.children[0].childNodes); lead.children[1] && cols.children[1].prepend(...lead.children[1].childNodes); lead.remove(); } }
   if ($('#wrev')) $('#wrev').onclick = act(async () => { const r = await api('/api/review/weekly', { method: 'POST' }); toast(r.written ? `Wrote ${r.path}` : r.edited ? 'You edited this week\'s review; left unchanged' : 'Not written'); go('vault', r.path); });
 };
 

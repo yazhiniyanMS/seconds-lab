@@ -21,6 +21,7 @@ struct BrainOSApp: App {
                 .frame(minWidth: 900, minHeight: 600)
                 .onAppear { delegate.engine = engine; if engine.baseURL == nil, case .starting = engine.state { engine.start() }; status.bind(engine) }
         }
+        .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 1280, height: 820)
         .commands {
             CommandGroup(replacing: .newItem) {
