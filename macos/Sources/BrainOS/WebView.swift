@@ -67,6 +67,7 @@ final class Router: ObservableObject {
     weak var web: WKWebView?
     func go(_ hash: String) { web?.evaluateJavaScript("location.hash = '\(hash)'") }
     func reload() { web?.reload() }
+    func run(_ js: String) { web?.evaluateJavaScript(js) }
     func find() { web?.evaluateJavaScript("window.spotlight && window.spotlight.open()") }
 }
 

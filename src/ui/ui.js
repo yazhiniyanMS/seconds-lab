@@ -37,10 +37,10 @@ function renderNav(cur, counts = {}, version = '') {
   $('#nav').innerHTML = h`<div class="brand"><span>${icon('logo', 20)}</span><span class="bt">BrainOS</span></div>
     ${NAV_GROUPS.map(([label, items]) => h`<div class="nav-group" role="group" aria-label="${label}"><div class="nav-label">${label}</div>
       ${items.map(([k, l]) => h`<a class="item ${k === cur ? 'on' : ''}" href="#/${k}" title="${l}" aria-label="${l}" ${k === cur ? raw('aria-current="page"') : ''}>${icon(k)}<span class="t">${l}</span><span class="n">${counts[k] ?? ''}</span></a>`)}</div>`)}
+    ${(typeof prefs !== 'undefined' && prefs.get('pins', []).length) ? h`<div class="nav-group" role="group" aria-label="Pinned"><div class="nav-label">Pinned</div>${prefs.get('pins', []).slice(0, 8).map((p) => h`<a class="item" href="${itemHref(p)}" title="${p.title}" aria-label="${p.title}">${icon(p.kind === 'project' ? 'projects' : p.kind === 'doc' ? 'manuals' : 'vault')}<span class="t">${p.title}</span></a>`)}</div>` : ''}
     <div class="nav-foot"><span class="ver" id="fo">${version}</span></div>`;
   setCollapsed(isCollapsed()); renderToolbar(cur);
 }
-document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'b' && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) { e.preventDefault(); setCollapsed(!isCollapsed()); } });
 
 /* Page layout: every screen is "header + content" in a width-capped column. Views keep emitting
    <h1>Title <span class="sub">description</span> …actions</h1>; this turns it into the standard page header. */

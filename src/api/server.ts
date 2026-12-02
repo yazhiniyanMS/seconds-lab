@@ -118,6 +118,30 @@ export async function startApi(brain: Brain, opts: { port?: number; host?: strin
   on('GET', '/api/presets', () => brain.context.presets());
   on('GET', '/api/neurons', (q) => brain.neurons.list({ type: q.get('type') || undefined, project: q.get('project') || undefined, status: q.get('status') || undefined, limit: Number(q.get('limit') ?? 100) }));
   on('POST', '/api/neurons', (_q, b) => brain.neurons.create(b, USER));
+  // Quick capture: preserve an idea in as few steps as possible. Everything lands in the Memory Inbox for review,
+  // except a task assigned to a project, which goes straight onto that project's task list.
+  on('POST', '/api/capture', (_q, b) => {
+    const KINDS: Record<string, string> = { note: 'observation', idea: 'idea', task: 'task', link: 'resource', research: 'concept' };
+    const kind = String(b?.kind ?? 'note'), text = String(b?.text ?? '').trim();
+    if (!(kind in KINDS)) throw new BrainError('VALIDATION', `kind must be one of ${Object.keys(KINDS).join(', ')}`);
+    if (!text) throw new BrainError('VALIDATION', 'Nothing to capture: text is empty');
+    if (text.length > 20000) throw new BrainError('VALIDATION', 'Capture is too long (20,000 characters max)');
+    const url = b?.url ? String(b.url).trim() : '';
+    if (url && !/^https?:\/\/\S+$/i.test(url)) throw new BrainError('VALIDATION', 'Link must start with http:// or https://');
+    if (kind === 'link' && !url) throw new BrainError('VALIDATION', 'A link capture needs a URL');
+    const project = b?.project ? String(b.project) : undefined;
+    if (project && !brain.projects.list().some((p: any) => p.slug === project)) throw new BrainError('NOT_FOUND', `No project ${project}`);
+    const tags = (Array.isArray(b?.tags) ? b.tags : []).map((t: unknown) => String(t).trim().replace(/^#/, '')).filter(Boolean).slice(0, 20);
+    const first = text.split('\n').find((l) => l.trim()) ?? text;
+    const title = String(b?.title ?? '').trim() || first.replace(/^#+\s*/, '').slice(0, 80);
+    if (kind === 'task' && project && !text.includes('\n')) {
+      brain.projects.updateTask(project, { add: text }, 'user');
+      return { captured: 'task', project, destination: `projects/${project}/TASKS.md` };
+    }
+    const content = url ? `${text}\n\nSource: ${url}` : text;
+    const p = brain.inbox.propose({ kind: 'neuron', title, reason: 'Quick capture', neuron: { type: KINDS[kind], title, content, tags, ...(project ? { project } : {}), ...(url ? { source: url } : { source: 'quick capture' }) } as any }, { by: 'user', via: 'quick capture' });
+    return { captured: kind, proposal: p.id, destination: 'inbox' };
+  });
   on('GET', '/api/neuron/([\\w]+)', (_q, _b, m) => {
     const edges = brain.graph.edgesOf(m[1]);
     const ids = [...new Set(edges.map((e: any) => (e.src === m[1] ? (e.dst_ref ?? e.dst) : e.src)))];

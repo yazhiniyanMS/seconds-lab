@@ -1,0 +1,46 @@
+import { test, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { request } from 'node:http';
+import { freshBrain, seed } from './helpers.ts';
+import { startApi } from '../src/api/server.ts';
+
+const b = freshBrain('capture');
+seed(b);
+b.projects.create({ slug: 'cap', name: 'Cap' });
+const api = await startApi(b, { port: 0 });
+const port = (api.server.address() as any).port;
+after(async () => { await api.close(); b.close(); });
+
+function post(path: string, body: unknown): Promise<{ status: number; json: any }> {
+  return new Promise((res, rej) => {
+    const data = JSON.stringify(body);
+    const r = request({ host: '127.0.0.1', port, method: 'POST', path, headers: { host: `127.0.0.1:${port}`, authorization: `Bearer ${api.token}`, 'content-type': 'application/json' } }, (resp) => {
+      let t = ''; resp.on('data', (c) => (t += c)); resp.on('end', () => { let j; try { j = JSON.parse(t); } catch { j = undefined; } res({ status: resp.statusCode!, json: j }); });
+    });
+    r.on('error', rej); r.write(data); r.end();
+  });
+}
+
+test('capture lands in the inbox as a reviewable proposal', async () => {
+  const before = b.inbox.list().length;
+  const r = await post('/api/capture', { kind: 'idea', text: 'Try spaced review for old decisions', tags: ['#review'], project: 'cap' });
+  assert.equal(r.status, 200); assert.equal(r.json.destination, 'inbox');
+  const list = b.inbox.list(); assert.equal(list.length, before + 1);
+  const p = list.find((x) => x.id === r.json.proposal)!;
+  assert.equal(p.neuron?.type, 'idea'); assert.deepEqual(p.neuron?.tags, ['review']); assert.equal(p.neuron?.project, 'cap');
+});
+test('a task with a project goes straight to its task list', async () => {
+  const r = await post('/api/capture', { kind: 'task', text: 'Write the capture docs', project: 'cap' });
+  assert.equal(r.json.captured, 'task');
+  assert.ok(b.projects.tasks('cap').some((t: any) => t.text === 'Write the capture docs'));
+});
+test('links need a valid URL; empty and unknown input is rejected', async () => {
+  assert.equal((await post('/api/capture', { kind: 'link', text: 'x' })).status, 400);
+  assert.equal((await post('/api/capture', { kind: 'link', text: 'x', url: 'javascript:alert(1)' })).status, 400);
+  assert.equal((await post('/api/capture', { kind: 'note', text: '   ' })).status, 400);
+  assert.equal((await post('/api/capture', { kind: 'bogus', text: 'x' })).status, 400);
+  assert.equal((await post('/api/capture', { kind: 'note', text: 'x', project: 'nope' })).status, 404);
+  const ok = await post('/api/capture', { kind: 'link', text: 'Interesting article', url: 'https://example.com/a' });
+  assert.equal(ok.status, 200);
+  assert.match(b.inbox.list().find((x) => x.id === ok.json.proposal)!.neuron!.content!, /Source: https:\/\/example.com\/a/);
+});

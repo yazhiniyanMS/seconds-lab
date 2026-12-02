@@ -258,3 +258,6 @@ details.adv > summary::before { content: "›"; display: inline-block; width: 12
 html.native #app.collapsed #toolbar { padding-left: 24px; }
 nav#nav { scrollbar-width: none; } nav#nav::-webkit-scrollbar { display: none; }
 .cols > div > h2:first-child { margin-top: 0; }
+#spot .it .sn { margin-left: var(--s2); font-size: var(--fs-meta); opacity: .65; }
+dialog.capture { width: min(520px, calc(100vw - 32px)); } dialog.capture textarea { min-height: 110px; }
+input:focus-visible, textarea:focus-visible, select:focus-visible { outline: none; }

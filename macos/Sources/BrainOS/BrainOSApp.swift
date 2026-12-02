@@ -26,6 +26,7 @@ struct BrainOSApp: App {
         .commands {
             CommandGroup(replacing: .newItem) {
                 Button("New Memory") { router.go("#/new") }.keyboardShortcut("n")
+                Button("Quick Capture") { router.run("window.openCapture && openCapture()") }.keyboardShortcut("n", modifiers: [.command, .shift])
             }
             CommandGroup(after: .textEditing) {
                 Button("Search") { router.find() }.keyboardShortcut("f")

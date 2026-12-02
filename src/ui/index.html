@@ -8,6 +8,7 @@
 <script>if (/BrainOSMac/.test(navigator.userAgent)) document.documentElement.classList.add("native");</script>
 <script src="/ui/ui.js"></script>
 <script src="/ui/spotlight.js"></script>
+<script src="/ui/keys.js"></script>
 <link rel="stylesheet" href="/ui/graph.css">
 <script src="/ui/graph-core.js"></script>
 <script src="/ui/graph.js"></script>
@@ -101,6 +102,7 @@ async function route() {
   guard = null; lastHash = location.hash;
   const [, view = 'overview', arg] = location.hash.split('/');
   if (unmountView) { try { unmountView(); } catch { /* ignore */ } unmountView = null; }
+  await prefs.load();
   nav(view);
   const gen = ++routeGen;
   if (!FLUSH.has(view)) setTimeout(() => { if (gen === routeGen && !$('#main .page')) renderPage(ui.loading(), view); }, 200); // only if the view is slow
@@ -165,12 +167,12 @@ V.overview = async () => {
 V.search = async (q) => { M(h`<h1>Search &amp; context <span class="sub">Hybrid search over memories, manuals and projects, and budgeted context packages for agents.</span></h1><div id="svhost"></div>`); unmountView = SearchView.mount($('#svhost'), { api, go, toast, esc, arg: q }); };
 
 V.neuron = async (id) => {
-  const n = await api('/api/neuron/' + id);
+  const [n] = await Promise.all([api('/api/neuron/' + id), prefs.load()]);
   const fields = ['status', 'project', 'entity', 'confidence', 'importance', 'privacy', 'created', 'updated', 'source', 'source_ref', 'valid_to', 'expires', 'superseded_by'];
   const edges = [...new Map(n.edges.map((e) => { const out = e.src === n.id, other = out ? (e.dst_ref ?? e.dst) : e.src; return [`${out}|${e.rel}|${other}`, { ...e, out, other }]; })).values()];
   let editing = false;
   const relOpts = ['related_to', 'belongs_to', 'depends_on', 'supports', 'contradicts', 'replaces', 'derived_from', 'part_of', 'caused_by', 'solves', 'references', 'pursues', 'learned_from', 'collaborates_with', 'created_by', 'located_at'];
-  M(h`<h1><span class="tag">${n.type}</span>${n.title}<span class="sub mono">${n.id}</span><button id="edit" type="button">Edit</button><a class="btn ghost" href="#/graph/${n.id}">Open in graph</a><button class="danger" id="arch" type="button">Archive</button></h1>
+  M(h`<h1><span class="tag">${n.type}</span>${n.title}<span class="sub mono">${n.id}</span><button id="pin" type="button" aria-pressed="false">Pin</button><button id="edit" type="button">Edit</button><a class="btn ghost" href="#/graph/${n.id}">Open in graph</a><button class="danger" id="arch" type="button">Archive</button></h1>
    <div class="editor">
     <div class="editor-main">
      <div id="viewpane"><div class="md">${n.content ? raw(md(n.content)) : raw('<span class="faint">No details recorded.</span>')}</div></div>
@@ -192,6 +194,8 @@ V.neuron = async (id) => {
   const dirty = () => editing && ($('#title').value !== n.title || $('#content').value !== n.content || +$('#imp').value !== n.importance || $('#status').value !== n.status);
   guard = { dirty };
   const setEdit = (on) => { editing = on; $('#viewpane').hidden = on; $('#editpane').hidden = !on; $('#edit').hidden = on; if (on) $('#title').focus(); };
+  { const key = 'neuron:' + id, item = { key, kind: 'neuron', id, title: n.title, type: n.type }, sync = () => { const on = prefs.isPinned(key); $('#pin').textContent = on ? 'Unpin' : 'Pin'; $('#pin').setAttribute('aria-pressed', String(on)); };
+    prefs.track(item); sync(); $('#pin').onclick = async () => { prefs.isPinned(key) ? await prefs.unpin(key) : await prefs.pin(item); sync(); toast(prefs.isPinned(key) ? 'Pinned to the sidebar' : 'Unpinned'); }; }
   $('#edit').onclick = () => setEdit(true); $('#cancelEdit').onclick = () => setEdit(false);
   $('#editpane').addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); $('#save').click(); } else if (e.key === 'Escape') setEdit(false); });
   $('#save').onclick = act(async () => { await api('/api/neuron/' + id, { method: 'PATCH', body: { expected_updated: n.updated, patch: { content: $('#content').value, title: $('#title').value, status: $('#status').value, importance: +$('#imp').value } } }); editing = false; toast('Saved'); V.neuron(id); });
@@ -359,6 +363,7 @@ V.vault = async (path) => {
   $('#tf').oninput = drawTree; drawTree();
   if (!path) return;
   const f = await api('/api/file?path=' + encodeURIComponent(path));
+  prefs.track({ key: 'doc:' + path, kind: 'doc', id: path, title: (/^title:\s*(.+)$/m.exec((/^---\n([\s\S]*?)\n---/.exec(f.text) || [])[1] || '') || [])[1]?.replace(/^["']|["']$/g, '') || path.split('/').pop() });
   const fmm = /^---\n([\s\S]*?)\n---\n?/.exec(f.text);
   $('#doc').innerHTML = h`<div class="dochead"><span class="mono-wrap dim">${path}</span><span class="row"><button id="edit" type="button">Edit</button><button id="mv" type="button">Rename / move</button><button class="danger" id="arc" type="button">Archive</button></span></div>
    ${fmm ? ui.expand('Frontmatter', 'metadata of this file', h`<div class="fm" style="margin:0">${fmm[1]}</div>`) : ''}<div class="md" id="view">${raw(md(f.text))}</div>
@@ -401,8 +406,8 @@ V.projects = async (slug) => {
     $('#create').onclick = act(async () => { await api('/api/projects', { method: 'POST', body: { slug: $('#slug').value, name: $('#name').value || undefined, repo_path: $('#repo').value || undefined } }); go('projects', $('#slug').value); });
     return;
   }
-  const p = await api('/api/project/' + slug);
-  M(h`<h1>${p.meta.name} <span class="tag">${p.meta.status}</span><span class="sub">${p.meta.description || ''}</span></h1>
+  const [p] = await Promise.all([api('/api/project/' + slug), prefs.load()]);
+  M(h`<h1>${p.meta.name} <span class="tag">${p.meta.status}</span><span class="sub">${p.meta.description || ''}</span><button id="pin" type="button" aria-pressed="false">Favorite</button></h1>
    <div class="cols"><div>
     <h2>Status</h2><div class="md">${raw(md(p.status))}</div>
     <details><summary class="dim">Update status</summary><textarea id="st" rows="5"></textarea><input id="nx" placeholder="next actions, separated by ;" style="width:100%;margin:4px 0"><button id="sst">Save status</button></details>
@@ -431,6 +436,8 @@ V.projects = async (slug) => {
   }
   const rm = document.createElement('div'); rm.innerHTML = '<h2>Danger zone</h2><button class="danger" id="prm">Remove project…</button> <span class="faint">Moves the project folder to archive/deleted (restorable). The repository is never touched.</span>';
   $('#main .page').append(rm); tabifyProject();
+  { const key = 'project:' + slug, item = { key, kind: 'project', id: slug, title: p.meta.name, type: 'project' }, sync = () => { const on = prefs.isPinned(key); $('#pin').textContent = on ? 'Unfavorite' : 'Favorite'; $('#pin').setAttribute('aria-pressed', String(on)); };
+    prefs.track(item); sync(); $('#pin').onclick = async () => { prefs.isPinned(key) ? await prefs.unpin(key) : await prefs.pin(item); sync(); }; }
   $('#prm').onclick = act(async () => { const c = await ui.askText(`Type "${slug}" to remove this project from the vault`); if (c !== slug) return; const r = await api(`/api/project/${slug}/remove`, { method: 'POST', body: { confirm: c } }); toast(`Archived to ${r.archived_to}`); go('projects'); });
 };
 
@@ -683,6 +690,8 @@ V.settings = async () => {
     <label class="f">Accent<select id="accent">${Object.keys(ACCENTS).map((t) => h`<option value="${t}" ${t === ac ? 'selected' : ''}>${t[0].toUpperCase() + t.slice(1)}</option>`)}</select></label></div>
    <div id="models" class="section"></div>
    <h2>Context presets <span class="faint">how much context agents receive per request</span></h2><div class="tablewrap"><table><tr><th>Preset</th><th>Budget</th><th>Tier</th><th>Mem</th><th>Chunks</th><th>Manuals</th><th>Hist</th><th>Hops</th></tr>${Object.entries(s.vault.context.presets).map(([k, p]) => h`<tr><td>${k}<div class="faint">${p.description || ''}</div></td><td>${p.budget}</td><td>T${p.maxTier}</td><td>${p.maxNeurons ?? ''}</td><td>${p.maxChunks ?? ''}</td><td>${p.maxManuals ?? ''}</td><td>${p.maxHistory ?? ''}</td><td>${p.graphDepth ?? ''}</td></tr>`)}</table></div>
+   <h2>Keyboard shortcuts <span class="faint">one registry; no shortcut is used twice</span></h2>
+   ${[...new Set(KEYS.map((k) => k.group))].map((g) => h`<div class="kv" style="margin-bottom:var(--s3)">${KEYS.filter((k) => k.group === g).map((k, i) => h`<div>${i ? '' : g}</div><div>${k.label} <span class="kbd">${comboLabel(k.combo)}</span></div>`)}</div>`)}
    <h2>Ranking weights <span class="faint">search scoring</span></h2><div class="kv">${Object.entries(s.vault.ranking).map(([k, v]) => h`<div>${k}</div><div class="mono">${v}</div>`)}</div>
    <h2>Configuration files</h2>
    ${ui.expand('Vault settings', 'system/settings.yaml · synced with the vault', h`<textarea id="vs" aria-label="Vault settings (YAML)" rows="22">${s.raw}</textarea><div class="row"><button id="sv" class="primary" type="button">Save settings</button><span class="hint">Presets, ranking and limits. Invalid YAML is rejected.</span></div>`)}
