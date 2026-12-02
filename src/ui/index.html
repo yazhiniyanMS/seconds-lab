@@ -51,9 +51,23 @@ const day = (s) => (s ? String(s).slice(0, 10) : '');
 // Graph): GET responses that arrive after navigation throw StaleRender, which the router ignores.
 let routeGen = 0;
 class StaleRender extends Error {}
+// Offline/engine-down state: a calm banner while requests fail, polling until the engine answers again.
+let downTimer = 0;
+function engineDown(down) {
+  const b = document.getElementById('enginebar');
+  if (!down) { if (b) { b.remove(); clearInterval(downTimer); downTimer = 0; if (b.dataset.was) route(); } return; }
+  if (b) return;
+  const el = document.createElement('div'); el.id = 'enginebar'; el.dataset.was = '1'; el.setAttribute('role', 'alert');
+  el.innerHTML = 'Cannot reach the BrainOS engine. Retrying… <button class="sm" type="button">Retry now</button>';
+  document.body.append(el); const probe = () => fetch('/api/status', { headers: { authorization: `Bearer ${TOKEN}` } }).then((r) => r.ok && engineDown(false)).catch(() => {});
+  el.querySelector('button').onclick = probe; downTimer = setInterval(probe, 4000);
+}
 async function api(path, opts = {}) {
   const gen = routeGen;
-  const r = await fetch(path, { ...opts, headers: { authorization: `Bearer ${TOKEN}`, ...(opts.body ? { 'content-type': 'application/json' } : {}) }, body: opts.body ? JSON.stringify(opts.body) : undefined });
+  let r;
+  try { r = await fetch(path, { ...opts, headers: { authorization: `Bearer ${TOKEN}`, ...(opts.body ? { 'content-type': 'application/json' } : {}) }, body: opts.body ? JSON.stringify(opts.body) : undefined }); }
+  catch (e) { engineDown(true); throw new Error('Cannot reach the BrainOS engine. It may be restarting; this page will reconnect automatically.'); }
+  engineDown(false);
   const j = await r.json().catch(() => ({}));
   if (!opts.method && gen !== routeGen && !opts.allowStale) throw new StaleRender('stale');
   if (!r.ok) throw new Error(j.message || j.error || r.statusText);
