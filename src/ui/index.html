@@ -223,7 +223,7 @@ async function connections(n, edges, id) {
   } catch { /* suggestions are optional */ }
 }
 V.neuron = async (id) => {
-  const [n] = await Promise.all([api('/api/neuron/' + id), prefs.load()]);
+  const [n, projs] = await Promise.all([api('/api/neuron/' + id), api('/api/projects').catch(() => []), prefs.load()]);
   const fields = ['status', 'project', 'entity', 'confidence', 'importance', 'privacy', 'created', 'updated', 'source', 'source_ref', 'valid_to', 'expires', 'superseded_by'];
   const edges = [...new Map(n.edges.map((e) => { const out = e.src === n.id, other = out ? (e.dst_ref ?? e.dst) : e.src; return [`${out}|${e.rel}|${other}`, { ...e, out, other }]; })).values()];
   let editing = false;
@@ -236,7 +236,11 @@ V.neuron = async (id) => {
       <label class="f">Title<input id="title" value="${n.title}"></label>
       <label class="f">Content<textarea id="content" rows="14" aria-label="Content">${n.content}</textarea></label>
       <div class="row"><label class="f">Status<select id="status">${['active', 'proposed', 'superseded', 'archived', 'expired'].map((s) => h`<option ${s === n.status ? 'selected' : ''}>${s}</option>`)}</select></label>
-       <label class="f">Importance<input id="imp" type="number" min="1" max="5" value="${n.importance}" style="width:72px"></label></div>
+       <label class="f">Importance<input id="imp" type="number" min="1" max="5" value="${n.importance}" style="width:72px"></label>
+       <label class="f">Project<select id="eproj"><option value="">${n.project ? 'Keep ' + n.project : 'None'}</option>${projs.filter((p) => p.slug !== n.project).map((p) => h`<option value="${p.slug}">${p.name}</option>`)}</select></label></div>
+      <div class="row"><label class="f" style="flex:1">Tags<input id="etags" value="${(n.tags || []).join(', ')}" placeholder="comma separated"></label>
+       <label class="f">Privacy<select id="epv">${['normal', 'public', 'sensitive', 'secret'].map((v) => h`<option ${v === (n.privacy || 'normal') ? 'selected' : ''}>${v}</option>`)}</select></label>
+       <label class="f">Confidence<input id="econf" type="number" min="0" max="1" step="0.1" value="${n.confidence}" style="width:84px"></label></div>
       <div class="row"><button class="primary" id="save" type="button">Save changes</button><button id="cancelEdit" type="button">Cancel</button></div></div>
      <div id="conn"></div>
      <h2>Provenance</h2><div class="list">${(n.provenance || []).map((p) => h`<div class="mono-wrap">${p.at} · ${p.by}${p.agent ? ':' + p.agent : ''} ${p.via || ''}${p.origin ? ' · ' + p.origin : ''}</div>`)}</div>
@@ -248,7 +252,7 @@ V.neuron = async (id) => {
       <div class="row" style="flex-wrap:nowrap"><select id="rel" aria-label="Relationship type" style="width:112px">${relOpts.map((r) => h`<option>${r}</option>`)}</select><input id="dst" aria-label="Target memory" placeholder="target id or title" style="flex:1"><button id="link" type="button">Link</button></div></div>
      <div class="group"><h3>Version history</h3><div class="list">${n.history.map((v) => h`<div><a data-ver="${v.at}">${v.at}</a></div>`)}${n.history.length ? '' : ui.empty('No previous versions.')}</div><pre class="fm" id="ver" hidden></pre></div>
     </aside></div>`);
-  const dirty = () => editing && ($('#title').value !== n.title || $('#content').value !== n.content || +$('#imp').value !== n.importance || $('#status').value !== n.status);
+  const dirty = () => editing && ($('#title').value !== n.title || $('#content').value !== n.content || +$('#imp').value !== n.importance || $('#status').value !== n.status || $('#eproj').value !== '' || $('#etags').value !== (n.tags || []).join(', ') || $('#epv').value !== (n.privacy || 'normal') || +$('#econf').value !== n.confidence);
   guard = { dirty };
   const setEdit = (on) => { editing = on; $('#viewpane').hidden = on; $('#editpane').hidden = !on; $('#edit').hidden = on; if (on) $('#title').focus(); };
   connections(n, edges, id);
@@ -264,7 +268,7 @@ V.neuron = async (id) => {
       ...(n.project ? [['Open project', () => go('projects', n.project)]] : [])]); };
   $('#edit').onclick = () => setEdit(true); $('#cancelEdit').onclick = () => setEdit(false);
   $('#editpane').addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); $('#save').click(); } else if (e.key === 'Escape') setEdit(false); });
-  $('#save').onclick = act(async () => { await api('/api/neuron/' + id, { method: 'PATCH', body: { expected_updated: n.updated, patch: { content: $('#content').value, title: $('#title').value, status: $('#status').value, importance: +$('#imp').value } } }); editing = false; toast('Saved'); V.neuron(id); });
+  $('#save').onclick = act(async () => { await api('/api/neuron/' + id, { method: 'PATCH', body: { expected_updated: n.updated, patch: { content: $('#content').value, title: $('#title').value, status: $('#status').value, importance: +$('#imp').value, tags: $('#etags').value.split(',').map((t) => t.trim().replace(/^#/, '')).filter(Boolean), privacy: $('#epv').value, confidence: +$('#econf').value, ...($('#eproj').value ? { project: $('#eproj').value } : {}) } } }); editing = false; toast('Saved'); V.neuron(id); });
   $('#arch').onclick = act(async () => { if (!await ui.ask('Archive this memory? It is moved to archive/deleted and can be restored from there.', { danger: true, ok: 'Archive' })) return; await api('/api/neuron/' + id, { method: 'DELETE' }); editing = false; toast('Archived'); go('overview'); });
   $('#link').onclick = act(async () => { await api('/api/link', { method: 'POST', body: { src: id, rel: $('#rel').value, dst: $('#dst').value } }); V.neuron(id); });
   document.querySelectorAll('[data-ver]').forEach((a) => (a.onclick = act(async () => { const v = await api(`/api/neuron/${id}/version/${a.dataset.ver}`); $('#ver').hidden = false; $('#ver').textContent = v.text; })));
