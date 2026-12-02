@@ -29,7 +29,7 @@ export function parseCsv(text: string): string[][] {
 }
 const tagsOf = (v: unknown) => (Array.isArray(v) ? v : String(v ?? '').split(/[;,]/)).map((t) => String(t).trim().replace(/^#/, '')).filter(Boolean).slice(0, 20);
 
-function toCandidate(brain: Brain, o: { title?: unknown; content?: unknown; type?: unknown; tags?: unknown; project?: unknown }, row: number, errors: string[], seen: Set<string>): Candidate | null {
+function toCandidate(brain: Brain, find: ReturnType<Brain['inbox']['duplicateFinder']>, o: { title?: unknown; content?: unknown; type?: unknown; tags?: unknown; project?: unknown }, row: number, errors: string[], seen: Set<string>): Candidate | null {
   const content = String(o.content ?? '').trim(); let title = String(o.title ?? '').trim();
   if (!title && !content) { errors.push(`Row ${row}: needs a title or content`); return null; }
   if (!title) title = content.split('\n')[0].slice(0, 80);
@@ -39,13 +39,13 @@ function toCandidate(brain: Brain, o: { title?: unknown; content?: unknown; type
   const project = o.project ? String(o.project) : undefined;
   if (project && !brain.projects.list().some((p: any) => p.slug === project)) { errors.push(`Row ${row}: unknown project "${project}"`); return null; }
   const key = norm(title), dupInFile = seen.has(key); seen.add(key);
-  return { title, content: content || title, type, tags: tagsOf(o.tags), project, row, duplicates: brain.inbox.findDuplicates(`${title}\n${content}`, type, 0.6), ...(dupInFile ? { in_file_duplicate: true } : {}) };
+  return { title, content: content || title, type, tags: tagsOf(o.tags), project, row, duplicates: find(`${title}\n${content}`, type, 0.6), ...(dupInFile ? { in_file_duplicate: true } : {}) };
 }
 
 export function previewImport(brain: Brain, files: ImportFile[]): ImportPreview {
   if (!Array.isArray(files) || !files.length) throw err('VALIDATION', 'No files to import');
   if (files.length > MAX_FILES) throw err('VALIDATION', `Import at most ${MAX_FILES} files at a time`);
-  const items: ImportItem[] = [];
+  const items: ImportItem[] = [], find = brain.inbox.duplicateFinder();
   for (const f of files) {
     const name = String(f?.name ?? '').replace(/^.*[\\/]/, ''), text = String(f?.text ?? ''), ext = (/\.([a-z0-9]+)$/i.exec(name)?.[1] ?? '').toLowerCase();
     const item: ImportItem = { name, format: 'unsupported', bytes: Buffer.byteLength(text), candidates: [], errors: [] };
@@ -58,7 +58,7 @@ export function previewImport(brain: Brain, files: ImportFile[]): ImportPreview 
       item.format = ext === 'txt' ? 'text' : 'markdown';
       if (!text.trim()) { item.errors.push('File is empty'); continue; }
       const title = (/^#\s+(.+)$/m.exec(text)?.[1] ?? name.replace(/\.[^.]+$/, '')).slice(0, 200);
-      const dups = brain.inbox.findDuplicates(text, undefined, 0.6);
+      const dups = find(text, undefined, 0.6);
       item.raw_duplicate = brain.vault.exists(`inbox/raw/${name}`);
       item.candidates.push({ title, content: text.slice(0, 600), type: 'document', tags: [], duplicates: dups });
     } else if (ext === 'json') {
@@ -67,7 +67,7 @@ export function previewImport(brain: Brain, files: ImportFile[]): ImportPreview 
       const arr = Array.isArray(data) ? data : Array.isArray(data?.memories) ? data.memories : null;
       if (!arr) { item.errors.push('Expected an array of objects, or { "memories": [...] }'); continue; }
       if (arr.length > MAX_ROWS) { item.errors.push(`At most ${MAX_ROWS} rows per file`); continue; }
-      arr.forEach((o: any, i: number) => { if (!o || typeof o !== 'object' || Array.isArray(o)) { item.errors.push(`Row ${i + 1}: not an object`); return; } const c = toCandidate(brain, o, i + 1, item.errors, seen); if (c) item.candidates.push(c); });
+      arr.forEach((o: any, i: number) => { if (!o || typeof o !== 'object' || Array.isArray(o)) { item.errors.push(`Row ${i + 1}: not an object`); return; } const c = toCandidate(brain, find, o, i + 1, item.errors, seen); if (c) item.candidates.push(c); });
     } else if (ext === 'csv') {
       item.format = 'csv';
       const rows = parseCsv(text); if (rows.length < 2) { item.errors.push('CSV needs a header row and at least one data row'); continue; }
@@ -75,7 +75,7 @@ export function previewImport(brain: Brain, files: ImportFile[]): ImportPreview 
       const ti = col('title', 'name'), ci = col('content', 'text', 'body', 'note'), ty = col('type'), tg = col('tags', 'tag'), pj = col('project');
       if (ti < 0 && ci < 0) { item.errors.push('CSV needs a "title" or "content" column'); continue; }
       if (rows.length - 1 > MAX_ROWS) { item.errors.push(`At most ${MAX_ROWS} rows per file`); continue; }
-      rows.slice(1).forEach((r, i) => { const c = toCandidate(brain, { title: ti >= 0 ? r[ti] : '', content: ci >= 0 ? r[ci] : '', type: ty >= 0 ? r[ty] : '', tags: tg >= 0 ? r[tg] : '', project: pj >= 0 ? r[pj] : '' }, i + 2, item.errors, seen); if (c) item.candidates.push(c); });
+      rows.slice(1).forEach((r, i) => { const c = toCandidate(brain, find, { title: ti >= 0 ? r[ti] : '', content: ci >= 0 ? r[ci] : '', type: ty >= 0 ? r[ty] : '', tags: tg >= 0 ? r[tg] : '', project: pj >= 0 ? r[pj] : '' }, i + 2, item.errors, seen); if (c) item.candidates.push(c); });
     } else item.errors.push(`Unsupported file type .${ext || '?'} (use .md, .txt, .json or .csv)`);
   }
   const cands = items.flatMap((i) => i.candidates);

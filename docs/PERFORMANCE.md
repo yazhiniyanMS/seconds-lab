@@ -53,3 +53,17 @@ JS heap reported by the page stayed under 15 MB.
 Node limit (100–5,000), edge limit (default 3,000), depth ≤ 4, lazy expansion, viewport culling, label budget
 (≤ 500), degree cache invalidated by index version, content fetched only for the selected node, Diagnostics overlay
 (fps, draw ms, nodes/edges drawn vs loaded, labels, API ms, heap).
+
+## Measurements — product transformation sprint (2026-12-02)
+Node 26, Apple silicon laptop, vault with 2,000 memories (~30 short paragraphs each), measured in-process:
+
+| Operation | Before | After |
+|---|---|---|
+| `neurons.list({limit: 500})` (Knowledge → Memories) | 1.0 ms | unchanged |
+| Hybrid search, 2 words (Spotlight uses limit 8) | 25 ms first, 3 ms warm | unchanged |
+| `inbox.findDuplicates` (one call) | 20 ms | unchanged (O(N) per call) |
+| Import preview, 500 CSV rows | ~10 s (500 × findDuplicates) | 102 ms (`duplicateFinder` shingles memories once) |
+| Import commit, 500 rows | — | 7.7 s (each proposal is a file write + index; UI shows progress state) |
+
+The Knowledge list renders up to 500 rows without virtualization; at 500 rows the DOM stays small enough that scrolling
+is not a problem, so no virtualization was added. Revisit if the list limit is raised.

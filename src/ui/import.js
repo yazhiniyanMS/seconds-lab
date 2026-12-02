@@ -17,7 +17,8 @@ EXTRA_VIEWS.import = async () => {
         ${it.candidates.slice(0, 30).map((c) => h`<div class="li"><span class="tag">${c.type}</span><span class="grow">${c.title}${c.in_file_duplicate ? h`<span class="sec warn">repeats an earlier row in this file</span>` : ''}${c.duplicates.length ? h`<span class="sec warn">similar to ${c.duplicates.slice(0, 2).map((d) => h`<a data-neuron="${d.id}">${d.title}</a> (${d.similarity}) `)}</span>` : ''}</span></div>`)}${it.candidates.length > 30 ? h`<div class="hint">…and ${it.candidates.length - 30} more</div>` : ''}</div></details>`)}
       <div class="row" style="margin-top:var(--s4)"><label><input type="checkbox" id="imsk" checked> Skip likely duplicates (≥ 0.8 similar)</label><button class="primary" id="imgo" type="button" ${t.candidates ? '' : 'disabled'}>Import ${t.candidates} item(s)</button></div><div id="imres"></div>`);
     $('#imgo').onclick = act(async () => {
-      const r = await api('/api/import/commit', { method: 'POST', body: { files, skipDuplicates: $('#imsk').checked } });
+      $('#imgo').disabled = true; $('#imgo').textContent = 'Importing…';
+      let r; try { r = await api('/api/import/commit', { method: 'POST', body: { files, skipDuplicates: $('#imsk').checked } }); } catch (e) { $('#imgo').disabled = false; $('#imgo').textContent = 'Import'; throw e; }
       $('#imres').innerHTML = String(h`<div class="notice ok" style="margin-top:var(--s3)"><b>Imported.</b> ${r.proposals} proposal(s) created, ${r.files_written} file(s) kept in inbox/raw, ${r.skipped_duplicates} duplicate(s) skipped${r.errors.length ? `, ${r.errors.length} problem(s) not imported` : ''}. <a href="#/inbox">Review in Memory Inbox</a></div>`);
       toast('Import complete'); $('#imgo').disabled = true; counts.inbox = (counts.inbox || 0) + r.proposals; refreshChrome();
     });

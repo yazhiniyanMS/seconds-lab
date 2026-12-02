@@ -139,6 +139,13 @@ export class Inbox {
   }
 
   /** Near-duplicates among active neurons (same type preferred). */
+  /** Same results as findDuplicates, but the existing memories are shingled once: use for bulk checks (import). */
+  duplicateFinder(): (text: string, type?: string, threshold?: number) => { id: string; title: string; similarity: number }[] {
+    const rows = (this.brain.db.prepare(`SELECT id, title, content, type FROM neurons WHERE status IN ('active','proposed')`).all() as any[]).map((r) => ({ id: r.id, title: r.title, type: r.type, sh: shingles(`${r.title}\n${r.content}`) }));
+    return (text, type, threshold = 0.5) => { const sh = shingles(text);
+      return rows.map((r) => ({ id: r.id, title: r.title, similarity: jaccard(sh, r.sh) * (type && r.type !== type ? 0.8 : 1) })).filter((r) => r.similarity >= threshold).sort((a, b) => b.similarity - a.similarity).slice(0, 5).map((r) => ({ ...r, similarity: Math.round(r.similarity * 100) / 100 })); };
+  }
+
   findDuplicates(text: string, type?: string, threshold = 0.5): { id: string; title: string; similarity: number }[] {
     const sh = shingles(text);
     const rows = this.brain.db.prepare(`SELECT id, title, content, type FROM neurons WHERE status IN ('active','proposed')`).all() as any[];
