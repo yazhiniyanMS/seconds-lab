@@ -21,8 +21,10 @@ const { createRelay } = await import('../src/sync/relay.ts');
 const { setupSync, startPairing, checkPairing, approvePairing } = await import('../src/sync/pairing.ts');
 const { SyncEngine } = await import('../src/sync/engine.ts');
 
-const ANDROID = fileURLToPath(new URL('../android/', import.meta.url));
-const E2E = join(ANDROID, 'app/build/e2e');
+// `node scripts/android-e2e.ts [ios]`: the same live scenario against the Android (Kotlin) or iOS (Swift) client.
+const IOS = process.argv[2] === 'ios';
+const ANDROID = fileURLToPath(new URL(IOS ? '../ios/' : '../android/', import.meta.url));
+const E2E = join(ANDROID, IOS ? '.build/e2e' : 'app/build/e2e');
 rmSync(E2E, { recursive: true, force: true }); mkdirSync(E2E, { recursive: true });
 
 const relay = createRelay({ dataDir: join(TMP, 'relay'), port: 0 });
@@ -35,7 +37,8 @@ const p = await startPairing(b);
 
 const gradle = (phase: number) => new Promise<void>((res, rej) => {
   writeFileSync(join(E2E, 'config.json'), JSON.stringify({ phase, payload: p.payload, edited_path: 'projects/atlas/STATUS.md' }));
-  const g = spawn('./gradlew', [':app:testDebugUnitTest', '--tests', '*LiveRelayE2ETest*', '--console=plain', '-q', '--rerun-tasks'], { cwd: ANDROID, stdio: ['ignore', 'pipe', 'pipe'],
+  const [cmd, args] = IOS ? ['swift', ['test', '--filter', 'LiveRelayE2ETests']] : ['./gradlew', [':app:testDebugUnitTest', '--tests', '*LiveRelayE2ETest*', '--console=plain', '-q', '--rerun-tasks']];
+  const g = spawn(cmd as string, args as string[], { cwd: ANDROID, stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, JAVA_HOME: process.env.JAVA_HOME ?? '/Applications/Android Studio.app/Contents/jbr/Contents/Home' } });
   let log = ''; g.stdout.on('data', (d) => (log += d)); g.stderr.on('data', (d) => (log += d));
   g.on('exit', (c) => (c === 0 ? res() : rej(new Error(`gradle phase ${phase} failed:\n${log.slice(-3000)}`))));
@@ -80,4 +83,4 @@ console.log(`phase 2: restarted phone applied ${r2.applied} change(s); edited no
 b.close(); await relay.close();
 rmSync(TMP, { recursive: true, force: true });
 rmSync(E2E, { recursive: true, force: true }); // the live test only runs while this script drives it
-console.log('ANDROID E2E OK');
+console.log(`${IOS ? 'IOS' : 'ANDROID'} E2E OK`);

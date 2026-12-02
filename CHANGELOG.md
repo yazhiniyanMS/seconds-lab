@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — Milestone 14: iOS companion
+* `ios/`: SwiftUI app + `BrainSyncKit` (CryptoKit): pairing (QR/text + code), capture (typed, photo OCR), offline FTS5
+  search, projects/tasks/handoffs, Keychain keys. Verified against the desktop (vectors + live relay) and run on the
+  iPhone 18 Pro simulator. `scripts/android-e2e.ts ios` runs the live scenario.
+* Captures without a title are named after their first line (iOS and Android).
+
 ## Unreleased — Milestones 15–17 and the macOS app
 * macOS app (`macos/`): native SwiftUI shell with the engine bundled, menu bar item, shortcuts, native dialogs, login item.
 * Browser extension (`extension/`): MV3, minimal permissions, saves pages/selections/links as proposals; the API accepts

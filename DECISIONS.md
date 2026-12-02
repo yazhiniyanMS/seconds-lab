@@ -138,3 +138,9 @@ notarisation are required only for distribution to other Macs (owner certificate
 `/v1` is the only public HTTP API (scoped keys, same permission/attribution/audit as MCP). Browser extension origins are
 allowed on `/v1` alone; `/api` stays internal and same-origin. Consequence: one permission model to audit.
 
+## D32 — iOS built without an Xcode project; signed builds are the owner's step (2026-12-02)
+`ios/build-sim.sh` compiles the app with swiftc against the simulator SDK and assembles the bundle, so the app can be
+built, run and tested without a hand-maintained `.xcodeproj`. Device/App Store builds need the owner's signing identity
+and an Xcode project; sources and the protocol package are structured for that. Secrets use the Keychain, falling back to
+a complete-file-protection file only when a developer build lacks keychain entitlements.
+

@@ -83,7 +83,7 @@ class Library(ctx: Context, private val replica: Replica) : SQLiteOpenHelper(ctx
                 .filter { it.isFile && it.name.endsWith(".md") && !it.name.startsWith(".") }.forEach { f ->
                     val path = f.relativeTo(replica.root).path
                     val (fm, body) = frontmatter(f.readText())
-                    val title = fm["title"] ?: Regex("(?m)^#\\s+(.+)$").find(body)?.groupValues?.get(1) ?: f.nameWithoutExtension.substringBefore("--").replace('-', ' ')
+                    val title = fm["title"] ?: Regex("(?m)^#\\s+(.+)$").find(body)?.groupValues?.get(1) ?: (if (path.startsWith("inbox/raw/")) body.lines().firstOrNull { it.isNotBlank() }?.take(80) else null) ?: f.nameWithoutExtension.substringBefore("--").replace('-', ' ')
                     db.insert("docs", null, ContentValues().apply {
                         put("path", path); put("title", title); put("body", body); put("kind", kindOf(path)); put("type", fm["type"])
                         put("project", fm["project"] ?: Regex("^projects/([^/]+)/").find(path)?.groupValues?.get(1)); put("updated", f.lastModified().toString())

@@ -18,6 +18,7 @@ npm run typecheck
 | context.test.ts | **all presets within budget**, custom budget + omitted list, decisions always included, tiers, no cross-project leakage, dedup, sensitive exclusion, transparency |
 | inbox.test.ts | rule extraction (+code fences ignored), raw processing preserves originals, approve/reject, duplicate + conflict surfacing, consolidation keeps provenance |
 | health.test.ts | all detectors fire; health is read-only |
+| ios: VectorsTests.swift + LiveRelayE2ETests.swift | Swift port reproduces/verifies desktop signatures, shared keys, SAS, subkeys, blob ids, sealed boxes, conflict names (`cd ios && swift test`); live relay + desktop scenario (`node scripts/android-e2e.ts ios`) |
 | android: CryptoVectorsTest.kt | Kotlin reproduces desktop Ed25519 signatures, X25519+HKDF shared keys, SAS, subkeys, blob ids, opens desktop AES-GCM boxes (tamper/AAD rejected), conflict names, version vectors, unsafe paths (`cd android && ./gradlew :app:testDebugUnitTest`) |
 | android: LiveRelayE2ETest.kt + scripts/android-e2e.ts | real relay + desktop vault + Kotlin client: pairing with matching codes, full initial sync byte-identical, phone capture → desktop, desktop edit → restarted phone |
 | intelligence.test.ts | goal momentum with evidence, stalled-goal / recurring / unsolved-problem / no-rationale insights, next actions across projects ordered by priority, weekly review content + indexing + never overwriting an edited review, ISO weeks |

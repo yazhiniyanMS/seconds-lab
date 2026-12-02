@@ -16,7 +16,7 @@
 | M11 Android companion | **in progress** — protocol port verified live against desktop + relay; app builds; ⏳ on-device run (emulator blocker), release signing |
 | M12 Integrations & extensions | **done** — scoped API keys, /v1 REST over the MCP tool layer, TS + Python SDKs, pinned plugins with temporary keys, automations (schedule/events), UI; ⏳ hosted third-party connectors (by design: plugins) |
 | M13 Personal intelligence | **done** — Today (next actions, goal momentum, insights), weekly reviews in the vault, `today_overview` MCP tool, `review.weekly` automation; all evidence-based |
-| M14 iOS companion | ⏳ (Xcode available; Swift protocol port planned) |
+| M14 iOS companion | **done for the simulator** — Swift protocol port verified live + app run on the iPhone 18 Pro simulator; ⏳ physical device, signing/App Store, share extension, widgets |
 | M15 Browser extensions | **done (not browser-tested)** — MV3 extension, minimal permissions, proposals only; tested against the live API |
 | M16 Self-hosted infrastructure | **done (host-side untested)** — relay token gating, stats/metrics, consistent backup/restore, migration, Docker/compose/Caddy/systemd files, docs |
 | M17 Developer ecosystem | **done** — OpenAPI 3.1 from the tool registry, versioned JSON Schemas validated against real vaults, plugin test harness, compatibility policy, developer guide |

@@ -93,15 +93,21 @@ test('force layout converges and separates overlapping nodes (grid repulsion)', 
   assert.equal(pinned.x, px, 'pinned nodes do not move');
 });
 
-test('force tick scales roughly linearly (5k nodes in well under a second per 10 ticks)', () => {
-  const m = new G.GraphModel();
-  const ns = Array.from({ length: 5000 }, (_, i) => node(`n${i}`));
-  m.merge({ nodes: ns, edges: ns.slice(1).map((n, i) => edge(`n${Math.floor(i / 4)}`, n.id)) }, undefined, rng);
-  const vis = new Set(ns.map((n) => n.id));
-  const t0 = performance.now();
-  for (let i = 0; i < 10; i++) G.forceTick(m, vis, 1);
-  const ms = performance.now() - t0;
-  assert.ok(ms < 1000, `${ms.toFixed(0)} ms for 10 ticks`);
+test('force tick scales roughly linearly (5k vs 1k nodes), independent of machine speed', () => {
+  const time = (n: number) => {
+    const m = new G.GraphModel();
+    const ns = Array.from({ length: n }, (_, i) => node(`n${i}`));
+    m.merge({ nodes: ns, edges: ns.slice(1).map((x, i) => edge(`n${Math.floor(i / 4)}`, x.id)) }, undefined, rng);
+    const vis = new Set(ns.map((x) => x.id));
+    G.forceTick(m, vis, 1); // warm up
+    const t0 = performance.now();
+    for (let i = 0; i < 10; i++) G.forceTick(m, vis, 1);
+    return performance.now() - t0;
+  };
+  const small = Math.max(time(1000), 5), big = time(5000);
+  // Linear growth gives ≈ 5×, a quadratic algorithm ≈ 25×. Allow generous noise on shared CI runners.
+  assert.ok(big / small < 14, `5k took ${big.toFixed(0)} ms vs ${small.toFixed(0)} ms for 1k (${(big / small).toFixed(1)}×)`);
+  assert.ok(big < 8000, `${big.toFixed(0)} ms for 10 ticks at 5k nodes`);
 });
 
 test('labels never overlap unless forced; hit-testing finds the nearest node', () => {
