@@ -1,5 +1,9 @@
 # Next session
 
+## AI accounts + MCP agents (2026-12-02, latest)
+Done: provider wizard (7 steps), real chat-based provider test, credential redaction, AI Connections reorganised into 8 tabs, MCP Agents with detect/install/real test/revoke/history and honest status, `mcp.connect` audit events. See AI_INTEGRATION_STATUS.md (bottom). **Next actions:** run a real model-driven tool call from Codex/Claude Code (needs their login) and from a real provider (key or Ollama model); then confirm `Tool call succeeded` appears for that client. Review server uses a sandbox client home: `BRAINOS_CLIENT_HOME`, `CODEX_HOME` (see /tmp/restart-ui.sh).
+
+
 ## Functionality-first initiative (2026-12-02) — read FUNCTIONALITY_AUDIT.md, FEATURE_STATUS.md, AI_INTEGRATION_STATUS.md, MEMORY_PIPELINE.md
 Done: records service + API + UI for Goals, People, Health (personal), Learning, Research; richer tasks (due/priority/dependency/goal, edit, delete); global Create menu and dialogs; AI providers + retrieval-grounded Assistant + AI memory proposals; memory center filters (origin, archived/restore); optional automatic session capture; shared `ui.form` (keeps input on failure).
 Tests: 221 (216 pass, 0 fail, 5 skipped: 2 Ollama, 3 live-provider). AI tests use local mocks and are labelled “mock:”.

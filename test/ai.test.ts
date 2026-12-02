@@ -102,3 +102,12 @@ test('mock: anthropic adapter sends x-api-key and the messages API shape', async
   assert.match(r.text, /Anthropic says/); const c = seen.at(-1); assert.equal(c.url, '/v1/messages'); assert.equal(c.xkey, 'sk-ant-x'); assert.equal(c.body.system, 'S'); assert.equal(c.body.messages.length, 1);
   assert.equal(secrets.get(a.id), 'sk-ant-x');
 });
+test('mock: test with chat makes a real generation request; echoed credentials are redacted from errors', async () => {
+  const local = listProviders().providers[0];
+  const t: any = await testProvider(getProvider(local.id), { chat: true }); assert.equal(t.ok, true); assert.equal(t.chat_ok, true); assert.match(t.reply, /LRU|ok|Based|chose/i);
+  const k = saveProvider({ name: 'Echo', kind: 'openai-compatible', endpoint: base, api_key: 'sk-LEAKME-999', model: 'm' });
+  const echo = createServer((_q, r) => { r.writeHead(500, { 'content-type': 'application/json' }); r.end(JSON.stringify({ error: { message: 'bad request with key sk-LEAKME-999' } })); }); await new Promise<void>((r) => echo.listen(0, '127.0.0.1', r));
+  saveProvider({ id: k.id, endpoint: `http://127.0.0.1:${(echo.address() as any).port}` });
+  const r: any = await testProvider(getProvider(k.id)); echo.close();
+  assert.equal(r.ok, false); assert.ok(!JSON.stringify(r).includes('LEAKME'), JSON.stringify(r)); assert.match(r.error, /redacted/);
+});

@@ -141,7 +141,7 @@ export async function testClient(brain: Brain, id: string) {
   const client = new Client({ name: `brainos-connection-test (${c.name})`, version: '1' }, { capabilities: {} });
   const transport = new StdioClientTransport({ command: e.command, args: e.args, env: { ...process.env, BRAINOS_CONNECTION_TEST: '1', BRAIN_AGENT: c.agent } as any, stderr: 'ignore' });
   let result: any;
-  const timeout = new Promise<never>((_, rej) => setTimeout(() => rej(new Error('timed out after 20 s')), 20000));
+  let timer: any; const timeout = new Promise<never>((_, rej) => { timer = setTimeout(() => rej(new Error('timed out after 20 s')), 20000); });
   try {
     await step('Launch the configured command and complete the MCP handshake', () => Promise.race([client.connect(transport), timeout]));
     if (steps.at(-1)?.ok) {
@@ -150,7 +150,7 @@ export async function testClient(brain: Brain, id: string) {
       result = await step('Call memory_search', () => client.callTool({ name: 'memory_search', arguments: { query: 'a', limit: 3 } as any }));
       if (result) { const text = (result.content?.[0] as any)?.text ?? ''; if (result.isError) { let msg = text; try { msg = JSON.parse(text).message ?? text; } catch { /* plain */ } steps[steps.length - 1] = { ...steps.at(-1)!, ok: false, detail: msg }; } }
     }
-  } finally { try { await client.close(); } catch { /* already closed */ } }
+  } finally { clearTimeout(timer); try { await client.close(); } catch { /* already closed */ } }
   const ok = steps.every((s) => s.ok);
   brain.audit.log({ actor: 'user', action: 'mcp.test', target: c.agent, outcome: ok ? 'ok' : 'error', detail: steps.filter((s) => !s.ok).map((s) => s.detail).join('; ') || undefined });
   return { ok, steps, agent: c.agent, note: 'BrainOS launched the configured command itself. This proves the configuration works; the client app has not necessarily used it.' };

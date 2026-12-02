@@ -20,6 +20,7 @@
 <script src="/ui/records.js"></script>
 <script src="/ui/assistant.js"></script>
 <script src="/ui/create.js"></script>
+<script src="/ui/ai-connections.js"></script>
 <link rel="stylesheet" href="/ui/graph.css">
 <script src="/ui/graph-core.js"></script>
 <script src="/ui/graph.js"></script>
@@ -616,7 +617,7 @@ V.sync = async () => {
   document.querySelectorAll('[data-ren]').forEach((b) => (b.onclick = act(async () => { const n = await ui.askText('Device name'); if (!n) return; await api(`/api/sync/devices/${b.dataset.ren}/rename`, { method: 'POST', body: { name: n } }); V.sync(); })));
 };
 /* ---- AI Connections: Overview · Connected agents · Server & transport · Permissions · Setup · API & automation ---- */
-const AI_TABS = [['overview', 'Overview'], ['agents', 'Agents'], ['server', 'Server'], ['permissions', 'Permissions'], ['setup', 'Setup'], ['api', 'API access'], ['trouble', 'Troubleshooting']];
+const AI_TABS = [['providers', 'AI Providers'], ['assistant', 'AI Assistant'], ['agents', 'MCP Agents'], ['server', 'MCP Server'], ['permissions', 'Permissions'], ['activity', 'Activity'], ['trouble', 'Troubleshooting'], ['api', 'API access']];
 const WRITE_LABEL = { none: ['err', 'No'], propose: ['warn', 'Proposal · needs your approval'], direct: ['ok', 'Direct'] };
 const capRow = (name, c, extra = '') => h`<tr><td><b>${name}</b>${extra}</td><td>${c.read ? ui.status('ok', 'Yes') : ui.status('err', 'No')}</td>
   <td>${ui.status(WRITE_LABEL[c.write][0], WRITE_LABEL[c.write][1])}</td><td>${ui.status(WRITE_LABEL[c.write][0], WRITE_LABEL[c.write][1])}</td>
@@ -651,8 +652,9 @@ function integrationGuides(m) {
   ].map(([t, sub, id, body]) => ui.expand(t, sub, body, { badge: id ? badge(id) : ui.tag('Generic', 'info') }));
 }
 
-V.ai = async (tab = 'overview') => {
-  if (!AI_TABS.some(([k]) => k === tab)) tab = 'overview';
+V.ai = async (tab = 'providers') => {
+  if (!AI_TABS.some(([k]) => k === tab)) tab = 'providers';
+  if (AI_NEW[tab]) return AI_NEW[tab](h`<h1>AI connections <span class="sub">Use AI inside BrainOS (providers and assistant) and connect external AI agents to BrainOS (MCP).</span></h1>${ui.tabs(AI_TABS, tab, 'ai')}`);
   const [m, keys] = await Promise.all([api('/api/mcp'), api('/api/keys').catch(() => [])]);
   const http = m.transports.http, last = m.clients.map((c) => c.last_seen).filter(Boolean).sort().pop();
   const verifiedN = m.known_clients.filter((k) => k.verified).length, pol = m.policy;

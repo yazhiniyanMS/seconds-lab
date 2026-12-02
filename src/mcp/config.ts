@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 
 /**
- * Client configuration snippets (docs/MCP_SETUP.md). Nothing is written to any client's config by this app.
+ * Client configuration snippets (docs/MCP_SETUP.md). Writing them into a client is done only by an explicit Connect action (src/mcp/clients.ts).
  * `verified` records which clients were actually tested end-to-end (see docs/MCP_CLIENTS.md); others are documented
  * formats that have not been exercised here.
  */

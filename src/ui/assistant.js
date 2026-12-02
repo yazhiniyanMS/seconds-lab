@@ -60,7 +60,9 @@ EXTRA_VIEWS.assistant = async (tab = 'ask') => {
     return;
   }
 
-  // providers
+  // providers now live under AI Connections
+  if (tab === 'providers') { location.replace('#/ai/providers'); return; }
+  // (legacy providers panel below is unreachable)
   const kindInfo = Object.fromEntries(cfg.kinds.map((k) => [k.kind, k]));
   const dlg = async (p) => {
     const edit = !!p; let models = [];

@@ -137,8 +137,8 @@ export async function startApi(brain: Brain, opts: { port?: number; host?: strin
   on('GET', '/api/ai/providers', () => listProviders());
   on('POST', '/api/ai/providers', (_q, b) => saveProvider(b ?? {}));
   on('DELETE', '/api/ai/providers/(prov_[a-z0-9]+)', (_q, _b, m) => { removeProvider(m[1]); return { ok: true }; });
-  on('POST', '/api/ai/providers/(prov_[a-z0-9]+)/test', async (_q, _b, m) => testProvider(getProvider(m[1])));
-  on('GET', '/api/ai/providers/(prov_[a-z0-9]+)/models', async (_q, _b, m) => ({ models: await listModels(getProvider(m[1])) }));
+  on('POST', '/api/ai/providers/(prov_[a-z0-9]+)/test', async (_q, b, m) => testProvider(getProvider(m[1], undefined, true), { chat: b?.chat === true }));
+  on('GET', '/api/ai/providers/(prov_[a-z0-9]+)/models', async (_q, _b, m) => ({ models: await listModels(getProvider(m[1], undefined, true)) }));
   on('PUT', '/api/ai/defaults', (_q, b) => setDefaults(b ?? {}));
   on('POST', '/api/ai/ask', (_q, b) => runAi(b?.request_id, (signal) => aiAsk(brain, { ...b, signal })));
   on('POST', '/api/ai/propose', (_q, b) => runAi(b?.request_id, (signal) => proposeFromText(brain, { ...b, signal })));

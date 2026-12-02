@@ -11,11 +11,11 @@ import { atomicWrite } from '../core/atomic.ts';
  * Only adapters that are fully implemented are listed in KINDS.
  */
 export const KINDS = {
-  anthropic: { label: 'Anthropic', endpoint: 'https://api.anthropic.com', needsKey: true, cloud: true },
-  openai: { label: 'OpenAI', endpoint: 'https://api.openai.com/v1', needsKey: true, cloud: true },
-  ollama: { label: 'Ollama (local)', endpoint: 'http://127.0.0.1:11434', needsKey: false, cloud: false },
-  lmstudio: { label: 'LM Studio (local)', endpoint: 'http://127.0.0.1:1234/v1', needsKey: false, cloud: false },
-  'openai-compatible': { label: 'OpenAI-compatible endpoint', endpoint: '', needsKey: false, cloud: false },
+  anthropic: { label: 'Anthropic Claude API', endpoint: 'https://api.anthropic.com', needsKey: true, cloud: true, auth: 'API key', auth_note: 'Anthropic authenticates API use with an API key from console.anthropic.com. A Claude.ai (Pro/Max) subscription login cannot be used by other applications, so BrainOS does not offer one.' },
+  openai: { label: 'OpenAI API', endpoint: 'https://api.openai.com/v1', needsKey: true, cloud: true, auth: 'API key', auth_note: 'OpenAI authenticates API use with an API key from platform.openai.com. A ChatGPT subscription login cannot be used by other applications, so BrainOS does not offer one.' },
+  ollama: { label: 'Ollama (local)', endpoint: 'http://127.0.0.1:11434', needsKey: false, cloud: false, auth: 'None (local)', auth_note: 'Ollama runs on this computer and needs no account. Models are pulled with `ollama pull <model>`.' },
+  lmstudio: { label: 'LM Studio (local)', endpoint: 'http://127.0.0.1:1234/v1', needsKey: false, cloud: false, auth: 'None (local)', auth_note: 'Start the LM Studio local server (Developer tab) and load a model.' },
+  'openai-compatible': { label: 'OpenAI-compatible endpoint', endpoint: '', needsKey: false, cloud: false, auth: 'Optional API key', auth_note: 'Any server that implements /models and /chat/completions (vLLM, LiteLLM, OpenRouter, llama.cpp…). Add a key only if the server requires one.' },
 } as const;
 export type ProviderKind = keyof typeof KINDS;
 export interface Provider { id: string; name: string; kind: ProviderKind; endpoint: string; model?: string; allow_cloud?: boolean; enabled: boolean }
@@ -81,17 +81,22 @@ export function setDefaults(d: { default?: string; features?: { ask?: string; ex
   if (d.default) c.default = d.default; if (d.features) c.features = { ...c.features, ...d.features };
   saveConfig(c); return listProviders();
 }
-export const getProvider = (id?: string, feature?: 'ask' | 'extract'): Provider => {
+export const getProvider = (id?: string, feature?: 'ask' | 'extract', allowDisabled = false): Provider => {
   const c = loadConfig(), pid = id ?? (feature ? c.features[feature] : undefined) ?? c.default, p = c.providers.find((x) => x.id === pid);
   if (!p) throw err('AI_NO_PROVIDER', 'No AI provider is configured. Add one under Assistant → Providers.');
-  if (!p.enabled) throw err('AI_DISABLED', `Provider "${p.name}" is disabled`);
+  if (!p.enabled && !allowDisabled) throw err('AI_DISABLED', `Provider "${p.name}" is disabled`);
   return p;
 };
 
 /* ---- adapters (real HTTP requests) ---- */
 export interface ChatMsg { role: 'system' | 'user' | 'assistant'; content: string }
 interface CallOpts { signal?: AbortSignal; timeoutMs?: number }
+/** Wraps every provider call so that an echoed credential can never reach a message, log or response. */
 async function http(p: Provider, path: string, init: RequestInit, o: CallOpts) {
+  try { return await http_(p, path, init, o); }
+  catch (e: any) { const k = secrets.get(p.id); if (k && typeof e?.message === 'string' && e.message.includes(k)) e.message = e.message.split(k).join('[redacted]'); throw e; }
+}
+async function http_(p: Provider, path: string, init: RequestInit, o: CallOpts) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(new Error('timeout')), o.timeoutMs ?? 60_000);
   o.signal?.addEventListener('abort', () => ctl.abort(new Error('cancelled')), { once: true });
   try {
@@ -121,9 +126,16 @@ export async function listModels(p: Provider, o: CallOpts = {}): Promise<string[
   return (j.data ?? []).map((m: any) => m.id).filter(Boolean).sort();
 }
 /** A real request: lists models and reports what came back. Success is never assumed. */
-export async function testProvider(p: Provider, o: CallOpts = {}) {
+export async function testProvider(p: Provider, o: CallOpts & { chat?: boolean } = {}) {
   const t0 = Date.now();
-  try { const models = await listModels(p, o); return { ok: true, ms: Date.now() - t0, models, model_ok: p.model ? models.includes(p.model) : null }; }
+  try {
+    const models = await listModels(p, o); const model_ok = p.model ? models.includes(p.model) : null;
+    if (o.chat) { // a real generation request, so a wrong model or a missing quota shows up now and not in the assistant
+      if (!p.model) throw err('AI_MODEL', 'Choose a model first'); const r = await chat(p, [{ role: 'user', content: 'Reply with the single word: ok' }], { ...o, maxTokens: 16, timeoutMs: o.timeoutMs ?? 60_000 });
+      return { ok: true, ms: Date.now() - t0, models, model_ok, chat_ok: true, reply: r.text.trim().slice(0, 80), model: r.model };
+    }
+    return { ok: true, ms: Date.now() - t0, models, model_ok };
+  }
   catch (e: any) { return { ok: false, ms: Date.now() - t0, code: e.code ?? 'AI_ERROR', error: e.message }; }
 }
 export async function chat(p: Provider, messages: ChatMsg[], o: CallOpts & { model?: string; maxTokens?: number; json?: boolean } = {}): Promise<{ text: string; model: string }> {
