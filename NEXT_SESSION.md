@@ -1,5 +1,31 @@
 # Next session
 
+## UI/product sprint — 2026-12-02 (read this first)
+**Objective:** keep improving the BrainOS interface and product features; see ROADMAP "UI/product backlog".
+
+**State at last checkpoint (all committed; `git log` shows the sprint commits):**
+* Implemented and browser-verified, native-verified where noted: Quick Capture (`POST /api/capture`, ⌘⇧N dialog — native verified opening/saving),
+  keyboard registry + Settings reference, pins/recents/search history (`prefs`, device-local `/api/ui-state`), Spotlight home + commands,
+  Knowledge → Memories mode, Daily Review, relationship explorer + contextual Actions menus, Sessions continuity (start/checkpoint/readiness/compare),
+  Memory Inbox triage workspace (batch, duplicates, related), Knowledge import (preview/commit), project Knowledge/Milestones/Activity tabs,
+  Activity feed, New-memory draft recovery, Overview customization, AI Connections troubleshooting tab, adaptive toolbar "More" menu.
+* Tests: `npm test` → see CHANGELOG/last run: 196 tests, 194 pass, 0 fail, 2 skipped (Ollama).
+* Not verified natively: ⌘↵ inside the capture dialog (the test harness' synthetic key did not submit; Save button works), window dragging,
+  1920×1080 (screen is 1512×949), light theme on the new screens (light was only checked on Overview/AI Connections earlier).
+* Known gaps / next actions (highest value first):
+  1. Native QA of the remaining new screens in light theme and at 900×600 (Sessions detail, Inbox detail, Import, Daily Review).
+  2. Autosave for *editing* an existing memory is deliberately NOT implemented (vault write needs optimistic-concurrency conflict UX);
+     only New-memory draft recovery exists (device-local).
+  3. "Switch workspace" (multiple vaults) is not supported by the backend; not exposed.
+  4. Tasks as a first-class screen (tasks live in each project's TASKS.md; Daily Review and project tabs show them).
+  5. Pins/recents are device-local (not synced); decide whether to move them into the vault.
+* Commands: `npm test`; `npx tsc -p tsconfig.json`; `zsh /tmp/restart-ui.sh` (review server on :7971 against the example vault; recreate if /tmp was cleared:
+  `BRAINOS_HOME=<tmp> node bin/brain.js --vault <vault> ui --port 7971`); `macos/build-app.sh` installs the native app.
+* Uncommitted work: none at the time of writing (check `git status`).
+
+---
+
+
 ## Current objective
 All milestones M1–M17 have an implementation. Remaining work is what each milestone lists as open (ROADMAP.md); the
 highest-value items need the owner or hardware:

@@ -100,6 +100,7 @@ async function openCapture(kind, preset) {
 registerKey({ id: 'search', combo: 'mod+k', label: 'Search and commands', group: 'Search', always: true, run: () => (document.getElementById('spot').hidden ? window.spotlight?.open() : window.spotlight?.close()) });
 registerKey({ id: 'commands', combo: 'mod+shift+p', label: 'Command palette', group: 'Search', always: true, run: () => window.spotlight?.open('>') });
 registerKey({ id: 'capture', combo: 'mod+shift+n', label: 'Quick capture', group: 'Create', always: true, run: () => openCapture() });
+registerKey({ id: 'task', combo: 'mod+shift+t', label: 'Quick task', group: 'Create', always: true, run: () => openCapture('task') });
 registerKey({ id: 'sidebar', combo: 'mod+b', label: 'Show or hide sidebar', group: 'View', run: () => setCollapsed(!isCollapsed()) });
 registerKey({ id: 'inspector', combo: 'mod+alt+i', label: 'Show or hide inspector', group: 'View', always: true, run: () => { if (!document.getElementById('inspbtn').hidden) setInspector(!isInspectorOff()); } });
 registerKey({ id: 'save', combo: 'mod+s', label: 'Save the current form', group: 'Edit', always: true, run: () => { const b = document.querySelector('#esave, #save'); if (b && !b.disabled && b.offsetParent) b.click(); } });

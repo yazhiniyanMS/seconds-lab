@@ -17,10 +17,12 @@
       { g: 'Commands', t: 'Capture a link', ic: 'new', run: () => openCapture('link') },
       { g: 'Commands', t: 'Import notes (Markdown, JSON, CSV)', ic: 'manuals', run: () => go('import') },
       { g: 'Commands', t: 'New memory', ic: 'new', m: comboLabel('mod+n'), run: () => go('new') },
+      { g: 'Commands', t: 'Open most recent session', ic: 'sessions', run: async () => { const r = await api('/api/sessions?limit=1').catch(() => null); const x = r?.sessions?.[0]; x ? go('sessions', x.id) : toast('No sessions yet'); } },
+      { g: 'Commands', t: 'Daily review', ic: 'review', run: () => go('review') },
       { g: 'Commands', t: 'Open graph', ic: 'graph', m: comboLabel('mod+3'), run: () => go('graph') },
       { g: 'Commands', t: 'Open settings', ic: 'settings', m: comboLabel('mod+8'), run: () => go('settings') },
     ];
-    for (const [k, l] of NAV_ALL) if (!['graph', 'settings'].includes(k)) c.push({ g: 'Commands', t: 'Go to ' + l, ic: k, run: () => go(k) });
+    for (const [k, l] of NAV_ALL) if (!['graph', 'settings', 'review'].includes(k)) c.push({ g: 'Commands', t: 'Go to ' + l, ic: k, run: () => go(k) });
     c.push({ g: 'Commands', t: 'Toggle sidebar', ic: 'sidebar', m: comboLabel('mod+b'), run: () => setCollapsed(!isCollapsed()) });
     for (const [v, l] of [['system', 'Match system'], ['light', 'Light'], ['dark', 'Dark']]) c.push({ g: 'Commands', t: 'Appearance: ' + l, ic: 'settings', run: () => { try { localStorage.setItem('brain-theme', v); } catch { /* storage blocked */ } applyAppearance(); } });
     return c;

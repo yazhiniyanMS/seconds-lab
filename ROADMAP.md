@@ -20,3 +20,10 @@
 | M15 Browser extensions | **done (not browser-tested)** — MV3 extension, minimal permissions, proposals only; tested against the live API |
 | M16 Self-hosted infrastructure | **done (host-side untested)** — relay token gating, stats/metrics, consistent backup/restore, migration, Docker/compose/Caddy/systemd files, docs |
 | M17 Developer ecosystem | **done** — OpenAPI 3.1 from the tool registry, versioned JSON Schemas validated against real vaults, plugin test harness, compatibility policy, developer guide |
+
+
+## UI/product backlog (2026-12-02)
+* Tasks screen across projects; task due dates need a data-model decision.
+* Native QA matrix in light theme at 900×600; keyboard-only walkthrough of every screen.
+* Sync pins/recents via the vault (decision pending, see DECISIONS.md).
+* Multi-vault "switch workspace" (needs backend support).

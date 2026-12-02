@@ -144,3 +144,17 @@ built, run and tested without a hand-maintained `.xcodeproj`. Device/App Store b
 and an Xcode project; sources and the protocol package are structured for that. Secrets use the Keychain, falling back to
 a complete-file-protection file only when a developer build lacks keychain entitlements.
 
+
+
+## 2026-12-02 — UI/product sprint decisions
+* **Device-local preferences.** Pins, recents, search history, review state, overview layout and drafts live in `/api/ui-state`
+  (`~/.brainos/ui-state/<vault>.json`, 64 KB cap), not in the vault: they are per-device conveniences and must never create
+  sync conflicts or leak into agents. Trade-off: they do not follow the user to other devices.
+* **Capture goes through the Memory Inbox.** `POST /api/capture` creates a proposal (or, for a one-line task with a project,
+  appends to TASKS.md). Nothing becomes a memory without the review step; captures are attributed `via: quick capture`.
+* **Import never writes memories directly.** Markdown/text go to `inbox/raw` (never overwriting), JSON/CSV rows become proposals; duplicates
+  (≥ 0.8 similarity or repeated in the file) are skipped by default and always reported.
+* **No autosave of vault edits.** Only New-memory draft recovery (local). Editing an existing memory already uses optimistic concurrency;
+  silent autosave could hide conflicts.
+* **Views outside index.html** register in `EXTRA_VIEWS` (keys.js) and are merged into the router table before the first route.
+* **Shortcut registry** (`registerKey`) rejects duplicate combos; the Settings reference is generated from it.

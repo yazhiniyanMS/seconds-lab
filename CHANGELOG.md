@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased — product transformation sprint (2026-12-02)
+* Quick Capture (⌘⇧N, ⌘⇧T for a task) with `POST /api/capture`; keyboard registry (no duplicate shortcuts) and a reference in Settings.
+* Pins, recents and search history (device-local); sidebar "Pinned"; Spotlight home with commands (capture, task, import, recent session, review).
+* Knowledge → Memories mode (filters, sort, compact rows, preview, multi-select, context menu); relationship explorer and contextual Actions menus.
+* Daily Review; Overview with recent decisions/activity and customization; Activity feed (categories, day groups, dismiss).
+* Sessions: start, save checkpoints (`POST /api/sessions`, `/api/session/:id/checkpoint`), evidence-based handoff readiness, compare two sessions.
+* Memory Inbox triage workspace (batch approve/reject with safeguards, duplicates, related memories, project/tags).
+* Knowledge import (`/api/import/preview|commit`): Markdown, text, JSON, CSV with validation and duplicate detection.
+* Project tabs: Knowledge, Milestones & blockers, Activity. AI Connections: Troubleshooting. New-memory draft recovery.
+* Toolbar actions overflow into a "More" menu when space is short.
+
 ## Unreleased — macOS design language (second redesign)
 * Native window chrome: transparent unified title bar, page drawn under it, drag regions, traffic-light safe area.
 * Apple-style tokens (graphite/mint, light + dark), system font stack, 24px titles, hairline separators, soft elevation only

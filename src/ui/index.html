@@ -432,9 +432,12 @@ V.vault = async (path) => {
   const f = await api('/api/file?path=' + encodeURIComponent(path));
   prefs.track({ key: 'doc:' + path, kind: 'doc', id: path, title: (/^title:\s*(.+)$/m.exec((/^---\n([\s\S]*?)\n---/.exec(f.text) || [])[1] || '') || [])[1]?.replace(/^["']|["']$/g, '') || path.split('/').pop() });
   const fmm = /^---\n([\s\S]*?)\n---\n?/.exec(f.text);
-  $('#doc').innerHTML = h`<div class="dochead"><span class="mono-wrap dim">${path}</span><span class="row"><button id="edit" type="button">Edit</button><button id="mv" type="button">Rename / move</button><button class="danger" id="arc" type="button">Archive</button></span></div>
+  $('#doc').innerHTML = h`<div class="dochead"><span class="mono-wrap dim">${path}</span><span class="row"><button id="dmore" type="button" aria-haspopup="menu">Actions</button><button id="edit" type="button">Edit</button><button id="mv" type="button">Rename / move</button><button class="danger" id="arc" type="button">Archive</button></span></div>
    ${fmm ? ui.expand('Frontmatter', 'metadata of this file', h`<div class="fm" style="margin:0">${fmm[1]}</div>`) : ''}<div class="md" id="view">${raw(md(f.text))}</div>
     <div id="editor" hidden><textarea id="txt" rows="28" aria-label="File contents">${f.text}</textarea><div class="row" style="margin-top:8px"><button class="primary" id="save" type="button">Save</button><button id="cancel" type="button">Cancel</button><span class="hint">Saved atomically; external changes since opening are detected.</span></div></div>`;
+  $('#dmore').onclick = (e) => { const r = e.currentTarget.getBoundingClientRect(); const ttl = (/^#\s+(.+)$/m.exec(f.text) || [])[1] || path.split('/').pop();
+    ui.menu(r.left, r.bottom + 4, [['Copy link', () => navigator.clipboard?.writeText(`${location.origin}${location.pathname}#/vault/${encodeURIComponent(path)}`).then(() => toast('Link copied'), () => toast('Copy failed', true))],
+      ['Create task from this document…', () => openCapture('task', { text: 'Review: ' + ttl })], ['Find related knowledge', () => go('search', ttl)]]); };
   $('#edit').onclick = () => { $('#view').hidden = true; $('#editor').hidden = false; };
   $('#cancel').onclick = () => { $('#view').hidden = false; $('#editor').hidden = true; };
   $('#save').onclick = act(async () => { await api('/api/file', { method: 'PUT', body: { path, text: $('#txt').value, expected: f.text } }); toast('Saved and re-indexed'); V.vault(path); });
@@ -492,7 +495,7 @@ V.projects = async (slug) => {
     return;
   }
   const [p] = await Promise.all([api('/api/project/' + slug), prefs.load()]);
-  M(h`<h1>${p.meta.name} <span class="tag">${p.meta.status}</span><span class="sub">${p.meta.description || ''}</span><button id="pin" type="button" aria-pressed="false">Favorite</button></h1>
+  M(h`<h1>${p.meta.name} <span class="tag">${p.meta.status}</span><span class="sub">${p.meta.description || ''}</span><button id="pin" type="button" aria-pressed="false">Favorite</button><button id="pmore" type="button" aria-haspopup="menu">Actions</button></h1>
    <div class="cols"><div>
     <h2>Status</h2><div class="md">${raw(md(p.status))}</div>
     <details><summary class="dim">Update status</summary><textarea id="st" rows="5"></textarea><input id="nx" placeholder="next actions, separated by ;" style="width:100%;margin:4px 0"><button id="sst">Save status</button></details>
@@ -523,6 +526,11 @@ V.projects = async (slug) => {
   $('#main .page').append(rm); tabifyProject(slug);
   { const key = 'project:' + slug, item = { key, kind: 'project', id: slug, title: p.meta.name, type: 'project' }, sync = () => { const on = prefs.isPinned(key); $('#pin').textContent = on ? 'Unfavorite' : 'Favorite'; $('#pin').setAttribute('aria-pressed', String(on)); };
     prefs.track(item); sync(); $('#pin').onclick = async () => { prefs.isPinned(key) ? await prefs.unpin(key) : await prefs.pin(item); sync(); }; }
+  $('#pmore').onclick = (e) => { const r = e.currentTarget.getBoundingClientRect();
+    ui.menu(r.left, r.bottom + 4, [['Copy link', () => navigator.clipboard?.writeText(`${location.origin}${location.pathname}#/projects/${slug}`).then(() => toast('Link copied'), () => toast('Copy failed', true))],
+      ['Add a task…', () => openCapture('task', { project: slug, text: '' })], ['Capture a note here…', () => openCapture('note', { project: slug })],
+      ['Start a session…', async () => { const o = await ui.askText('Objective of the new session'); if (!o) return; const s_ = await api('/api/sessions', { method: 'POST', body: { project: slug, objective: o } }); go('sessions', s_.id); }],
+      ['Search this project', () => go('search', 'project:' + slug)]]); };
   $('#prm').onclick = act(async () => { const c = await ui.askText(`Type "${slug}" to remove this project from the vault`); if (c !== slug) return; const r = await api(`/api/project/${slug}/remove`, { method: 'POST', body: { confirm: c } }); toast(`Archived to ${r.archived_to}`); go('projects'); });
 };
 
