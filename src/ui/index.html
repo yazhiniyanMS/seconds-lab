@@ -10,6 +10,7 @@
 <script src="/ui/spotlight.js"></script>
 <script src="/ui/keys.js"></script>
 <script src="/ui/knowledge.js"></script>
+<script src="/ui/review.js"></script>
 <link rel="stylesheet" href="/ui/graph.css">
 <script src="/ui/graph-core.js"></script>
 <script src="/ui/graph.js"></script>
@@ -712,7 +713,7 @@ V.settings = async () => {
 };
 
 (async () => {
-  route();
+  Object.assign(V, EXTRA_VIEWS); route();
   try { const s = await api('/api/status'); counts.inbox = s.inbox || ''; counts.sync = s.sync.conflicts || ''; const f = $('#foot'); if (f) f.textContent = `${s.graph.neurons} memories · ${s.graph.documents} docs`; } catch { /* unauthorized handled by route */ }
 })();
 </script>

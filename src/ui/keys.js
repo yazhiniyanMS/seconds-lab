@@ -3,6 +3,9 @@
    (pins, recents, search history — stored through /api/ui-state, never in the vault), and Quick Capture.
    Loaded after ui.js; uses api/go/toast/h/icon at call time. */
 
+/* Views defined outside index.html register here and are merged into the router table (V). */
+const EXTRA_VIEWS = {};
+
 /* ---------- Keyboard registry ---------- */
 const KEYS = [];
 const isMac = /Mac/.test(navigator.platform);
