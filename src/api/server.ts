@@ -224,6 +224,8 @@ export async function startApi(brain: Brain, opts: { port?: number; host?: strin
   on('POST', '/api/file/archive', (_q, b) => { const t = brain.vault.softDelete(b.path); brain.indexer.scan(); return { archived_to: t }; });
   on('GET', '/api/projects', () => brain.projects.list());
   on('POST', '/api/projects', (_q, b) => brain.projects.create(b));
+  // All tasks across projects (read from each project's TASKS.md): the data behind the Tasks screen.
+  on('GET', '/api/tasks', () => brain.projects.list().map((p: any) => ({ project: p.slug, name: p.name, status: p.status, tasks: brain.projects.tasks(p.slug) })).filter((p: any) => p.tasks.length || p.status === 'active'));
   on('GET', '/api/project/([a-z0-9-]+)', (_q, _b, m) => ({ ...brain.projects.status(m[1]), tasks: brain.projects.tasks(m[1]),
     manuals: brain.db.prepare(`SELECT DISTINCT path, title FROM docs WHERE project = ? AND kind = 'manual'`).all(m[1]),
     docs: ['ARCHITECTURE.md', 'ROADMAP.md', 'DECISIONS.md', 'HISTORY.md'].map((f) => ({ file: f, text: brain.vault.exists(`projects/${m[1]}/${f}`) ? parseFrontmatter(brain.vault.read(`projects/${m[1]}/${f}`)).body : '' })) }));

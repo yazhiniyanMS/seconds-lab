@@ -55,3 +55,8 @@ test('a person can start a session and save checkpoints; ended sessions reject t
   await post(`/api/session/${id}/end`, {});
   assert.equal((await post(`/api/session/${id}/checkpoint`, { state: 'late' })).status, 409);
 });
+
+test('GET /api/tasks aggregates tasks across projects', async () => {
+  const r: any = await new Promise((res, rej) => { const q = request({ host: '127.0.0.1', port, method: 'GET', path: '/api/tasks', headers: { host: `127.0.0.1:${port}`, authorization: `Bearer ${api.token}` } }, (resp) => { let t = ''; resp.on('data', (c) => (t += c)); resp.on('end', () => res(JSON.parse(t))); }); q.on('error', rej); q.end(); });
+  const cap = r.find((p: any) => p.project === 'cap'); assert.ok(cap); assert.ok(cap.tasks.some((t: any) => t.text === 'Write the capture docs' && t.done === false));
+});

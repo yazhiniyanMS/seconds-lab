@@ -15,6 +15,7 @@
 <script src="/ui/inbox.js"></script>
 <script src="/ui/import.js"></script>
 <script src="/ui/activity.js"></script>
+<script src="/ui/tasks.js"></script>
 <link rel="stylesheet" href="/ui/graph.css">
 <script src="/ui/graph-core.js"></script>
 <script src="/ui/graph.js"></script>
@@ -498,7 +499,7 @@ V.projects = async (slug) => {
   M(h`<h1>${p.meta.name} <span class="tag">${p.meta.status}</span><span class="sub">${p.meta.description || ''}</span><button id="pin" type="button" aria-pressed="false">Favorite</button><button id="pmore" type="button" aria-haspopup="menu">Actions</button></h1>
    <div class="cols"><div>
     <h2>Status</h2><div class="md">${raw(md(p.status))}</div>
-    <details><summary class="dim">Update status</summary><textarea id="st" rows="5"></textarea><input id="nx" placeholder="next actions, separated by ;" style="width:100%;margin:4px 0"><button id="sst">Save status</button></details>
+    <details><summary class="dim">Update status</summary><textarea id="st" rows="5" aria-label="Current state"></textarea><input id="nx" aria-label="Next actions, separated by semicolons" placeholder="next actions, separated by ;" style="width:100%;margin:4px 0"><button id="sst">Save status</button></details>
     <h2>Tasks (${p.open_tasks.length} open, ${p.done_tasks} done)</h2><div class="list">${p.tasks.map((t) => h`<div><label><input type="checkbox" data-t="${t.text}" ${t.done ? 'checked' : ''}> ${t.text}</label></div>`)}</div>
     <div class="row" style="margin-top:6px"><input id="nt" placeholder="New task" style="flex:1"><button id="at">Add</button></div>
     <h2>Decisions</h2><div class="list">${p.decisions.map((d) => h`<div><a data-neuron="${d.id}">${d.title}</a> <span class="faint">${d.status} · ${day(d.updated)}</span></div>`)}${p.decisions.length ? '' : raw('<div class="empty">No decision memories.</div>')}</div>

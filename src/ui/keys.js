@@ -90,7 +90,7 @@ async function openCapture(kind, preset) {
       captureDraft = { kind: captureDraft.kind, text: '', url: '', project: '', tags: '' }; d.close(); d.remove();
       toast(r.destination === 'inbox' ? 'Saved to Memory Inbox' : `Task added to ${r.project}`);
       if (r.destination === 'inbox') { counts.inbox = (counts.inbox || 0) + 1; refreshChrome(); }
-      if (/^#\/(inbox|overview)?$/.test(location.hash) || location.hash === '') route();
+      if (/^#\/(inbox|overview|tasks|review)?$/.test(location.hash) || location.hash === '') route();
     } catch (ex) { err.textContent = ex.message; err.hidden = false; btn.disabled = false; }
   };
   d.showModal(); sync(); (captureDraft.kind === 'link' && !captureDraft.url ? $$('#cp-url') : tx).focus();
