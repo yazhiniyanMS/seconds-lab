@@ -90,23 +90,40 @@ export class Projects {
     this.brain.indexer.indexPath(p);
   }
 
-  tasks(slug: string): { line: number; done: boolean; text: string }[] {
+  /**
+   * Tasks are Markdown checkboxes. Optional metadata lives in readable tokens at the end of the line:
+   * `[due:2026-12-10] [p:high] [goal:n_abc] [after:Other task text]`. `text` keeps the full line (backward compatible);
+   * `title` is the text without tokens.
+   */
+  tasks(slug: string): { line: number; done: boolean; text: string; title: string; due?: string; priority?: string; goal?: string; after?: string }[] {
     const p = `projects/${slug}/TASKS.md`;
     if (!this.vault.exists(p)) return [];
     return this.vault.read(p).split('\n').map((l, i) => ({ l, i })).filter(({ l }) => /^\s*[-*] \[[ xX]\] /.test(l))
-      .map(({ l, i }) => ({ line: i + 1, done: /\[[xX]\]/.test(l), text: l.replace(/^\s*[-*] \[[ xX]\] /, '').trim() }));
+      .map(({ l, i }) => { const text = l.replace(/^\s*[-*] \[[ xX]\] /, '').trim(); return { line: i + 1, done: /\[[xX]\]/.test(l), text, ...parseTaskTokens(text) }; });
   }
 
-  /** Add a task, or set done state of the first task whose text contains `match`. */
-  updateTask(slug: string, op: { add?: string; match?: string; done?: boolean; note?: string }, actor = 'user') {
+  /** Add a task (optionally with due/priority/goal/after), set done state, edit text/metadata, or remove the first task whose text contains `match`. */
+  updateTask(slug: string, op: { add?: string; match?: string; done?: boolean; note?: string; text?: string; due?: string | null; priority?: string | null; goal?: string | null; after?: string | null; remove?: boolean }, actor = 'user') {
     const p = `projects/${slug}/TASKS.md`;
     this.meta(slug);
     let lines = (this.vault.exists(p) ? this.vault.read(p) : `# Tasks\n\n`).split('\n');
     let changed: string;
     if (op.add) {
       if (op.add.includes('\n')) throw err('VALIDATION', 'task must be one line');
-      lines = [...lines.filter((l, i) => i < lines.length - 1 || l !== ''), `- [ ] ${op.add}`, ''];
-      changed = `task added: ${op.add}`;
+      const line = withTokens(op.add, op);
+      lines = [...lines.filter((l, i) => i < lines.length - 1 || l !== ''), `- [ ] ${line}`, ''];
+      changed = `task added: ${line}`;
+    } else if (op.match && (op.remove || op.text !== undefined || op.due !== undefined || op.priority !== undefined || op.goal !== undefined || op.after !== undefined) && op.done === undefined) {
+      const idx = lines.findIndex((l) => /^\s*[-*] \[[ xX]\] /.test(l) && l.toLowerCase().includes(op.match!.toLowerCase()));
+      if (idx < 0) throw err('NOT_FOUND', `No task matching "${op.match}"`);
+      const box = /\[[xX]\]/.test(lines[idx]) ? '[x]' : '[ ]', cur = lines[idx].replace(/^\s*[-*] \[[ xX]\] /, '').trim();
+      if (op.remove) { lines.splice(idx, 1); changed = `task removed: ${cur}`; }
+      else {
+        const t0 = parseTaskTokens(cur), base = op.text !== undefined ? op.text : t0.title;
+        if (op.text !== undefined && (!op.text.trim() || op.text.includes('\n'))) throw err('VALIDATION', 'task text must be one non-empty line');
+        const merged = withTokens(base, { due: op.due === undefined ? t0.due : op.due, priority: op.priority === undefined ? t0.priority : op.priority, goal: op.goal === undefined ? t0.goal : op.goal, after: op.after === undefined ? t0.after : op.after });
+        lines[idx] = `- ${box} ${merged}`; changed = `task edited: ${merged}`;
+      }
     } else if (op.match) {
       const idx = lines.findIndex((l) => /^\s*[-*] \[[ xX]\] /.test(l) && l.toLowerCase().includes(op.match!.toLowerCase()));
       if (idx < 0) throw err('NOT_FOUND', `No task matching "${op.match}"`);
@@ -123,4 +140,19 @@ export class Projects {
     const rows = this.brain.db.prepare(`SELECT path, title, frontmatter FROM docs WHERE project = ? AND kind = 'handoff' AND ord = 0 ORDER BY path DESC`).all(slug) as any[];
     return rows.map((r) => { const fm = r.frontmatter ? JSON.parse(r.frontmatter) : {}; return { path: r.path, title: r.title, date: fm.date, agent: fm.agent }; });
   }
+}
+
+const TOKEN = /\s*\[(due|p|goal|after):([^\]]*)\]/g;
+export function parseTaskTokens(text: string): { title: string; due?: string; priority?: string; goal?: string; after?: string } {
+  const out: any = {}; const title = text.replace(TOKEN, (_m, k: string, v: string) => { out[k === 'p' ? 'priority' : k] = v.trim(); return ''; }).trim();
+  return { title, ...out };
+}
+function withTokens(title: string, m: { due?: string | null; priority?: string | null; goal?: string | null; after?: string | null }): string {
+  const t = title.replace(TOKEN, '').trim();
+  if (!t || t.includes('\n')) throw err('VALIDATION', 'task must be one non-empty line');
+  if (m.due && !/^\d{4}-\d{2}-\d{2}$/.test(m.due)) throw err('VALIDATION', 'due must be YYYY-MM-DD');
+  if (m.priority && !['low', 'normal', 'high'].includes(m.priority)) throw err('VALIDATION', 'priority must be low, normal or high');
+  if (m.goal && !/^[\w-]+$/.test(m.goal)) throw err('VALIDATION', 'invalid goal id');
+  if (m.after && /[\]\n]/.test(m.after)) throw err('VALIDATION', 'invalid dependency');
+  return [t, m.due ? `[due:${m.due}]` : '', m.priority && m.priority !== 'normal' ? `[p:${m.priority}]` : '', m.goal ? `[goal:${m.goal}]` : '', m.after ? `[after:${m.after}]` : ''].filter(Boolean).join(' ');
 }

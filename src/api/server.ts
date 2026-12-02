@@ -27,6 +27,7 @@ import { validateRel } from '../neurons/schema.ts';
 import { discoverModels, MODEL_PROFILES } from '../search/embeddings.ts';
 import { loadUiState, saveUiState } from '../vault/uistate.ts';
 import { CATEGORIES } from '../context/context.ts';
+import { KINDS, createRecord, listRecords, detail as recordDetail, updateRecord, addLog, setDone, archiveRecord, type Kind } from '../records/records.ts';
 import { previewImport, commitImport } from '../inbox/import.ts';
 import { importRepo, reindexProject, removeProject, codeSummary } from '../projects/lifecycle.ts';
 import { generateManuals, GENERATORS } from '../projects/generators.ts';
@@ -119,6 +120,15 @@ export async function startApi(brain: Brain, opts: { port?: number; host?: strin
   on('GET', '/api/presets', () => brain.context.presets());
   on('GET', '/api/neurons', (q) => brain.neurons.list({ type: q.get('type') || undefined, project: q.get('project') || undefined, status: q.get('status') || undefined, limit: Number(q.get('limit') ?? 100) }));
   on('POST', '/api/neurons', (_q, b) => brain.neurons.create(b, USER));
+  // Personal records (goals, milestones, people, health, learning, research): see src/records/records.ts.
+  const kindOk = (k: string): Kind => { if (!(KINDS as readonly string[]).includes(k)) throw new BrainError('VALIDATION', `kind must be one of ${KINDS.join(', ')}`); return k as Kind; };
+  on('GET', '/api/records', (q) => listRecords(brain, kindOk(q.get('kind') ?? ''), { status: q.get('status') || undefined, q: q.get('q') || undefined, project: q.get('project') || undefined }));
+  on('POST', '/api/records', (_q, b) => createRecord(brain, kindOk(String(b?.kind ?? '')), b ?? {}, USER));
+  on('GET', '/api/record/([\\w]+)', (_q, _b, m) => recordDetail(brain, m[1]));
+  on('PATCH', '/api/record/([\\w]+)', (_q, b, m) => updateRecord(brain, m[1], b?.patch ?? {}, b?.expected_updated, USER));
+  on('POST', '/api/record/([\\w]+)/log', (_q, b, m) => addLog(brain, m[1], String(b?.section ?? 'Notes'), String(b?.text ?? ''), USER));
+  on('POST', '/api/record/([\\w]+)/done', (_q, b, m) => setDone(brain, m[1], b?.done !== false, USER));
+  on('DELETE', '/api/record/([\\w]+)', (_q, _b, m) => archiveRecord(brain, m[1]));
   // Quick capture: preserve an idea in as few steps as possible. Everything lands in the Memory Inbox for review,
   // except a task assigned to a project, which goes straight onto that project's task list.
   on('POST', '/api/import/preview', (_q, b) => previewImport(brain, b?.files));
