@@ -33,8 +33,8 @@ const NAV_GROUPS = [
   ['System', [['sync', 'Sync & Devices'], ['ai', 'AI Connections'], ['settings', 'Settings']]],
 ];
 const NAV_ALL = NAV_GROUPS.flatMap(([, items]) => items);
-const isCollapsed = () => { try { return localStorage.getItem('brain-nav') === 'collapsed'; } catch { return false; } };
-function setCollapsed(on) { try { localStorage.setItem('brain-nav', on ? 'collapsed' : 'open'); } catch { /* storage blocked */ } $('#app').classList.toggle('collapsed', on); const b = $('#navtoggle'); if (b) { b.setAttribute('aria-label', on ? 'Show sidebar' : 'Hide sidebar'); b.title = on ? 'Show sidebar (⌘B)' : 'Hide sidebar (⌘B)'; } }
+const isCollapsed = () => appearance.get('nav', 'open') === 'collapsed';
+function setCollapsed(on) { appearance.set('nav', on ? 'collapsed' : 'open'); $('#app').classList.toggle('collapsed', on); const b = $('#navtoggle'); if (b) { b.setAttribute('aria-label', on ? 'Show sidebar' : 'Hide sidebar'); b.title = on ? 'Show sidebar (⌘B)' : 'Hide sidebar (⌘B)'; } }
 function renderNav(cur, counts = {}, version = '') {
   $('#nav').innerHTML = h`<div class="brand"><span>${icon('logo', 20)}</span><span class="bt">BrainOS</span></div>
     ${NAV_GROUPS.map(([label, items]) => h`<div class="nav-group" role="group" aria-label="${label}"><div class="nav-label">${label}</div>

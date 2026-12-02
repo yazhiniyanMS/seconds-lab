@@ -24,7 +24,7 @@
     ];
     for (const [k, l] of NAV_ALL) if (!['graph', 'settings', 'review'].includes(k)) c.push({ g: 'Commands', t: 'Go to ' + l, ic: k, run: () => go(k) });
     c.push({ g: 'Commands', t: 'Toggle sidebar', ic: 'sidebar', m: comboLabel('mod+b'), run: () => setCollapsed(!isCollapsed()) });
-    for (const [v, l] of [['system', 'Match system'], ['light', 'Light'], ['dark', 'Dark']]) c.push({ g: 'Commands', t: 'Appearance: ' + l, ic: 'settings', run: () => { try { localStorage.setItem('brain-theme', v); } catch { /* storage blocked */ } applyAppearance(); } });
+    for (const [v, l] of [['system', 'Match system'], ['light', 'Light'], ['dark', 'Dark']]) c.push({ g: 'Commands', t: 'Appearance: ' + l, ic: 'settings', run: () => { appearance.set('theme', v); applyAppearance(); } });
     return c;
   }
   async function load() {

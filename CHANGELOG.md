@@ -9,7 +9,8 @@
 * Memory Inbox triage workspace (batch approve/reject with safeguards, duplicates, related memories, project/tags).
 * Knowledge import (`/api/import/preview|commit`): Markdown, text, JSON, CSV with validation and duplicate detection.
 * Project tabs: Knowledge, Milestones & blockers, Activity. AI Connections: Troubleshooting. New-memory draft recovery.
-* Toolbar actions overflow into a "More" menu when space is short.
+* Toolbar actions overflow into a "More" menu when space is short. New Tasks screen (`GET /api/tasks`).
+* Theme, accent and sidebar state persist through device-local ui-state (the native web view does not keep localStorage).
 
 ## Unreleased — macOS design language (second redesign)
 * Native window chrome: transparent unified title bar, page drawn under it, drag regions, traffic-light safe area.

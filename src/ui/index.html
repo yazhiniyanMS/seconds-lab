@@ -109,7 +109,7 @@ async function route() {
   guard = null; lastHash = location.hash;
   const [, view = 'overview', arg] = location.hash.split('/');
   if (unmountView) { try { unmountView(); } catch { /* ignore */ } unmountView = null; }
-  await prefs.load();
+  await prefs.load(); if (!window.__appearanceApplied) { window.__appearanceApplied = true; applyAppearance(); }
   nav(view);
   const gen = ++routeGen;
   if (!FLUSH.has(view)) setTimeout(() => { if (gen === routeGen && !$('#main .page')) renderPage(ui.loading(), view); }, 200); // only if the view is slow
@@ -120,7 +120,7 @@ async function route() {
 const ACCENTS = { mint: ['#8EBFA6', '#486F58'], slate: ['#9FB2D0', '#47618A'], terracotta: ['#D39A80', '#9A5338'], amber: ['#D4B06A', '#7A5D18'], mono: ['#C4CAC5', '#3D443F'] };
 function applyAppearance() {
   let theme = 'system', accent = 'mint';
-  try { theme = localStorage.getItem('brain-theme') || 'system'; accent = localStorage.getItem('brain-accent') || 'mint'; } catch { /* storage blocked */ }
+  theme = appearance.get('theme', 'system'); accent = appearance.get('accent', 'mint');
   const r = document.documentElement;
   if (theme === 'system') r.removeAttribute('data-theme'); else r.setAttribute('data-theme', theme);
   for (const p of ['--acc', '--acc-hover', '--acc-bg']) r.style.removeProperty(p);
@@ -735,7 +735,7 @@ V.ai = async (tab = 'overview') => {
 };
 V.settings = async () => {
   const s = await api('/api/settings');
-  let th = 'system', ac = 'mint'; try { th = localStorage.getItem('brain-theme') || 'system'; ac = localStorage.getItem('brain-accent') || 'mint'; } catch { /* storage blocked */ }
+  let th = 'system', ac = 'mint'; th = appearance.get('theme', 'system'); ac = appearance.get('accent', 'mint');
   M(h`<h1>Settings <span class="sub">Appearance, search models, context presets and vault configuration.</span></h1>
    <h2>Appearance <span class="faint">this browser only</span></h2><div class="row">
     <label class="f">Theme<select id="theme">${['system', 'light', 'dark'].map((t) => h`<option value="${t}" ${t === th ? 'selected' : ''}>${t[0].toUpperCase() + t.slice(1)}</option>`)}</select></label>
@@ -749,9 +749,9 @@ V.settings = async () => {
    ${ui.expand('Vault settings', 'system/settings.yaml · synced with the vault', h`<textarea id="vs" aria-label="Vault settings (YAML)" rows="22">${s.raw}</textarea><div class="row"><button id="sv" class="primary" type="button">Save settings</button><span class="hint">Presets, ranking and limits. Invalid YAML is rejected.</span></div>`)}
    ${ui.expand('This device', '~/.brainos/device.yaml · not synced', ui.code('device.yaml (as JSON)', JSON.stringify(s.device, null, 2)))}`);
   $('#sv').onclick = act(async () => { const r = await api('/api/settings', { method: 'PUT', body: { text: $('#vs').value } }); toast(r.note); });
-  const setAp = (k, v) => { try { localStorage.setItem(k, v); } catch { /* storage blocked: applies until reload */ } applyAppearance(); };
-  $('#theme').onchange = (e) => setAp('brain-theme', e.target.value);
-  $('#accent').onchange = (e) => setAp('brain-accent', e.target.value);
+  const setAp = (k, v) => { appearance.set(k, v); applyAppearance(); };
+  $('#theme').onchange = (e) => setAp('theme', e.target.value);
+  $('#accent').onchange = (e) => setAp('accent', e.target.value);
   SearchView.renderModels($('#models'), { api, toast, esc }).catch((e) => { if (!(e instanceof StaleRender)) toast(e.message, true); });
 };
 

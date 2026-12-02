@@ -6,6 +6,12 @@
 /* Views defined outside index.html register here and are merged into the router table (V). */
 const EXTRA_VIEWS = {};
 
+/* Appearance and layout preferences: localStorage first, then the device-local ui-state (the native app's web view does not keep localStorage). */
+const appearance = {
+  get(k, d) { let v = null; try { v = localStorage.getItem('brain-' + k); } catch { /* storage blocked */ } return v || prefs.get(k, null) || d; },
+  set(k, v) { try { localStorage.setItem('brain-' + k, v); } catch { /* storage blocked */ } prefs.set({ [k]: v }); },
+};
+
 /* ---------- Keyboard registry ---------- */
 const KEYS = [];
 const isMac = /Mac/.test(navigator.platform);
