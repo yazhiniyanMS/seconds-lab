@@ -74,3 +74,8 @@ node scripts/android-e2e.ts [ios]
 
 ## Owner input required
 Signing identities (Apple, Android), a physical phone or permission to wipe the emulator, a Linux host for the relay.
+
+## Personal nav + AI Connections (latest)
+- Sidebar: `src/ui/nav-model.js` (pure) + in-place updates in `renderNav`; tests `test/nav.test.ts`.
+- AI Connections page `src/ui/ai-connections.js`; providers `src/ai/providers.ts` (Anthropic/OpenAI/Gemini/Ollama/LM Studio/compat; Keychain "BrainOS AI"); per-task models; tests `test/ai.test.ts` (mock servers).
+- Unverified: real provider accounts, Linux/Windows secret stores.
