@@ -50,3 +50,17 @@ Per client (Claude Code, Claude Desktop, Codex CLI, Cursor, VS Code, other) the 
 * No real Anthropic/OpenAI/Ollama request was made (no key/model here). Live tests remain skipped.
 * Claude Desktop, Cursor, VS Code install paths are tested with files in a temp home only, not against the real apps.
 * Not built: tool-calling/AI-driven actions beyond inbox proposals; streaming; OAuth (not offered by providers).
+
+
+---
+# Update: Connections page, Gemini, secure storage, per-task models (2026-12-02, latest)
+
+**Providers genuinely integrated (real adapters, tested against local mock servers):** Anthropic Claude API, OpenAI API, **Google Gemini API** (new: `x-goog-api-key`, `v1beta/models`, `generateContent`), Ollama, LM Studio, any OpenAI-compatible endpoint. **GitHub Copilot is not offered**: GitHub provides no supported API for third-party apps to use Copilot. (GitHub Models, a different product, can be used through the OpenAI-compatible option.)
+
+**Authentication per provider:** API key only for Anthropic, OpenAI and Gemini; none for Ollama/LM Studio; optional key for compatible servers. **No OAuth flow exists in the app**: OpenAI and Anthropic offer none to third-party apps, and Google's OAuth targets Cloud/Vertex rather than the Gemini API key flow; the wizard says this per provider and never labels a key as OAuth. Token refresh therefore does not apply; expired/revoked keys are detected from real requests (HTTP 401/403 → “Needs reconnect”) and **Reconnect** takes a new key.
+
+**Page:** `#/ai/providers` (“Settings › AI Providers › Connections”; Settings also links to it). Per provider: monogram mark (official logos are trademarks and are not bundled), authentication explanation, status from the last real request (Connected / Needs reconnect / Problem / Disconnected / Saved·not tested), Connect / Add another / Test / Models (fetched live) / Reconnect / Set default / Disconnect / Remove, account line (**Ollama: server version; key-based APIs expose no account identity, so the UI says so and shows only the key's last four characters**), local-server detection (loopback only: Ollama :11434, LM Studio :1234), first-time explainer (what/why/how/model/test) with a replayable tutorial. Per-task provider+model: Chat (Assistant, research questions) and Memory suggestions (extraction, session and research-note proposals).
+
+**Security:** credentials go to macOS Keychain (tested here), Linux Secret Service via `secret-tool`, Windows DPAPI-encrypted file, else a 0600 file; the config file stores only a `…last4` hint; keys are never returned by any endpoint, never logged, redacted from any provider error that echoes them. **Linux and Windows storage paths are implemented but have not been run on those systems.**
+
+**Tests:** `test/ai.test.ts` now 14 tests (mock-labelled): Gemini adapter, key hint, status from real requests, revoked key → needs reconnect → disconnect forgets key → reconnect works, Ollama identity, loopback-only detection, per-task models used in real requests, “no provider connected” error text. Driven in the UI against a mock Ollama: test, models, disconnect, reconnect. **Still not verified: any real provider account.**

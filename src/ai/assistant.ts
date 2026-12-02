@@ -1,6 +1,6 @@
 import { err } from '../core/errors.ts';
 import type { Brain } from '../brain.ts';
-import { chat, getProvider, isCloud, type ChatMsg, type Provider } from './providers.ts';
+import { chat, resolveFeature, isCloud, type ChatMsg, type Provider } from './providers.ts';
 
 /**
  * The assistant answers from the user's own records only. Pipeline: question → full-text/semantic search (existing hybrid
@@ -37,18 +37,18 @@ Never invent personal facts, dates, names, medical or financial details. Be conc
 export async function ask(brain: Brain, o: AskOpts) {
   const q = String(o.question ?? '').trim(); if (!q) throw err('VALIDATION', 'Ask a question');
   if (q.length > 4000) throw err('VALIDATION', 'Question is too long (4,000 characters max)');
-  const p = getProvider(o.provider, 'ask');
+  const { provider: p, model: useModel } = resolveFeature('ask', { provider: o.provider, model: o.model });
   const ctx = await buildContext(brain, { question: q, project: o.project, includeSensitive: !!o.includeSensitive, cloud: isCloud(p) });
   const sent = { records: ctx.sources.length, chars: ctx.chars, private_included: ctx.private_included, provider: p.name, cloud: isCloud(p) };
   if (o.preview) return { preview: true, sources: ctx.sources, context: ctx.context, sent };
   consent(p);
   if (!ctx.sources.length) { // nothing relevant stored: answer honestly without calling the provider or sending anything
     brain.audit.log({ actor: 'user', action: 'ai.ask', target: p.id, outcome: 'ok', detail: 'no matching records; nothing sent' });
-    return { answer: 'I could not find anything about that in your records, so I cannot answer it. Try different words or add the information as a memory.', sources: [], insufficient: true, provider: p.name, model: o.model ?? p.model, sent: { ...sent, records: 0, chars: 0 } };
+    return { answer: 'I could not find anything about that in your records, so I cannot answer it. Try different words or add the information as a memory.', sources: [], insufficient: true, provider: p.name, model: useModel, sent: { ...sent, records: 0, chars: 0 } };
   }
   const messages: ChatMsg[] = [{ role: 'system', content: SYSTEM }, { role: 'user', content: `CONTEXT:\n${ctx.context}\n\nQUESTION: ${q}` }];
   brain.audit.log({ actor: 'user', action: 'ai.ask', target: p.id, outcome: 'ok', detail: `sent ${ctx.sources.length} record(s), ${ctx.chars} chars to ${p.name}${isCloud(p) ? ' (cloud)' : ''}; question text not logged` });
-  const r = await chat(p, messages, { model: o.model, signal: o.signal, timeoutMs: o.timeoutMs });
+  const r = await chat(p, messages, { model: useModel, signal: o.signal, timeoutMs: o.timeoutMs });
   const cited = [...new Set([...r.text.matchAll(/\[(\d+)\]/g)].map((m) => +m[1]))].filter((n) => n >= 1 && n <= ctx.sources.length);
   return { answer: r.text.trim(), sources: ctx.sources, cited, insufficient: false, provider: p.name, model: r.model, sent };
 }
@@ -64,13 +64,13 @@ export interface ProposeOpts { kind?: ExtractKind; text?: string; neuron?: strin
 export async function proposeFromText(brain: Brain, o: ProposeOpts) {
   const kind = o.kind ?? 'memories';
   if (!['memories', 'decisions', 'tasks'].includes(kind)) throw err('VALIDATION', 'kind must be memories, decisions or tasks');
-  const p = getProvider(o.provider, 'extract'); consent(p);
+  const { provider: p, model: useModel } = resolveFeature('extract', { provider: o.provider, model: o.model }); consent(p);
   let text = String(o.text ?? ''), source = 'pasted text';
   if (o.neuron) { const n: any = brain.neurons.get(o.neuron); if (n.privacy !== 'normal' && n.privacy !== 'public' && isCloud(p)) throw err('AI_CONSENT', 'This record is private and cannot be sent to a cloud provider'); text = `${n.title}\n\n${n.content}`; source = `memory ${o.neuron}`; }
   if (o.session) { const s: any = brain.sessions.get(o.session); text = `Objective: ${s.objective}\n${s.state ? `State: ${s.state}\n` : ''}${s.entries.map((e: any) => `${e.type}: ${e.text}`).join('\n')}`; source = `session ${o.session}`; }
   text = text.trim(); if (!text) throw err('VALIDATION', 'Nothing to extract from: give text, a memory or a session'); if (text.length > 20000) throw err('VALIDATION', 'Text is too long (20,000 characters max)');
   brain.audit.log({ actor: 'user', action: 'ai.extract', target: p.id, outcome: 'ok', detail: `sent ${text.length} chars from ${source} to ${p.name}${isCloud(p) ? ' (cloud)' : ''}` });
-  const r = await chat(p, [{ role: 'system', content: EXTRACT_SYSTEM(kind) }, { role: 'user', content: `TEXT:\n${text}` }], { model: o.model, json: true, signal: o.signal, timeoutMs: o.timeoutMs, maxTokens: 2000 });
+  const r = await chat(p, [{ role: 'system', content: EXTRACT_SYSTEM(kind) }, { role: 'user', content: `TEXT:\n${text}` }], { model: useModel, json: true, signal: o.signal, timeoutMs: o.timeoutMs, maxTokens: 2000 });
   let items: any[]; try { const m = /\[[\s\S]*\]/.exec(r.text); items = JSON.parse(m ? m[0] : r.text); if (!Array.isArray(items)) throw 0; } catch { throw err('AI_BAD_OUTPUT', 'The model did not return a JSON list. Nothing was proposed.'); }
   const proposals: any[] = []; let dropped = 0; const hay = norm(text);
   for (const it of items.slice(0, 8)) {

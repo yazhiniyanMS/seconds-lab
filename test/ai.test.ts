@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { createServer, type Server } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { freshBrain, USER, TMP } from './helpers.ts';
-import { saveProvider, listProviders, removeProvider, testProvider, getProvider, chat, setDefaults, secrets } from '../src/ai/providers.ts';
+import { saveProvider, listProviders, removeProvider, testProvider, getProvider, chat, setDefaults, secrets, disconnectProvider, detectLocal, identity, resolveFeature } from '../src/ai/providers.ts';
 import { ask, proposeFromText } from '../src/ai/assistant.ts';
 
 process.env.BRAINOS_SECRETS = 'file';
@@ -23,6 +23,9 @@ const mock: Server = createServer((req, res) => {
     if (mode === 'hang') return; // never answers
     if (req.url === '/v1/models' || req.url === '/models') return send(200, { data: [{ id: 'm-small' }, { id: 'm-big' }] });
     if (req.url === '/api/tags') return send(200, { models: [{ name: 'llama3' }] });
+    if (req.url === '/api/version') return send(200, { version: '0.9.9' });
+    if (req.url?.startsWith('/v1beta/models?')) return send(200, { models: [{ name: 'models/gemini-x', supportedGenerationMethods: ['generateContent'] }, { name: 'models/embed-x', supportedGenerationMethods: ['embedContent'] }] });
+    if (req.url?.includes(':generateContent')) return send(200, { candidates: [{ content: { parts: [{ text: 'Gemini says LRU [1]' }] } }] });
     const user = body ? JSON.parse(body).messages?.slice(-1)[0]?.content ?? '' : '';
     if (/^TEXT:/.test(user)) return send(200, req.url === '/api/chat' ? { message: { content: JSON.stringify(mode === 'garbage' ? 'nope' : [{ type: 'decision', title: 'Adopt LRU', content: 'Use LRU eviction.', quote: 'we decided to use LRU eviction', reason: 'explicit decision', confidence: 0.9 }, { type: 'fact', title: 'Invented', content: 'Made up', quote: 'this sentence is not in the source' }]) } } : { choices: [{ message: { content: '[]' } }] });
     if (req.url === '/api/chat') return send(200, { model: 'llama3', message: { content: 'We chose LRU [1].' } });
@@ -110,4 +113,41 @@ test('mock: test with chat makes a real generation request; echoed credentials a
   saveProvider({ id: k.id, endpoint: `http://127.0.0.1:${(echo.address() as any).port}` });
   const r: any = await testProvider(getProvider(k.id)); echo.close();
   assert.equal(r.ok, false); assert.ok(!JSON.stringify(r).includes('LEAKME'), JSON.stringify(r)); assert.match(r.error, /redacted/);
+});
+
+test('mock: Gemini adapter lists only generation models, sends x-goog-api-key, and answers', async () => {
+  const g = saveProvider({ name: 'Gemini mock', kind: 'gemini', endpoint: base, api_key: 'AIza-secret-1234', model: 'gemini-x' });
+  assert.equal(g.key_hint, '…1234'); assert.ok(!JSON.stringify(listProviders()).includes('AIza-secret'));
+  const t: any = await testProvider(getProvider(g.id), { chat: true }); assert.equal(t.ok, true); assert.deepEqual(t.models, ['gemini-x']); assert.equal(t.chat_ok, true); assert.match(t.reply, /Gemini says/);
+  const c = seen.filter((x) => x.url?.includes(':generateContent')).at(-1); assert.equal(c.xkey, undefined); assert.ok(c.body.contents[0].parts[0].text);
+});
+test('mock: status comes from real requests; a revoked key shows “needs reconnect”, disconnect forgets the key, reconnect works', async () => {
+  const p = saveProvider({ name: 'Revokable', kind: 'openai-compatible', endpoint: base, api_key: 'sk-rev-0001', model: 'm-small' });
+  assert.equal((await testProvider(getProvider(p.id))).ok, true); assert.equal(listProviders().providers.find((x) => x.id === p.id)!.status!.ok, true);
+  mode = '401'; const bad: any = await testProvider(getProvider(p.id)); mode = 'ok';
+  assert.equal(bad.ok, false); const st = listProviders().providers.find((x) => x.id === p.id)!.status!; assert.equal(st.ok, false); assert.equal(st.code, 'AI_AUTH');
+  const d = disconnectProvider(p.id); assert.equal(d.enabled, false); assert.equal(secrets.get(p.id), undefined); assert.equal(d.key_hint, undefined); assert.equal(d.status!.code, 'DISCONNECTED');
+  assert.throws(() => getProvider(p.id), /disabled/);
+  const re = saveProvider({ id: p.id, api_key: 'sk-new-9999' }); assert.equal(re.enabled, true); assert.equal(re.key_hint, '…9999'); assert.equal(re.status, undefined);
+  assert.equal((await testProvider(getProvider(p.id))).ok, true);
+});
+test('mock: Ollama identity and local detection only touch loopback and report what is really there', async () => {
+  const o = saveProvider({ name: 'Ollama id', kind: 'ollama', endpoint: base });
+  assert.match((await identity(getProvider(o.id)))!, /Ollama 0\.9\.9/);
+  assert.equal(await identity(getProvider(listProviders().providers.find((x) => x.kind === 'gemini')!.id)), null, 'key-based APIs expose no account identity; we do not invent one');
+  const found = await detectLocal([base, 'http://example.com:11434']);
+  assert.ok(found.some((f) => f.endpoint === base && f.found && f.models.length > 0)); assert.ok(!found.some((f) => f.endpoint.includes('example.com')));
+});
+test('mock: different models for different tasks, applied to real requests', async () => {
+  const local = listProviders().providers.find((x) => x.name === 'Local mock')!;
+  setDefaults({ default: local.id, features: { ask: local.id, extract: local.id }, models: { ask: 'llama-chat', extract: 'llama-memory' } });
+  assert.equal(resolveFeature('ask').model, 'llama-chat'); assert.equal(resolveFeature('extract').model, 'llama-memory'); assert.equal(resolveFeature('ask', { model: 'x' }).model, 'x');
+  const n0 = seen.length; await ask(b, { question: 'LRU eviction thumbnail cache', provider: local.id });
+  assert.equal(seen.slice(n0).find((x) => x.url === '/api/chat').body.model, 'llama-chat');
+  const n1 = seen.length; await proposeFromText(b, { text: 'In the sync call we decided to use LRU eviction for the cache.', provider: local.id });
+  assert.equal(seen.slice(n1).find((x) => x.url === '/api/chat').body.model, 'llama-memory');
+});
+test('mock: no provider connected gives an actionable error', () => {
+  const cfgBefore = listProviders(); for (const p of cfgBefore.providers) removeProvider(p.id);
+  assert.throws(() => resolveFeature('ask'), (e: any) => e.code === 'AI_NO_PROVIDER' && /Connect one/.test(e.message));
 });

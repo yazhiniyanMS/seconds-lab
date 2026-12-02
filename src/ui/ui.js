@@ -43,18 +43,34 @@ const isCollapsed = () => appearance.get('nav', 'open') === 'collapsed';
 function setCollapsed(on) { appearance.set('nav', on ? 'collapsed' : 'open'); $('#app').classList.toggle('collapsed', on); const b = $('#navtoggle'); if (b) { b.setAttribute('aria-label', on ? 'Show sidebar' : 'Hide sidebar'); b.title = on ? 'Show sidebar (⌘B)' : 'Hide sidebar (⌘B)'; } }
 const uiMode = () => appearance.get('mode', 'basic');
 const setUiMode = (m) => { appearance.set('mode', m); refreshChrome(); };
+let navState = null; // { collapsed:Set } kept in memory so a click never depends on a round trip to storage
 function renderNav(cur, counts = {}, version = '') {
-  const advanced = uiMode() === 'advanced', collapsedGroups = new Set(prefs.get('navGroups', []));
+  const nav = $('#nav'), mode = uiMode();
+  if (!navState) navState = { collapsed: new Set(prefs.get('navGroups', [])) };
+  // Opening a page reveals its group; it never collapses anything.
+  const rv = NavModel.reveal(NAV_GROUPS, cur, navState.collapsed); if (rv.changed) { navState.collapsed = rv.collapsed; prefs.set({ navGroups: [...rv.collapsed] }); }
   const pins = prefs.get('pins', []).slice(0, 8), recents = prefs.get('recent', []).filter((r) => !prefs.isPinned(r.key)).slice(0, 4);
-  const item = (k, l) => h`<a class="item ${k === cur ? 'on' : ''}" href="#/${k}" title="${l}" aria-label="${l}" ${k === cur ? raw('aria-current="page"') : ''}>${icon(NAV_ICON[k] || k)}<span class="t">${l}</span><span class="n">${counts[k] ?? ''}</span></a>`;
-  const group = (label, body, key = label) => h`<div class="nav-group ${collapsedGroups.has(key) ? 'shut' : ''}" role="group" aria-label="${label}"><button class="nav-label" type="button" data-grp="${key}" aria-expanded="${!collapsedGroups.has(key)}"><span class="chev">›</span>${label}</button><div class="nav-items">${body}</div></div>`;
-  $('#nav').innerHTML = h`<div class="brand"><span>${icon('logo', 20)}</span><span class="bt">BrainOS</span></div>
-    ${pins.length ? group('Pinned', pins.map((p) => h`<a class="item" href="${itemHref(p)}" title="${p.title}" aria-label="${p.title}">${icon(p.kind === 'project' ? 'projects' : p.kind === 'doc' ? 'manuals' : 'vault')}<span class="t">${p.title}</span></a>`)) : ''}
-    ${NAV_GROUPS.filter(([label]) => label !== 'Advanced' || advanced || NAV_GROUPS.find(([l]) => l === 'Advanced')[1].some(([k]) => k === cur)).map(([label, items]) => group(label, items.map(([k, l]) => item(k, l))))}
-    ${recents.length ? group('Recent', recents.map((p) => h`<a class="item" href="${itemHref(p)}" title="${p.title}" aria-label="${p.title}">${icon(p.kind === 'project' ? 'projects' : p.kind === 'doc' ? 'manuals' : 'vault')}<span class="t">${p.title}</span></a>`), 'Recent') : ''}
-    <div class="nav-foot"><button class="ghost sm" id="modebtn" type="button" title="${advanced ? 'Hide advanced sections' : 'Show advanced sections (Graph, Sessions, Manuals, diagnostics)'}">${advanced ? 'Hide advanced' : 'Show advanced'}</button><span class="ver" id="fo">${version}</span></div>`;
-  $('#nav').querySelectorAll('[data-grp]').forEach((b) => (b.onclick = () => { const set = new Set(prefs.get('navGroups', [])); set.has(b.dataset.grp) ? set.delete(b.dataset.grp) : set.add(b.dataset.grp); prefs.set({ navGroups: [...set] }); refreshChrome(); }));
-  $('#modebtn').onclick = () => setUiMode(advanced ? 'basic' : 'advanced');
+  const model = NavModel.plan({ groups: NAV_GROUPS, mode, cur, collapsed: navState.collapsed, pins, recents, counts }), sig = NavModel.sig(model) + mode;
+  if (nav.dataset.sig !== sig || !nav.firstElementChild) {
+    const keep = nav.scrollTop;
+    const item = (it) => it.pin ? h`<a class="item" data-pin="${it.pin.key}" href="${itemHref(it.pin)}" title="${it.pin.title}" aria-label="${it.pin.title}">${icon(it.pin.kind === 'project' ? 'projects' : it.pin.kind === 'doc' ? 'manuals' : 'vault')}<span class="t">${it.pin.title}</span></a>`
+      : h`<a class="item ${it.active ? 'on' : ''}" data-k="${it.k}" href="#/${it.k}" title="${it.l}" aria-label="${it.l}" ${it.active ? raw('aria-current="page"') : ''}>${icon(NAV_ICON[it.k] || it.k)}<span class="t">${it.l}</span><span class="n">${it.count}</span></a>`;
+    nav.innerHTML = h`<div class="brand"><span>${icon('logo', 20)}</span><span class="bt">BrainOS</span></div>
+      ${model.map((g) => h`<div class="nav-group ${g.collapsed ? 'shut' : ''}" role="group" aria-label="${g.label}" data-key="${g.key}"><button class="nav-label" type="button" data-grp="${g.key}" aria-expanded="${!g.collapsed}"><span class="chev">›</span>${g.label}</button><div class="nav-items">${g.items.map(item)}</div></div>`)}
+      <div class="nav-foot"><button class="ghost sm" id="modebtn" type="button" title="${mode === 'advanced' ? 'Hide advanced sections' : 'Show advanced sections (Graph, Sessions, Manuals, diagnostics)'}">${mode === 'advanced' ? 'Hide advanced' : 'Show advanced'}</button><span class="ver" id="fo">${version}</span></div>`;
+    nav.dataset.sig = sig; nav.scrollTop = keep;
+    // Only the group heading toggles a group. Handlers live on those buttons and change the DOM in place: no rebuild, no stored-state round trip.
+    nav.querySelectorAll('[data-grp]').forEach((b) => (b.onclick = () => {
+      const key = b.dataset.grp; navState.collapsed = NavModel.toggle(navState.collapsed, key); prefs.set({ navGroups: [...navState.collapsed] });
+      const g = b.closest('.nav-group'), shut = navState.collapsed.has(key); g.classList.toggle('shut', shut); b.setAttribute('aria-expanded', String(!shut));
+      nav.dataset.sig = NavModel.sig(NavModel.plan({ groups: NAV_GROUPS, mode: uiMode(), cur: location.hash.split('/')[1] || 'overview', collapsed: navState.collapsed, pins: prefs.get('pins', []).slice(0, 8), recents: prefs.get('recent', []).filter((r) => !prefs.isPinned(r.key)).slice(0, 4), counts })) + uiMode();
+    }));
+    $('#modebtn').onclick = () => setUiMode(uiMode() === 'advanced' ? 'basic' : 'advanced');
+  } else {
+    // Same structure: just move the active marker and refresh counts. Nothing is re-created, so scroll, focus and group state stay put.
+    nav.querySelectorAll('a.item[data-k]').forEach((a) => { const on = a.dataset.k === cur; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); const n = a.querySelector('.n'); if (n && n.textContent !== String(counts[a.dataset.k] ?? '')) n.textContent = counts[a.dataset.k] ?? ''; });
+    const f = $('#fo'); if (f && version && f.textContent !== version) f.textContent = version;
+  }
   setCollapsed(isCollapsed()); renderToolbar(cur);
 }
 const NAV_ICON = { overview: 'overview', inbox: 'inbox', search: 'search', vault: 'vault', projects: 'projects', tasks: 'tasks', goals: 'goals', people: 'people', health: 'health', learning: 'learning', review: 'review', assistant: 'assistant', documents: 'manuals', research: 'research', ai: 'ai', sync: 'sync', help: 'help', settings: 'settings', graph: 'graph', sessions: 'sessions', manuals: 'manuals', activity: 'activity', memhealth: 'health' };

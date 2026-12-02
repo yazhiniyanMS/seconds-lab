@@ -28,7 +28,7 @@ import { discoverModels, MODEL_PROFILES } from '../search/embeddings.ts';
 import { loadUiState, saveUiState } from '../vault/uistate.ts';
 import { CATEGORIES } from '../context/context.ts';
 import { listClients, clientStatus, install as mcpInstall, uninstall as mcpUninstall, setAccess as mcpSetAccess, testClient as mcpTest, history as mcpHistory } from '../mcp/clients.ts';
-import { listProviders, saveProvider, removeProvider, setDefaults, getProvider, testProvider, listModels } from '../ai/providers.ts';
+import { disconnectProvider, detectLocal, identity as providerIdentity, listProviders, saveProvider, removeProvider, setDefaults, getProvider, testProvider, listModels } from '../ai/providers.ts';
 import { ask as aiAsk, proposeFromText } from '../ai/assistant.ts';
 import { KINDS, createRecord, listRecords, detail as recordDetail, updateRecord, addLog, setDone, archiveRecord, type Kind } from '../records/records.ts';
 import { previewImport, commitImport } from '../inbox/import.ts';
@@ -145,6 +145,9 @@ export async function startApi(brain: Brain, opts: { port?: number; host?: strin
   on('DELETE', '/api/ai/providers/(prov_[a-z0-9]+)', (_q, _b, m) => { removeProvider(m[1]); return { ok: true }; });
   on('POST', '/api/ai/providers/(prov_[a-z0-9]+)/test', async (_q, b, m) => testProvider(getProvider(m[1], undefined, true), { chat: b?.chat === true }));
   on('GET', '/api/ai/providers/(prov_[a-z0-9]+)/models', async (_q, _b, m) => ({ models: await listModels(getProvider(m[1], undefined, true)) }));
+  on('POST', '/api/ai/providers/(prov_[a-z0-9]+)/disconnect', (_q, _b, m) => disconnectProvider(m[1]));
+  on('GET', '/api/ai/providers/(prov_[a-z0-9]+)/identity', async (_q, _b, m) => ({ identity: await providerIdentity(getProvider(m[1], undefined, true)) }));
+  on('POST', '/api/ai/detect', async (_q, b) => ({ servers: await detectLocal(Array.isArray(b?.endpoints) ? b.endpoints.map(String) : []) }));
   on('PUT', '/api/ai/defaults', (_q, b) => setDefaults(b ?? {}));
   on('POST', '/api/ai/ask', (_q, b) => runAi(b?.request_id, (signal) => aiAsk(brain, { ...b, signal })));
   on('POST', '/api/ai/propose', (_q, b) => runAi(b?.request_id, (signal) => proposeFromText(brain, { ...b, signal })));

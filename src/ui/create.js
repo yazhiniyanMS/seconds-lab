@@ -35,7 +35,7 @@
     if (r?.id) { toast('Session started'); go('sessions', r.id); } return r;
   };
   window.EMPTY_ACTIONS = { memory: () => go('new'), task: () => taskDialog(), project: () => projectDialog(), goal: () => createRecord('goal'), person: () => createRecord('person'), health: () => createRecord('health'), learning: () => createRecord('learning'), research: () => createRecord('research'), document: () => docDialog(), session: () => sessionDialog(), capture: () => openCapture(),
-    provider: () => { go('ai', 'providers'); setTimeout(() => document.querySelector('#padd')?.click(), 700); } };
+    provider: () => { go('ai', 'providers'); setTimeout(() => document.querySelector('.prov [data-add]')?.click(), 700); } };
   window.showCreateMenu = (btn) => {
     const rc = btn.getBoundingClientRect(), p = ctxProject();
     ui.menu(rc.left, rc.bottom + 4, [
