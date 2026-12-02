@@ -115,3 +115,18 @@ registerKey({ id: 'forward', combo: 'mod+]', label: 'Forward', group: 'Navigate'
 for (const [n, view, label] of [[1, 'overview', 'Overview'], [2, 'search', 'Search & Context'], [3, 'graph', 'Graph'], [4, 'projects', 'Projects'], [5, 'inbox', 'Memory Inbox'], [6, 'sync', 'Sync & Devices'], [7, 'ai', 'AI Connections'], [8, 'settings', 'Settings']])
   registerKey({ id: 'go-' + view, combo: 'mod+' + n, label: label, group: 'Navigate', always: true, run: () => go(view) });
 registerKey({ id: 'new', combo: 'mod+n', label: 'New memory', group: 'Create', always: true, run: () => go('new') });
+
+/* ---------- Resizable split panes ---------- */
+/** Make the first column of a two-column grid draggable (pointer) and adjustable (arrow keys); width is remembered per key. */
+function makeSplit(el, { key, def, min = 220, max = 560, gap = 24 }) {
+  if (!el || el.querySelector(':scope > .splitter')) return;
+  let w = Math.min(max, Math.max(min, +prefs.get('split:' + key, def) || def));
+  const apply = () => { el.style.setProperty('--col', w + 'px'); el.style.setProperty('--gap', gap + 'px'); }; apply();
+  const h_ = document.createElement('div'); h_.className = 'splitter'; h_.tabIndex = 0; h_.setAttribute('role', 'separator'); h_.setAttribute('aria-orientation', 'vertical'); h_.setAttribute('aria-label', 'Resize panel'); h_.title = 'Drag to resize';
+  const set = (v, persist) => { w = Math.min(max, Math.max(min, Math.round(v))); apply(); h_.setAttribute('aria-valuenow', String(w)); if (persist) prefs.set({ ['split:' + key]: w }); };
+  h_.onpointerdown = (e) => { e.preventDefault(); h_.setPointerCapture(e.pointerId); const x0 = e.clientX, w0 = w; h_.classList.add('drag');
+    h_.onpointermove = (m) => set(w0 + m.clientX - x0, false); h_.onpointerup = () => { h_.classList.remove('drag'); h_.onpointermove = h_.onpointerup = null; prefs.set({ ['split:' + key]: w }); }; };
+  h_.onkeydown = (e) => { if (e.key === 'ArrowLeft') { e.preventDefault(); set(w - 16, true); } else if (e.key === 'ArrowRight') { e.preventDefault(); set(w + 16, true); } else if (e.key === 'Home') { e.preventDefault(); set(def, true); } };
+  h_.ondblclick = () => set(def, true);
+  el.append(h_);
+}

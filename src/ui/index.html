@@ -430,6 +430,7 @@ V.vault = async (path) => {
    <div id="doc" class="docpane">${ui.empty('Select a file to read or edit it.', true)}</div></div>`);
   const mode = path ? 'files' : prefs.get('vaultMode', 'memories');
   document.querySelectorAll('#vmode button').forEach((b) => { b.classList.toggle('on', b.dataset.m === mode); b.setAttribute('aria-checked', String(b.dataset.m === mode)); b.onclick = () => { if (b.dataset.m === mode && !path) return; prefs.set({ vaultMode: b.dataset.m }); location.hash === '#/vault' ? V.vault() : go('vault'); }; });
+  makeSplit($('.split.vault'), { key: 'vault', def: 300, min: 240, max: 520 });
   if (mode === 'memories') { await KnowledgeMemories.mount($('#vside'), $('#doc')); return; }
   const drawTree = () => {
     const q = $('#tf').value.trim().toLowerCase();

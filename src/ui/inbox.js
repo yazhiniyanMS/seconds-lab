@@ -15,6 +15,7 @@ EXTRA_VIEWS.inbox = async (selId) => {
   $('#sugg').onclick = act(async () => { const r = await api('/api/inbox/suggest', { method: 'POST' }); toast(`${r.links.proposals} link(s), ${r.contradictions.proposals} possible contradiction(s), ${r.merges} merge(s)`); EXTRA_VIEWS.inbox(); });
   $('#cons').onclick = act(async () => { const r = await api('/api/inbox/consolidate', { method: 'POST' }); toast(`${r.proposals} merge proposal(s)`); EXTRA_VIEWS.inbox(); });
   if (!list.length) return;
+  makeSplit($('.split.inbx'), { key: 'inbox', def: 360, min: 280, max: 560 });
   const rows = () => list.filter((p) => (!st.kind || p.kind === st.kind) && (!st.src || srcOf(p) === st.src));
   const drawBatch = () => {
     const ib = $('#ib'); ib.hidden = !st.sel.size; if (!st.sel.size) return;
