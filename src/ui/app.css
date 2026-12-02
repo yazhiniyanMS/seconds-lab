@@ -276,3 +276,9 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline: non
 .split.sess { grid-template-columns: 380px minmax(0, 1fr); gap: var(--s6); align-items: start; } .split.sess > * { min-width: 0; }
 .srow.sel { background: var(--acc-bg); border-radius: var(--r1); } .srow input { flex: none; align-self: center; }
 @media (max-width: 1100px) { .split.sess { grid-template-columns: minmax(0, 1fr); } }
+/* inbox triage */
+.split.inbx { grid-template-columns: 360px minmax(0, 1fr); gap: var(--s5); align-items: start; } .split.inbx > * { min-width: 0; }
+.irow.sel { background: var(--acc-bg); border-radius: var(--r1); } .irow { cursor: default; } .irow input { flex: none; align-self: center; } .irow:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--focus); border-radius: var(--r1); }
+@media (max-width: 1000px) { .split.inbx { grid-template-columns: minmax(0, 1fr); } }
+#toolbar .tb-ctx { flex-shrink: 1; min-width: 0; } #toolbar .tb-more { padding: 0 var(--s3); }
+.stack, .stack > *, .panel { min-width: 0; }

@@ -63,7 +63,19 @@ function renderPage(html, view) {
     }
     title.textContent = title.textContent.trim(); if (kick.childNodes.length) t.append(kick); t.append(title); if (desc) { const p = document.createElement('p'); p.className = 'desc'; p.textContent = desc; t.append(p); }
     head.append(t, actions); h1.replaceWith(head);
-    const ctx = $('#toolbar .tb-ctx'); if (ctx) { ctx.replaceChildren(...actions.childNodes); }
+    const ctx = $('#toolbar .tb-ctx'); if (ctx) {
+      // Toolbar space is limited: keep primary actions and the first three others; the rest move into a "More" menu (their elements stay in the DOM so every handler still works).
+      const nodes = [...actions.childNodes], isBtn = (n) => /^(BUTTON|A)$/.test(n.tagName), primary = (n) => n.classList.contains('primary') || (n.tagName === 'A' && !n.classList.contains('ghost'));
+      let plain = 0; const extra = nodes.filter((n) => { if (!isBtn(n) || primary(n)) return false; return ++plain > 3; });
+      ctx.replaceChildren(...nodes.filter((n) => !extra.includes(n)));
+      const hold = document.createElement('div'); hold.hidden = true; hold.append(...extra); ctx.append(hold);
+      const more = document.createElement('button'); more.type = 'button'; more.className = 'tb-more'; more.setAttribute('aria-haspopup', 'menu'); more.title = 'More actions'; more.textContent = 'More'; more.hidden = !extra.length;
+      more.onclick = () => { const r = more.getBoundingClientRect(); ui.menu(r.left, r.bottom + 4, [...hold.children].map((n) => [n.textContent.trim() || n.title || 'Action', () => n.click()])); };
+      ctx.prepend(more);
+      // Still too wide for the window? Move more of the plain buttons into the menu, last first.
+      const fit = () => { for (;;) { if (ctx.scrollWidth <= ctx.clientWidth + 1) break; const cand = [...ctx.children].filter((n) => n !== more && n !== hold && isBtn(n) && !primary(n)).pop(); if (!cand) break; hold.prepend(cand); more.hidden = false; } };
+      requestAnimationFrame(fit); window.__fitToolbar = fit;
+    }
   } else { $('#toolbar .tb-ctx')?.replaceChildren(); }
   main.replaceChildren(page); main.scrollTop = 0; $('#toolbar').classList.remove('scrolled'); const ib = $('#inspbtn'); if (ib) ib.hidden = !hasInspector();
 }
@@ -129,3 +141,5 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest('button.cp[data-cp]'); if (!b) return;
   navigator.clipboard?.writeText(b.dataset.cp).then(() => { const t = b.textContent; b.textContent = 'Copied'; setTimeout(() => (b.textContent = t), 1200); }, () => toast('Copy failed', true));
 });
+
+window.addEventListener('resize', () => window.__fitToolbar?.());

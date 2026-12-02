@@ -12,6 +12,7 @@
 <script src="/ui/knowledge.js"></script>
 <script src="/ui/review.js"></script>
 <script src="/ui/sessions.js"></script>
+<script src="/ui/inbox.js"></script>
 <link rel="stylesheet" href="/ui/graph.css">
 <script src="/ui/graph-core.js"></script>
 <script src="/ui/graph.js"></script>
@@ -201,7 +202,7 @@ V.neuron = async (id) => {
   const edges = [...new Map(n.edges.map((e) => { const out = e.src === n.id, other = out ? (e.dst_ref ?? e.dst) : e.src; return [`${out}|${e.rel}|${other}`, { ...e, out, other }]; })).values()];
   let editing = false;
   const relOpts = ['related_to', 'belongs_to', 'depends_on', 'supports', 'contradicts', 'replaces', 'derived_from', 'part_of', 'caused_by', 'solves', 'references', 'pursues', 'learned_from', 'collaborates_with', 'created_by', 'located_at'];
-  M(h`<h1><span class="tag">${n.type}</span>${n.title}<span class="sub mono">${n.id}</span><button id="more" type="button" aria-haspopup="menu">Actions</button><button id="pin" type="button" aria-pressed="false">Pin</button><button id="edit" type="button">Edit</button><a class="btn ghost" href="#/graph/${n.id}">Open in graph</a><button class="danger" id="arch" type="button">Archive</button></h1>
+  M(h`<h1><span class="tag">${n.type}</span>${n.title}<span class="sub mono">${n.id}</span><button id="edit" type="button">Edit</button><button id="pin" type="button" aria-pressed="false">Pin</button><button id="more" type="button" aria-haspopup="menu">Actions</button><a class="btn ghost" href="#/graph/${n.id}">Open in graph</a><button class="danger" id="arch" type="button">Archive</button></h1>
    <div class="editor">
     <div class="editor-main">
      <div id="viewpane"><div class="md">${n.content ? raw(md(n.content)) : raw('<span class="faint">No details recorded.</span>')}</div></div>
@@ -499,25 +500,6 @@ V.manuals = async () => {
    ${r.manuals.map((m) => { const f = fr.get(m.path); return h`<tr><td><a data-path="${m.path}">${m.title}</a></td><td>${m.project || ''}</td><td>${m.sections}</td><td class="${f ? (f.status === 'stale' ? 'warn' : 'ok') : 'faint'}">${f ? f.status : 'hand-written'}${f && f.changed.length ? ` (${f.changed.length} changed)` : ''}</td><td class="faint">${day(m.updated)}</td></tr>`; })}</table>${r.manuals.length ? '' : raw('<div class="empty">No manuals yet.</div>')}`);
   $('#q').onkeydown = (e) => { if (e.key === 'Enter') { location.hash = '#/search/' + encodeURIComponent(e.target.value); } };
 };
-V.inbox = async () => {
-  const ps = await api('/api/inbox');
-  counts.inbox = ps.length || ''; nav('inbox');
-  M(h`<h1>Memory inbox <span class="sub">${ps.length} pending</span><button id="proc">Process inbox/raw</button><label class="faint" title="Also use the local extraction model (brain model extractor)"><input type="checkbox" id="usellm"> local model</label><button id="sugg">Suggest links &amp; fixes</button><button id="cons">Suggest consolidation</button></h1>
-  <div class="list">${ps.map((p) => h`<div data-id="${p.id}"><div class="row"><span class="tag">${p.kind}</span><b>${p.title}</b><span class="faint">${p.provenance.by}${p.provenance.agent ? ':' + p.provenance.agent : ''} · ${day(p.created)}</span></div>
-     ${p.neuron ? h`<div class="row" style="margin:4px 0"><select class="ty">${[p.neuron.type, 'fact', 'decision', 'preference', 'lesson', 'observation', 'task', 'goal', 'problem', 'solution'].filter((v, i, a) => a.indexOf(v) === i).map((t) => h`<option>${t}</option>`)}</select><input class="ti" value="${p.neuron.title}" style="flex:1"></div><textarea class="co" rows="2">${p.neuron.content || ''}</textarea><div class="faint">confidence ${p.neuron.confidence ?? '–'} · source ${p.neuron.source_ref || p.neuron.source || '–'}</div>` : ''}
-     ${p.link ? h`<div class="mono">${p.link.src} —${p.link.rel}→ ${p.link.dst}</div>` : ''}${p.merge ? h`<div class="dim">merge: ${p.merge.ids.join(', ')}</div><div>${p.merge.content}</div>` : ''}${p.content ? h`<details><summary class="dim">proposed content for ${p.target}</summary><div class="md">${raw(md(p.content))}</div></details>` : ''}
-     ${p.reason ? h`<div class="dim">${p.reason}</div>` : ''}${p.duplicates && p.duplicates.length ? h`<div class="warn">possible duplicates: ${p.duplicates.map((d) => h`<a data-neuron="${d.id}">${d.title}</a> (${d.similarity}) `)}</div>` : ''}
-     ${p.conflicts && p.conflicts.length ? h`<div class="err">conflicts with: ${p.conflicts.map((d) => h`<a data-neuron="${d.id}">${d.title}</a> `)}</div>` : ''}
-     <div class="row" style="margin-top:4px"><button class="primary ap">Approve</button><button class="rj">Reject</button></div></div>`)}</div>${ps.length ? '' : raw('<div class="empty">Nothing to review.</div>')}`);
-  document.querySelectorAll('[data-id]').forEach((el) => {
-    const id = el.dataset.id;
-    el.querySelector('.ap').onclick = act(async () => { const edits = el.querySelector('.ti') ? { type: el.querySelector('.ty').value, title: el.querySelector('.ti').value, content: el.querySelector('.co').value } : {}; await api(`/api/inbox/${id}/approve`, { method: 'POST', body: { edits } }); toast('Approved'); V.inbox(); });
-    el.querySelector('.rj').onclick = act(async () => { await api(`/api/inbox/${id}/reject`, { method: 'POST', body: { reason: await ui.askText('Reason (optional)') || undefined } }); V.inbox(); });
-  });
-  $('#proc').onclick = act(async () => { const r = await api('/api/inbox/process', { method: 'POST', body: { llm: $('#usellm').checked } }); toast(`${r.files} file(s), ${r.proposals} proposal(s)${r.llm_proposals ? ` (${r.llm_proposals} from local model)` : ''}${r.llm_errors.length ? ' — model error: ' + r.llm_errors[0] : ''}`); V.inbox(); });
-  $('#sugg').onclick = act(async () => { const r = await api('/api/inbox/suggest', { method: 'POST' }); toast(`${r.links.proposals} link(s), ${r.contradictions.proposals} possible contradiction(s), ${r.merges} merge(s)`); V.inbox(); });
-  $('#cons').onclick = act(async () => { const r = await api('/api/inbox/consolidate', { method: 'POST' }); toast(`${r.proposals} merge proposal(s)`); V.inbox(); });
-};
 V.health = async () => {
   const r = await api('/api/health');
   M(h`<h1>Memory health <span class="sub">${r.findings.length} finding(s) · suggestions only, nothing is changed automatically</span></h1>
@@ -561,7 +543,7 @@ V.sync = async () => {
   document.querySelectorAll('[data-ren]').forEach((b) => (b.onclick = act(async () => { const n = await ui.askText('Device name'); if (!n) return; await api(`/api/sync/devices/${b.dataset.ren}/rename`, { method: 'POST', body: { name: n } }); V.sync(); })));
 };
 /* ---- AI Connections: Overview · Connected agents · Server & transport · Permissions · Setup · API & automation ---- */
-const AI_TABS = [['overview', 'Overview'], ['agents', 'Agents'], ['server', 'Server'], ['permissions', 'Permissions'], ['setup', 'Setup'], ['api', 'API access']];
+const AI_TABS = [['overview', 'Overview'], ['agents', 'Agents'], ['server', 'Server'], ['permissions', 'Permissions'], ['setup', 'Setup'], ['api', 'API access'], ['trouble', 'Troubleshooting']];
 const WRITE_LABEL = { none: ['err', 'No'], propose: ['warn', 'Proposal · needs your approval'], direct: ['ok', 'Direct'] };
 const capRow = (name, c, extra = '') => h`<tr><td><b>${name}</b>${extra}</td><td>${c.read ? ui.status('ok', 'Yes') : ui.status('err', 'No')}</td>
   <td>${ui.status(WRITE_LABEL[c.write][0], WRITE_LABEL[c.write][1])}</td><td>${ui.status(WRITE_LABEL[c.write][0], WRITE_LABEL[c.write][1])}</td>
@@ -651,6 +633,25 @@ V.ai = async (tab = 'overview') => {
       <li><b>Direct</b>: the agent writes immediately, attributed to it, in the projects listed.</li><li><b>Delete</b>: archive/unlink tools need explicit permission; files are archived, never erased.</li>
       <li><b>Sensitive</b> memories are returned only if the agent is allowed <i>and</i> asks; <b>secret</b> memories are never returned to any agent.</li></ul>
      ${ui.expand('Edit policy file', 'system/permissions.yaml · syncs with the vault', h`<textarea id="perm" aria-label="Agent permissions (YAML)" rows="14">${m.permissions}</textarea><div class="row"><button id="sp" class="primary" type="button">Save policy</button><span class="hint">Per agent: read, include_sensitive, write: none | propose | direct, delete, projects.</span></div>`)}`;
+  } else if (tab === 'trouble') {
+    const okCall = m.recent.find((e) => e.outcome === 'ok' || e.outcome === 'proposed'), bad = m.recent.filter((e) => e.outcome !== 'ok' && e.outcome !== 'proposed');
+    const denied = bad.filter((e) => e.outcome === 'denied').length;
+    const rows = [
+      ['Runtime', 'ok', m.configs.node, 'The Node.js binary clients are told to launch.'],
+      ['Server entry', 'ok', m.configs.entry, 'Path agents run for stdio.'],
+      ['stdio transport', 'ok', 'Available', 'Needs no network or token; each client launches it.'],
+      ['HTTP transport', http.enabled ? 'ok' : 'warn', http.enabled ? http.url : 'Disabled', http.enabled ? 'Loopback only; bearer token required.' : 'Enable it on the Server tab if a client needs HTTP.'],
+      ['Last successful call', okCall ? 'ok' : 'warn', okCall ? `${okCall.actor} · ${okCall.action.replace(/^mcp\./, '')} · ${okCall.at.slice(0, 19).replace('T', ' ')}` : 'None recorded', okCall ? 'From the audit log: real evidence of a working connection.' : 'No client has called a tool yet. This is the only reliable proof of a connection.'],
+      ['Recent refusals', denied ? 'warn' : 'ok', denied ? `${denied} denied in the recent log` : 'None in the recent log', denied ? 'A client asked for something its permissions do not allow. Review the Permissions tab.' : 'Nothing was blocked.'],
+    ];
+    body = h`<h2>Diagnostics <span class="faint">from this machine and the audit log; nothing here is guessed</span></h2>
+      <div class="list">${rows.map(([l, k, v, d]) => h`<div class="li"><span class="grow"><b>${l}</b> ${ui.status(k, '')}<span class="sec mono-wrap">${v}</span><span class="sec">${d}</span></span></div>`)}</div>
+      ${bad.length ? h`<h2>Recent errors and refusals</h2><div class="tablewrap"><table><thead><tr><th>Time</th><th>Agent</th><th>Tool</th><th>Result</th></tr></thead><tbody>${bad.slice(0, 8).map((e) => h`<tr><td class="mono faint">${e.at.slice(0, 19).replace('T', ' ')}</td><td>${e.actor}</td><td class="mono">${e.action.replace(/^mcp\./, '')}</td><td>${ui.status('err', e.outcome)}</td></tr>`)}</tbody></table></div>` : ''}
+      <h2>Common problems</h2>
+      ${ui.expand('The client does not list BrainOS tools', 'restart after changing configuration', h`<p class="dim">Most clients read MCP configuration only at startup. Save the configuration from the Setup tab, then fully quit and reopen the client. Use the exact command shown there: it contains this machine’s Node path.</p>`)}
+      ${ui.expand('HTTP says 401 or 403', 'token, Host and Origin checks', h`<p class="dim">401 means the bearer token is missing or wrong (use Reveal token on the Server tab). 403/421 mean the request came from a non-local Host or a browser Origin; the server only accepts loopback.</p>`)}
+      ${ui.expand('Calls are refused or become proposals', 'permissions', h`<p class="dim">Reads follow the access policy; writes from agents with “propose” access wait in the Memory Inbox. Sensitive memories need explicit permission and secret memories are never returned. Change this on the Permissions tab.</p>`)}
+      ${ui.expand('Agent shows “Not verified”', 'evidence', h`<p class="dim">A client is shown as connected only when the audit log contains its calls. “Verified” means it was tested in this project’s automated checks; it does not mean it is currently running.</p>`)}`;
   } else if (tab === 'setup') {
     body = h`<p class="dim" style="margin-top:0">Pick your tool. Configurations use this vault and this Node installation. Only tools with a documented MCP configuration are listed.</p>${integrationGuides(m)}`;
   } else body = h`<div id="integ">${ui.loading()}</div>`;
