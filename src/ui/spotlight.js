@@ -15,6 +15,7 @@
       { g: 'Commands', t: 'Capture a note', ic: 'new', run: () => openCapture('note') },
       { g: 'Commands', t: 'Create task', ic: 'goals', run: () => openCapture('task') },
       { g: 'Commands', t: 'Capture a link', ic: 'new', run: () => openCapture('link') },
+      { g: 'Commands', t: 'Import notes (Markdown, JSON, CSV)', ic: 'manuals', run: () => go('import') },
       { g: 'Commands', t: 'New memory', ic: 'new', m: comboLabel('mod+n'), run: () => go('new') },
       { g: 'Commands', t: 'Open graph', ic: 'graph', m: comboLabel('mod+3'), run: () => go('graph') },
       { g: 'Commands', t: 'Open settings', ic: 'settings', m: comboLabel('mod+8'), run: () => go('settings') },

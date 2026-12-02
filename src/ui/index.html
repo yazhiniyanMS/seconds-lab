@@ -13,6 +13,7 @@
 <script src="/ui/review.js"></script>
 <script src="/ui/sessions.js"></script>
 <script src="/ui/inbox.js"></script>
+<script src="/ui/import.js"></script>
 <link rel="stylesheet" href="/ui/graph.css">
 <script src="/ui/graph-core.js"></script>
 <script src="/ui/graph.js"></script>
@@ -419,7 +420,7 @@ V.vault = async (path) => {
 };
 
 // Project workspace: group the project page's sections into tabs (nodes are moved, so every handler stays bound).
-function tabifyProject() {
+function tabifyProject(slug) {
   const page = $('#main .page'), cols = page?.querySelector('.cols'); if (!cols) return;
   const MAP = [[/^Status|^Current state|^Git|^Danger/, 'overview', 'Overview'], [/^Tasks/, 'tasks', 'Tasks'], [/^Sessions/, 'sessions', 'Sessions'], [/^Decisions/, 'decisions', 'Decisions'], [/^Manuals/, 'manuals', 'Manuals'], [/^Code/, 'code', 'Code']];
   const panes = new Map(); let cur = null;
@@ -429,11 +430,29 @@ function tabifyProject() {
     if (!cur) { cur = 'overview'; panes.set(cur, { label: 'Overview', nodes: [] }); }
     panes.get(cur).nodes.push(n);
   }
-  const order = ['overview', 'tasks', 'sessions', 'decisions', 'manuals', 'code', 'documents'].filter((k) => panes.has(k));
+  // Panes backed by other real data, loaded on first view.
+  const LAZY = {
+    knowledge: ['Knowledge', async (el) => { const ns = await api('/api/neurons?limit=200&status=active&project=' + encodeURIComponent(slug)); const g = {}; for (const n of ns) (g[n.type] = g[n.type] || []).push(n);
+      el.innerHTML = String(ns.length ? h`<p class="hint">${ns.length} active memor${ns.length === 1 ? 'y' : 'ies'} assigned to this project. <a href="#/search/${encodeURIComponent('project:' + slug)}">Search them</a></p>${Object.entries(g).map(([t, xs]) => h`<h3>${t} <span class="faint">${xs.length}</span></h3><div class="list">${xs.map((n) => h`<div class="li"><a class="grow" data-neuron="${n.id}">${n.title}</a><span class="meta">${day(n.updated)}</span></div>`)}</div>`)}` : ui.empty('No memories are assigned to this project yet. Set a project on a memory or in Quick capture.')); }],
+    milestones: ['Milestones & blockers', async (el) => {
+      const [ms, act_] = await Promise.all([api('/api/neurons?limit=100&status=active&type=milestone&project=' + encodeURIComponent(slug)).catch(() => []), api('/api/sessions?status=active&project=' + encodeURIComponent(slug)).catch(() => ({ sessions: [] }))]);
+      const full = await Promise.all((act_.sessions || []).slice(0, 10).map((x) => api('/api/session/' + x.id).catch(() => null))), bl = full.filter(Boolean).flatMap((x) => x.entries.filter((e) => e.type === 'blocker').map((e) => ({ ...e, s: x })));
+      el.innerHTML = String(h`<h3>Milestones <span class="faint">${ms.length}</span></h3>${ms.length ? h`<div class="list">${ms.map((n) => h`<div class="li"><a class="grow" data-neuron="${n.id}">${n.title}</a><span class="meta">${day(n.updated)}</span></div>`)}</div>` : ui.empty('No milestone memories for this project.')}
+        <h3>Open blockers <span class="faint">recorded in active sessions</span></h3>${bl.length ? h`<div class="list">${bl.map((e) => h`<div class="li"><span class="tag warn">blocker</span><span class="grow">${e.text}<span class="sec"><a href="#/sessions/${e.s.id}">${e.s.objective}</a> · ${e.s.agent}</span></span><span class="meta">${day(e.at)}</span></div>`)}</div>` : ui.empty('No blockers recorded in active sessions.')}`); }],
+    activity: ['Activity', async (el) => {
+      const [ss, ev] = await Promise.all([api('/api/sessions?project=' + encodeURIComponent(slug) + '&limit=20').catch(() => ({ sessions: [] })), api('/api/audit?limit=200').catch(() => [])]);
+      const mine = ev.filter((e) => String(e.target || '').includes(slug)).slice(-10).reverse();
+      el.innerHTML = String(h`<h3>Sessions <span class="faint">newest first</span></h3>${ss.sessions.length ? h`<div class="list">${ss.sessions.map((x) => h`<div class="li"><span class="tag ${x.status === 'active' ? 'ok' : ''}">${x.status}</span><span class="grow"><a href="#/sessions/${x.id}">${x.objective}</a><span class="sec">${x.agent} · ${x.entries} entries</span></span><span class="meta">${day(x.updated)}</span></div>`)}</div>` : ui.empty('No sessions for this project.')}
+        <h3>Recorded changes <span class="faint">from the audit log</span></h3>${mine.length ? h`<div class="list">${mine.map((e) => h`<div class="li"><span class="grow">${e.actor} · ${e.action}<span class="sec">${e.target || ''}</span></span><span class="meta">${day(e.at)}</span></div>`)}</div>` : ui.empty('Nothing recorded for this project yet.')}`); }],
+  };
+  const order = [...['overview', 'tasks', 'sessions', 'decisions', 'manuals', 'code', 'documents'].filter((k) => panes.has(k)), ...Object.keys(LAZY)];
+  for (const [k, [label]] of Object.entries(LAZY)) panes.set(k, { label, nodes: [Object.assign(document.createElement('div'), { className: 'lazy', innerHTML: String(ui.loading()) })] });
   const bar = document.createElement('div'); bar.className = 'tabs'; bar.setAttribute('role', 'tablist');
   const host = document.createElement('div'); host.className = 'ptabs';
   for (const k of order) { const d = document.createElement('section'); d.dataset.pane = k; d.hidden = true; d.append(...panes.get(k).nodes); host.append(d); }
-  const show = (k) => { for (const d of host.children) d.hidden = d.dataset.pane !== k; for (const b of bar.children) { b.classList.toggle('on', b.dataset.k === k); b.setAttribute('aria-selected', String(b.dataset.k === k)); } };
+  const loaded = new Set();
+  const show = (k) => { if (LAZY[k] && !loaded.has(k)) { loaded.add(k); LAZY[k][1](host.querySelector(`[data-pane="${k}"] .lazy`)).catch((e) => { host.querySelector(`[data-pane="${k}"] .lazy`).innerHTML = String(ui.error(e.message)); }); }
+    for (const d of host.children) d.hidden = d.dataset.pane !== k; for (const b of bar.children) { b.classList.toggle('on', b.dataset.k === k); b.setAttribute('aria-selected', String(b.dataset.k === k)); } };
   for (const k of order) { const a = document.createElement('a'); a.dataset.k = k; a.setAttribute('role', 'tab'); a.tabIndex = 0; a.textContent = panes.get(k).label; a.onclick = () => show(k); a.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); show(k); } }; bar.append(a); }
   cols.replaceWith(bar, host); show('overview');
 }
@@ -478,7 +497,7 @@ V.projects = async (slug) => {
     $('#psymb').onclick = act(async () => { const c = await api(`/api/project/${slug}/code?q=${encodeURIComponent($('#psym').value)}`); $('#psyms').innerHTML = c && c.symbols.length ? c.symbols.map((x) => h`<div>${x.exported ? '+' : '·'} ${x.kind} <b>${x.name}</b> <span class="faint">${x.path}:${x.line}</span></div>`).join('') : '<div class="empty">No matching symbols.</div>'; });
   }
   const rm = document.createElement('div'); rm.innerHTML = '<h2>Danger zone</h2><button class="danger" id="prm">Remove project…</button> <span class="faint">Moves the project folder to archive/deleted (restorable). The repository is never touched.</span>';
-  $('#main .page').append(rm); tabifyProject();
+  $('#main .page').append(rm); tabifyProject(slug);
   { const key = 'project:' + slug, item = { key, kind: 'project', id: slug, title: p.meta.name, type: 'project' }, sync = () => { const on = prefs.isPinned(key); $('#pin').textContent = on ? 'Unfavorite' : 'Favorite'; $('#pin').setAttribute('aria-pressed', String(on)); };
     prefs.track(item); sync(); $('#pin').onclick = async () => { prefs.isPinned(key) ? await prefs.unpin(key) : await prefs.pin(item); sync(); }; }
   $('#prm').onclick = act(async () => { const c = await ui.askText(`Type "${slug}" to remove this project from the vault`); if (c !== slug) return; const r = await api(`/api/project/${slug}/remove`, { method: 'POST', body: { confirm: c } }); toast(`Archived to ${r.archived_to}`); go('projects'); });

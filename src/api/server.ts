@@ -27,6 +27,7 @@ import { validateRel } from '../neurons/schema.ts';
 import { discoverModels, MODEL_PROFILES } from '../search/embeddings.ts';
 import { loadUiState, saveUiState } from '../vault/uistate.ts';
 import { CATEGORIES } from '../context/context.ts';
+import { previewImport, commitImport } from '../inbox/import.ts';
 import { importRepo, reindexProject, removeProject, codeSummary } from '../projects/lifecycle.ts';
 import { generateManuals, GENERATORS } from '../projects/generators.ts';
 import { mcpHttpHandler, mcpToken } from '../mcp/http.ts';
@@ -120,6 +121,8 @@ export async function startApi(brain: Brain, opts: { port?: number; host?: strin
   on('POST', '/api/neurons', (_q, b) => brain.neurons.create(b, USER));
   // Quick capture: preserve an idea in as few steps as possible. Everything lands in the Memory Inbox for review,
   // except a task assigned to a project, which goes straight onto that project's task list.
+  on('POST', '/api/import/preview', (_q, b) => previewImport(brain, b?.files));
+  on('POST', '/api/import/commit', (_q, b) => commitImport(brain, b?.files, { skipDuplicates: b?.skipDuplicates !== false }));
   on('POST', '/api/capture', (_q, b) => {
     const KINDS: Record<string, string> = { note: 'observation', idea: 'idea', task: 'task', link: 'resource', research: 'concept' };
     const kind = String(b?.kind ?? 'note'), text = String(b?.text ?? '').trim();
