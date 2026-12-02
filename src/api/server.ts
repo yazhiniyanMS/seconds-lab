@@ -27,6 +27,7 @@ import { validateRel } from '../neurons/schema.ts';
 import { discoverModels, MODEL_PROFILES } from '../search/embeddings.ts';
 import { loadUiState, saveUiState } from '../vault/uistate.ts';
 import { CATEGORIES } from '../context/context.ts';
+import { listClients, clientStatus, install as mcpInstall, uninstall as mcpUninstall, setAccess as mcpSetAccess, testClient as mcpTest, history as mcpHistory } from '../mcp/clients.ts';
 import { listProviders, saveProvider, removeProvider, setDefaults, getProvider, testProvider, listModels } from '../ai/providers.ts';
 import { ask as aiAsk, proposeFromText } from '../ai/assistant.ts';
 import { KINDS, createRecord, listRecords, detail as recordDetail, updateRecord, addLog, setDone, archiveRecord, type Kind } from '../records/records.ts';
@@ -122,6 +123,14 @@ export async function startApi(brain: Brain, opts: { port?: number; host?: strin
   on('GET', '/api/presets', () => brain.context.presets());
   on('GET', '/api/neurons', (q) => brain.neurons.list({ type: q.get('type') || undefined, project: q.get('project') || undefined, status: q.get('status') || undefined, limit: Number(q.get('limit') ?? 100) }));
   on('POST', '/api/neurons', (_q, b) => brain.neurons.create(b, USER));
+  // MCP agents: honest connection state, install/disconnect (writes the client's own config with a backup, only on explicit request), real tests, revoke.
+  on('GET', '/api/mcp/agents', () => ({ clients: listClients(brain) }));
+  on('GET', '/api/mcp/agents/([a-z-]+)', (_q, _b, m) => ({ ...clientStatus(brain, m[1]), history: mcpHistory(brain, m[1]) }));
+  on('POST', '/api/mcp/agents/([a-z-]+)/install', (_q, b, m) => { if (b?.confirm !== true) throw new BrainError('VALIDATION', 'Installing changes the client\'s configuration file; confirm: true is required'); return mcpInstall(brain, m[1]); });
+  on('POST', '/api/mcp/agents/([a-z-]+)/uninstall', (_q, _b, m) => mcpUninstall(brain, m[1]));
+  on('POST', '/api/mcp/agents/([a-z-]+)/test', (_q, _b, m) => mcpTest(brain, m[1]));
+  on('POST', '/api/mcp/agents/([a-z-]+)/revoke', (_q, _b, m) => mcpSetAccess(brain, m[1], false));
+  on('POST', '/api/mcp/agents/([a-z-]+)/restore', (_q, _b, m) => mcpSetAccess(brain, m[1], true));
   // AI providers and assistant (src/ai). API keys are write-only: no endpoint ever returns one.
   const aiRuns = new Map<string, AbortController>();
   const runAi = async <T,>(id: unknown, f: (signal: AbortSignal) => Promise<T>): Promise<T> => { const ctl = new AbortController(), rid = typeof id === 'string' ? id : ''; if (rid) aiRuns.set(rid, ctl); try { return await f(ctl.signal); } finally { if (rid) aiRuns.delete(rid); } };

@@ -41,13 +41,13 @@ export function createMcpServer(brain: Brain, opts: { agent?: string; capability
         brain.indexer.scan(); // pick up external edits (incremental, cheap)
         const out = await fn(args, c);
         const outcome = out && typeof out === 'object' && (out as any).queued_for_review ? 'proposed' : 'ok';
-        brain.audit.log({ actor: agent(), action: `mcp.${name}`, target: target?.(args), outcome });
+        brain.audit.log({ actor: agent(), action: `mcp.${name}`, target: target?.(args), outcome, ...(process.env.BRAINOS_CONNECTION_TEST === '1' ? { detail: 'connection-test' } : {}) });
         let text = JSON.stringify(out, null, 1);
         if (text.length > MAX_OUT) text = text.slice(0, MAX_OUT) + '\n…[truncated; narrow the request]';
         return { content: [{ type: 'text', text }] };
       } catch (e) {
         const be = e instanceof BrainError ? e : new BrainError('INTERNAL', (e as Error).message);
-        brain.audit.log({ actor: agent(), action: `mcp.${name}`, target: target?.(args), outcome: be.code === 'PERMISSION_DENIED' ? 'denied' : 'error', detail: be.code });
+        brain.audit.log({ actor: agent(), action: `mcp.${name}`, target: target?.(args), outcome: be.code === 'PERMISSION_DENIED' ? 'denied' : 'error', detail: process.env.BRAINOS_CONNECTION_TEST === '1' ? `connection-test: ${be.code}` : be.code });
         return { isError: true, content: [{ type: 'text', text: JSON.stringify({ error: be.code, message: be.message }) }] };
       }
     }) as any);
@@ -308,6 +308,8 @@ export function createMcpServer(brain: Brain, opts: { agent?: string; capability
   }, (a) => a.id);
 
   registerExtendedTools({ server, brain, tool, agent, cap, privacyFor, guardRef, filterHits, writeGate, sens, neuronFields, attribution, save });
+  // A real client completed the MCP handshake: record it (who, and the client's own name/version) so "connected" is evidence, not a guess.
+  server.server.oninitialized = () => { const v = server.server.getClientVersion(); brain.audit.log({ actor: agent(), action: 'mcp.connect', outcome: 'ok', detail: `${process.env.BRAINOS_CONNECTION_TEST === '1' ? 'connection-test: ' : ''}${v?.name ?? 'unknown'} ${v?.version ?? ''}`.trim() }); };
   return server;
 }
 
