@@ -74,7 +74,7 @@ html.native .brand { display: none; }
 .brand svg { color: var(--acc); flex: none; }
 .nav-group { margin-top: var(--s4); } .nav-group:first-of-type { margin-top: var(--s2); }
 .nav-label { padding: 0 var(--s2) var(--s1); font-size: var(--fs-small); font-weight: 600; color: var(--faint); white-space: nowrap; }
-nav a.item { display: flex; align-items: center; gap: 9px; height: 28px; padding: 0 var(--s2); border-radius: var(--r1); color: var(--fg); white-space: nowrap; transition: background var(--dur); }
+nav a.item { display: flex; align-items: center; gap: 9px; height: 28px; padding: 0 var(--s2); border-radius: var(--r1); color: var(--fg); white-space: nowrap; }
 nav a.item:hover { background: var(--bg4); text-decoration: none; }
 nav a.item.on { background: var(--acc-bg); font-weight: 500; }
 nav a.item svg { flex: none; width: 16px; height: 16px; color: var(--faint); } nav a.item.on svg { color: var(--acc); }
@@ -154,7 +154,7 @@ table.agents col.c1 { width: 34%; } table.agents col.c2 { width: 11%; } table.ag
 details.exp:first-of-type { margin-top: var(--s2); } .page details.exp + details.exp { margin-top: 0; }
 /* tabs */
 .tabs { display: inline-flex; gap: 2px; padding: 2px; background: var(--bg4); border-radius: 8px; margin-bottom: var(--s5); flex-wrap: wrap; max-width: 100%; }
-.tabs a { padding: 3px var(--s3); color: var(--dim); border-radius: 6px; white-space: nowrap; font-weight: 500; transition: background var(--dur); }
+.tabs a { padding: 3px var(--s3); color: var(--dim); border-radius: 6px; white-space: nowrap; font-weight: 500; }
 .tabs a:hover { color: var(--fg); text-decoration: none; } .tabs a.on { color: var(--fg); background: var(--bg3); box-shadow: 0 0 0 .5px var(--line2), var(--shadow-sm); }
 /* segmented control */
 .seg { display: inline-flex; align-self: start; width: max-content; gap: 2px; padding: 2px; background: var(--bg4); border-radius: 8px; }
