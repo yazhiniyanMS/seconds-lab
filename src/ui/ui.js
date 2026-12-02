@@ -12,6 +12,9 @@ const ICONS = {
   people: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M16 5.2a3 3 0 0 1 0 5.6M18 14.6c2 .6 3.2 2.3 3.2 5.4"/>',
   goals: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/>',
   tasks: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12.2 2.8 2.8L16 9.5"/>',
+  learning: '<path d="M3 9.5 12 5l9 4.5-9 4.5z"/><path d="M7 12v4c0 1.2 2.2 2.5 5 2.5s5-1.3 5-2.5v-4"/>',
+  research: '<circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5M8 10.5h5"/>',
+  assistant: '<path d="M5 5h14a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 17h-7l-4.5 3.5V17H5A1.5 1.5 0 0 1 3.5 15.5v-9A1.5 1.5 0 0 1 5 5z"/>',
   review: '<circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.2 2.4 2.4 4.6-5"/>',
   health: '<path d="M3 12h4l2.5-6 4 12 2.5-6H21"/>',
   inbox: '<path d="M4 13.5 6.5 5h11L20 13.5V18a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M4 13.5h4.5a1 1 0 0 1 1 .8 2.6 2.6 0 0 0 5 0 1 1 0 0 1 1-.8H20"/>',
@@ -27,10 +30,10 @@ const icon = (n, size = 16) => raw(`<svg width="${size}" height="${size}" viewBo
 
 /* Navigation: only screens that exist. */
 const NAV_GROUPS = [
-  ['Workspace', [['overview', 'Overview'], ['search', 'Search & Context'], ['vault', 'Knowledge'], ['graph', 'Graph'], ['projects', 'Projects'], ['tasks', 'Tasks']]],
-  ['Personal', [['review', 'Daily Review'], ['people', 'People'], ['goals', 'Goals'], ['health', 'Health'], ['inbox', 'Memory Inbox']]],
+  ['Workspace', [['overview', 'Overview'], ['search', 'Search & Context'], ['vault', 'Knowledge'], ['graph', 'Graph'], ['projects', 'Projects'], ['tasks', 'Tasks'], ['assistant', 'Assistant']]],
+  ['Personal', [['review', 'Daily Review'], ['goals', 'Goals'], ['people', 'People'], ['health', 'Health'], ['learning', 'Learning'], ['research', 'Research'], ['inbox', 'Memory Inbox']]],
   ['Engineering', [['sessions', 'Sessions'], ['manuals', 'Manuals'], ['activity', 'Agent Activity']]],
-  ['System', [['sync', 'Sync & Devices'], ['ai', 'AI Connections'], ['settings', 'Settings']]],
+  ['System', [['sync', 'Sync & Devices'], ['ai', 'AI Connections'], ['memhealth', 'Memory health'], ['settings', 'Settings']]],
 ];
 const NAV_ALL = NAV_GROUPS.flatMap(([, items]) => items);
 const isCollapsed = () => appearance.get('nav', 'open') === 'collapsed';
@@ -46,7 +49,7 @@ function renderNav(cur, counts = {}, version = '') {
 
 /* Page layout: every screen is "header + content" in a width-capped column. Views keep emitting
    <h1>Title <span class="sub">description</span> …actions</h1>; this turns it into the standard page header. */
-const PAGE_WIDTH = { overview: 'wide', search: 'wide', vault: 'wide', projects: 'wide', sessions: 'wide', ai: 'wide', activity: 'wide', health: 'wide', manuals: 'wide', new: 'editor', review: 'default', tasks: 'default', sync: 'default', settings: 'default', inbox: 'default', people: 'default', goals: 'default', neuron: 'default' };
+const PAGE_WIDTH = { overview: 'wide', search: 'wide', vault: 'wide', projects: 'wide', sessions: 'wide', ai: 'wide', activity: 'wide', health: 'wide', manuals: 'wide', new: 'editor', review: 'default', tasks: 'default', learning: 'default', research: 'default', memhealth: 'default', assistant: 'wide', sync: 'default', settings: 'default', inbox: 'default', people: 'default', goals: 'default', neuron: 'default' };
 function renderPage(html, view) {
   const main = $('#main'); main.classList.remove('flush');
   const page = document.createElement('div'); page.className = `page w-${PAGE_WIDTH[view] ?? 'default'}`; page.innerHTML = String(html);

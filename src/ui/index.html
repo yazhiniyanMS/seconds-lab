@@ -8,6 +8,7 @@
 <script>if (/BrainOSMac/.test(navigator.userAgent)) document.documentElement.classList.add("native");</script>
 <script src="/ui/ui.js"></script>
 <script src="/ui/spotlight.js"></script>
+<script src="/ui/forms.js"></script>
 <script src="/ui/keys.js"></script>
 <script src="/ui/knowledge.js"></script>
 <script src="/ui/review.js"></script>
@@ -16,6 +17,8 @@
 <script src="/ui/import.js"></script>
 <script src="/ui/activity.js"></script>
 <script src="/ui/tasks.js"></script>
+<script src="/ui/records.js"></script>
+<script src="/ui/assistant.js"></script>
 <link rel="stylesheet" href="/ui/graph.css">
 <script src="/ui/graph-core.js"></script>
 <script src="/ui/graph.js"></script>
@@ -154,7 +157,7 @@ const V = {};
 V.overview = async () => {
   const [o, td, decs, audit] = await Promise.all([api('/api/overview'), api('/api/today').catch(() => null), api('/api/neurons?type=decision&limit=5').catch(() => []), api('/api/audit?limit=40').catch(() => []), prefs.load()]);
   const recentOpened = prefs.get('recent', []).slice(0, 5);
-  counts = { inbox: o.inbox.length || '', health: o.health.total || '', projects: o.projects.length || '', sync: o.sync.conflicts || '' }; nav('overview');
+  counts = { inbox: o.inbox.length || '', memhealth: o.health.total || '', projects: o.projects.length || '', sync: o.sync.conflicts || '' }; nav('overview');
   const empty = !o.recent.length && !o.projects.length, short = (p) => String(p).replace(/^\/(Users|home)\/[^/]+/, '~');
   const li = (tag, main, sec, meta) => h`<div class="li">${tag ? h`<span class="tag">${tag}</span>` : ''}<span class="grow">${main}${sec ? h`<span class="sec">${sec}</span>` : ''}</span>${meta ? h`<span class="meta">${meta}</span>` : ''}</div>`;
   M(h`<h1>Overview <span class="sub">${o.sync.name || 'Your vault'} · knowledge and work at a glance</span>${td && !empty ? h`<button id="wrev" type="button">Weekly review</button>` : ''}<a class="btn" href="#/new">New memory</a></h1>
@@ -182,7 +185,7 @@ V.overview = async () => {
     <h2>Current goals</h2>${o.goals.length ? o.goals.map((g) => li(g.project || '', h`<a data-neuron="${g.id}">${g.title}</a>`)) : ui.empty('No active goals.')}
     <h2>Recent sessions</h2>${o.sessions.length ? o.sessions.map((s) => li('', h`<a data-path="${s.path}">${s.title}</a>`, s.agent || '', day(s.date))) : ui.empty('No handoffs yet.')}
     ${audit.length ? h`<h2>Recent activity <span class="faint"><a href="#/activity">All</a></span></h2>${audit.slice().reverse().slice(0, 5).map((e) => li(e.outcome === 'ok' ? '' : e.outcome, `${e.actor} · ${e.action}`, e.target || '', String(e.at).slice(5, 16).replace('T', ' ')))}` : ''}
-    <h2>Brain health</h2><div class="kv"><div>Findings</div><div class="${o.health.errors ? 'err' : o.health.total ? 'warn' : 'ok'}">${o.health.total} (${o.health.errors} errors) <a href="#/health">review</a></div>
+    <h2>Brain health</h2><div class="kv"><div>Findings</div><div class="${o.health.errors ? 'err' : o.health.total ? 'warn' : 'ok'}">${o.health.total} (${o.health.errors} errors) <a href="#/memhealth">review</a></div>
       <div>Sync</div><div class="${o.sync.conflicts ? 'err' : 'ok'}">${o.sync.sync_tool} · ${o.sync.conflicts} conflict(s)</div><div>Vault</div><div class="mono-wrap">${short(o.sync.vault)}</div><div>Last index</div><div class="mono">${(o.sync.last_scan || '').slice(0, 19).replace('T', ' ')}</div></div></div>
   </div>`);
   { const lead = $('#main .lead'), cols = $('#main .cols'); if (lead && cols) { lead.children[0] && cols.children[0].prepend(...lead.children[0].childNodes); lead.children[1] && cols.children[1].prepend(...lead.children[1].childNodes); lead.remove(); } }
@@ -386,6 +389,8 @@ V.new = async () => {
   document.querySelectorAll('[data-fmt]').forEach((b) => (b.onclick = () => { setMode('write'); fmt[b.dataset.fmt](); }));
   const setMode = (m) => { st.preview = m === 'preview'; document.querySelectorAll('[data-mode]').forEach((b) => { b.classList.toggle('on', b.dataset.mode === m); b.setAttribute('aria-selected', b.dataset.mode === m); }); el.co.hidden = st.preview; $('#pv').hidden = !st.preview; if (st.preview) $('#pv').innerHTML = el.co.value.trim() ? md(el.co.value) : '<span class="faint">Nothing to preview yet.</span>'; };
   document.querySelectorAll('[data-mode]').forEach((b) => (b.onclick = () => setMode(b.dataset.mode)));
+  // Context from where "New memory" was started (e.g. from a person page): link and project are pre-filled.
+  if (NEW_PRESET) { const pr = NEW_PRESET; NEW_PRESET = null; if (pr.project) el.p.value = pr.project; for (const l of pr.links || []) st.links.push(l); if (pr.title) el.ti.value = pr.title; if (pr.content) el.co.value = pr.content; if (pr.type) el.t.value = pr.type; drawRels(); upd(); }
   // Draft recovery (device-local, never written to the vault): survives a crash or accidental close; cleared when saved or discarded.
   { await prefs.load(); let savedAt = '';
     const snap = () => ({ at: new Date().toISOString(), type: el.t.value, title: el.ti.value, content: el.co.value, tags: st.tags, links: st.links, importance: st.importance, project: el.p.value, source: el.src.value, confidence: el.cf.value, privacy: el.pv.value });
@@ -555,14 +560,6 @@ V.projects = async (slug) => {
 };
 
 
-V.people = async () => {
-  const ps = await api('/api/people');
-  M(h`<h1>People</h1><table><tr><th>Name</th><th>Context</th><th>Links</th><th>Updated</th></tr>${ps.map((p) => h`<tr><td><a data-neuron="${p.id}">${p.title}</a></td><td class="dim">${p.content.slice(0, 160)}</td><td>${p.links}</td><td class="faint">${day(p.updated)}</td></tr>`)}</table>${ps.length ? '' : raw('<div class="empty">No person memories. Add with type "person".</div>')}`);
-};
-V.goals = async () => {
-  const gs = await api('/api/goals');
-  M(h`<h1>Goals & milestones</h1><table><tr><th>Goal</th><th>Status</th><th>Project</th><th>Importance</th><th>Due</th></tr>${gs.map((g) => h`<tr><td><a data-neuron="${g.id}">${g.title}</a></td><td>${g.status}</td><td>${g.project || ''}</td><td>${g.importance}</td><td class="faint">${day(g.valid_to)}</td></tr>`)}</table>${gs.length ? '' : raw('<div class="empty">No goals.</div>')}`);
-};
 V.manuals = async () => {
   const r = await api('/api/manuals');
   const fr = new Map(r.freshness.map((f) => [f.path, f]));
@@ -570,7 +567,7 @@ V.manuals = async () => {
    ${r.manuals.map((m) => { const f = fr.get(m.path); return h`<tr><td><a data-path="${m.path}">${m.title}</a></td><td>${m.project || ''}</td><td>${m.sections}</td><td class="${f ? (f.status === 'stale' ? 'warn' : 'ok') : 'faint'}">${f ? f.status : 'hand-written'}${f && f.changed.length ? ` (${f.changed.length} changed)` : ''}</td><td class="faint">${day(m.updated)}</td></tr>`; })}</table>${r.manuals.length ? '' : raw('<div class="empty">No manuals yet.</div>')}`);
   $('#q').onkeydown = (e) => { if (e.key === 'Enter') { location.hash = '#/search/' + encodeURIComponent(e.target.value); } };
 };
-V.health = async () => {
+V.memhealth = async () => {
   const r = await api('/api/health');
   M(h`<h1>Memory health <span class="sub">${r.findings.length} finding(s) · suggestions only, nothing is changed automatically</span></h1>
    <div class="row" style="margin-bottom:10px">${Object.entries(r.summary).map(([k, v]) => h`<span class="tag">${k} ${v}</span>`)}</div>

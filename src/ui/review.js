@@ -16,7 +16,7 @@ EXTRA_VIEWS.review = async () => {
     ['Sessions to look at', 'Started but never handed off', (td?.interrupted_sessions || []).map((s) => ({ key: 'session:' + s.id, tag: s.project || 'session', text: s.objective, sec: 'Last active ' + day(s.updated), href: '#/sessions/' + s.id }))],
     ['Knowledge needing review', 'Proposed or flagged', [...proposed.map((n) => ({ key: 'proposed:' + n.id, tag: n.type, text: n.title, sec: 'Proposed, not yet confirmed', href: '#/neuron/' + n.id })),
       ...(td?.goals?.stalled || []).map((g) => ({ key: 'goal:' + g.id, tag: 'stalled', text: g.title, sec: g.last_activity ? 'No related activity since ' + day(g.last_activity) : 'No related activity yet', href: '#/neuron/' + g.id })),
-      ...(td?.insights || []).slice(0, 5).map((i) => ({ key: 'insight:' + i.message, tag: i.severity === 'warn' ? 'review' : 'note', text: i.message, sec: i.suggestion || '', href: '#/health' }))]],
+      ...(td?.insights || []).slice(0, 5).map((i) => ({ key: 'insight:' + i.message, tag: i.severity === 'warn' ? 'review' : 'note', text: i.message, sec: i.suggestion || '', href: '#/memhealth' }))]],
   ];
   const draw = () => {
     const secs = sections().map(([t, d, items]) => [t, d, items.filter((i) => !hidden(i.key))]), n = secs.reduce((a, s) => a + s[2].length, 0);

@@ -289,3 +289,7 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline: non
 .splitter::after { content: ""; position: absolute; left: 4.5px; top: 0; bottom: 0; width: 1px; background: var(--acc); opacity: 0; transition: opacity var(--dur); }
 .splitter:hover::after, .splitter.drag::after, .splitter:focus-visible::after { opacity: .8; } .splitter:focus-visible { outline: none; }
 @media (max-width: 1100px) { .splitter { display: none; } }
+dialog.formdlg { width: min(520px, calc(100vw - 32px)); max-height: calc(100vh - 48px); overflow: auto; } dialog.formdlg.wide { width: min(680px, calc(100vw - 32px)); }
+dialog.formdlg .f label { font-weight: 500; } label.chk { display: inline-flex; align-items: center; gap: var(--s2); color: var(--fg); font-weight: 400; }
+.split.recs { grid-template-columns: var(--col, 340px) minmax(0, 1fr); gap: var(--s5); align-items: start; } .split.recs > * { min-width: 0; } .rrow.sel { background: var(--acc-bg); border-radius: var(--r1); } .rrow { cursor: default; } .rrow:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--focus); border-radius: var(--r1); }
+@media (max-width: 1000px) { .split.recs { grid-template-columns: minmax(0, 1fr); } }
