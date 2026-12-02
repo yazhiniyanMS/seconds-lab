@@ -9,6 +9,7 @@
 <script src="/ui/ui.js"></script>
 <script src="/ui/spotlight.js"></script>
 <script src="/ui/keys.js"></script>
+<script src="/ui/knowledge.js"></script>
 <link rel="stylesheet" href="/ui/graph.css">
 <script src="/ui/graph-core.js"></script>
 <script src="/ui/graph.js"></script>
@@ -131,7 +132,8 @@ const M = (html) => { const v = (location.hash.split('/')[1] || 'overview'); if 
 // ---- views ----
 const V = {};
 V.overview = async () => {
-  const [o, td] = await Promise.all([api('/api/overview'), api('/api/today').catch(() => null)]);
+  const [o, td, decs, audit] = await Promise.all([api('/api/overview'), api('/api/today').catch(() => null), api('/api/neurons?type=decision&limit=5').catch(() => []), api('/api/audit?limit=40').catch(() => []), prefs.load()]);
+  const recentOpened = prefs.get('recent', []).slice(0, 5);
   counts = { inbox: o.inbox.length || '', health: o.health.total || '', projects: o.projects.length || '', sync: o.sync.conflicts || '' }; nav('overview');
   const empty = !o.recent.length && !o.projects.length, short = (p) => String(p).replace(/^\/(Users|home)\/[^/]+/, '~');
   const li = (tag, main, sec, meta) => h`<div class="li">${tag ? h`<span class="tag">${tag}</span>` : ''}<span class="grow">${main}${sec ? h`<span class="sec">${sec}</span>` : ''}</span>${meta ? h`<span class="meta">${meta}</span>` : ''}</div>`;
@@ -153,10 +155,13 @@ V.overview = async () => {
      ${td.goals.stalled.length + td.interrupted_sessions.length + td.insights.length ? '' : ui.empty('Nothing needs attention.')}</div></div>` : ''}
   <div class="cols">
    <div><h2>Recent memories</h2>${o.recent.length ? o.recent.slice(0, 10).map((n) => li(n.type, h`<a data-neuron="${n.id}">${n.title}</a>`, '', day(n.updated))) : ui.empty('No memories yet.')}
+    ${recentOpened.length ? h`<h2>Recently opened</h2>${recentOpened.map((r) => li(r.type || r.kind, h`<a href="${itemHref(r)}">${r.title}</a>`))}` : ''}
+    ${decs.length ? h`<h2>Recent decisions</h2>${decs.map((n) => li(n.status === 'active' ? '' : n.status, h`<a data-neuron="${n.id}">${n.title}</a>`, '', day(n.updated)))}` : ''}
     <h2>Memory inbox <span class="faint"><a href="#/inbox">Open</a></span></h2>${o.inbox.length ? o.inbox.map((p) => li(p.kind, h`<a href="#/inbox">${p.title}</a>`)) : ui.empty('Nothing to review.')}</div>
    <div><h2>Active projects</h2>${o.projects.length ? o.projects.map((p) => li(p.status, h`<a href="#/projects/${p.slug}">${p.name}</a>`, p.description || '')) : ui.empty('No projects. Create one in Projects.')}
     <h2>Current goals</h2>${o.goals.length ? o.goals.map((g) => li(g.project || '', h`<a data-neuron="${g.id}">${g.title}</a>`)) : ui.empty('No active goals.')}
     <h2>Recent sessions</h2>${o.sessions.length ? o.sessions.map((s) => li('', h`<a data-path="${s.path}">${s.title}</a>`, s.agent || '', day(s.date))) : ui.empty('No handoffs yet.')}
+    ${audit.length ? h`<h2>Recent activity <span class="faint"><a href="#/activity">All</a></span></h2>${audit.slice().reverse().slice(0, 5).map((e) => li(e.outcome === 'ok' ? '' : e.outcome, `${e.actor} · ${e.action}`, e.target || '', String(e.at).slice(5, 16).replace('T', ' ')))}` : ''}
     <h2>Brain health</h2><div class="kv"><div>Findings</div><div class="${o.health.errors ? 'err' : o.health.total ? 'warn' : 'ok'}">${o.health.total} (${o.health.errors} errors) <a href="#/health">review</a></div>
       <div>Sync</div><div class="${o.sync.conflicts ? 'err' : 'ok'}">${o.sync.sync_tool} · ${o.sync.conflicts} conflict(s)</div><div>Vault</div><div class="mono-wrap">${short(o.sync.vault)}</div><div>Last index</div><div class="mono">${(o.sync.last_scan || '').slice(0, 19).replace('T', ' ')}</div></div></div>
   </div>`);
@@ -347,8 +352,11 @@ V.vault = async (path) => {
   let closed; try { closed = new Set(JSON.parse(sessionStorage.getItem('vault-closed') ?? 'null') ?? ['archive', 'system', 'templates', 'attachments']); } catch { closed = new Set(); }
   if (path) { let acc = ''; for (const seg of path.split('/').slice(0, -1)) { acc += (acc ? '/' : '') + seg; closed.delete(acc); } }
   M(h`<h1>Knowledge <span class="sub">Plain Markdown files. Everything here is a normal file in your vault folder.</span></h1>
-   <div class="split vault"><aside class="treewrap"><input id="tf" type="search" aria-label="Filter files" placeholder="Filter files…"><div class="tree" id="tree" role="tree" aria-label="Vault files"></div></aside>
+   <div class="split vault"><aside class="treewrap"><div class="seg" id="vmode" role="radiogroup" aria-label="Browse by"><button type="button" data-m="memories" role="radio">Memories</button><button type="button" data-m="files" role="radio">Files</button></div><div id="vside"><input id="tf" type="search" aria-label="Filter files" placeholder="Filter files…"><div class="tree" id="tree" role="tree" aria-label="Vault files"></div></div></aside>
    <div id="doc" class="docpane">${ui.empty('Select a file to read or edit it.', true)}</div></div>`);
+  const mode = path ? 'files' : prefs.get('vaultMode', 'memories');
+  document.querySelectorAll('#vmode button').forEach((b) => { b.classList.toggle('on', b.dataset.m === mode); b.setAttribute('aria-checked', String(b.dataset.m === mode)); b.onclick = () => { if (b.dataset.m === mode && !path) return; prefs.set({ vaultMode: b.dataset.m }); location.hash === '#/vault' ? V.vault() : go('vault'); }; });
+  if (mode === 'memories') { await KnowledgeMemories.mount($('#vside'), $('#doc')); return; }
   const drawTree = () => {
     const q = $('#tf').value.trim().toLowerCase();
     $('#tree').innerHTML = files.filter((f) => {
