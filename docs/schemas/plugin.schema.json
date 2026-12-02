@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://brainos.local/schemas/v1/plugin.schema.json",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "pattern": "^[\\w.-]{1,40}$"
+    },
+    "description": {
+      "type": "string"
+    },
+    "command": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "timeout_s": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 600
+    },
+    "permissions": {
+      "type": "object",
+      "properties": {
+        "write": {
+          "type": "string",
+          "enum": [
+            "none",
+            "propose",
+            "direct"
+          ]
+        },
+        "projects": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "read_projects": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "sensitive": {
+          "type": "boolean"
+        },
+        "read": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": {}
+    }
+  },
+  "required": [
+    "name",
+    "command"
+  ],
+  "additionalProperties": {},
+  "title": "BrainOS plugin manifest (plugin.yaml)"
+}

@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://brainos.local/schemas/v1/automations.schema.json",
+  "type": "object",
+  "properties": {
+    "automations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "run": {
+            "type": "string",
+            "pattern": "^(inbox\\.(process|suggest|consolidate)|backup|doctor|sync|review\\.weekly|plugin:[\\w.-]+)$"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "every": {
+            "type": "string",
+            "pattern": "^\\d+(m|h|d)$"
+          },
+          "at": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+          },
+          "on": {
+            "type": "string",
+            "enum": [
+              "inbox.raw",
+              "note.changed",
+              "proposal.created",
+              "sync.done",
+              "capture"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "run"
+        ],
+        "additionalProperties": {}
+      }
+    }
+  },
+  "required": [
+    "automations"
+  ],
+  "additionalProperties": {},
+  "title": "BrainOS automations (system/automations.yaml)"
+}

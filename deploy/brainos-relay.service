@@ -1,0 +1,21 @@
+# /etc/systemd/system/brainos-relay.service — Linux VPS, NAS with systemd, Raspberry Pi
+# sudo useradd -r -m -d /var/lib/brainos brainos && sudo npm install -g <release tarball> && sudo systemctl enable --now brainos-relay
+[Unit]
+Description=BrainOS sync relay (ciphertext only)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=brainos
+EnvironmentFile=/etc/brainos-relay.env
+ExecStart=/usr/bin/env brain relay --host 127.0.0.1 --port 7900 --data /var/lib/brainos/relay
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/brainos
+PrivateTmp=true
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

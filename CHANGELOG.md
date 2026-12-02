@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased — Milestones 15–17 and the macOS app
+* macOS app (`macos/`): native SwiftUI shell with the engine bundled, menu bar item, shortcuts, native dialogs, login item.
+* Browser extension (`extension/`): MV3, minimal permissions, saves pages/selections/links as proposals; the API accepts
+  extension origins on `/v1` only.
+* Self-hosting: relay operator token for stats/`/metrics`, consistent backup/restore (`brain relay backup|restore|stats`),
+  docker-compose + Caddy + systemd files, SELF_HOSTING.md.
+* Developer platform: OpenAPI 3.1 generated from the tool registry, versioned JSON Schemas (validated against real
+  vaults), plugin test harness (`brain plugin test`), COMPATIBILITY.md, DEVELOPER_GUIDE.md, CONTRIBUTING.md.
+
 ## Unreleased — Milestone 13: personal intelligence
 * `brain today` / Overview → Today: next actions across projects, goal momentum, interrupted sessions, insights —
   each with evidence. MCP tool `today_overview` (40 tools).

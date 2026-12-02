@@ -67,9 +67,9 @@ export function enablePlugin(name: string, on = true) {
 }
 
 /** Run a plugin once. `apiUrl` is a running local API server (the plugin talks to /v1 with its temporary key). */
-export async function runPlugin(name: string, event: Record<string, unknown>, apiUrl: string): Promise<{ ok: boolean; code: number | null; stdout: string; stderr: string; ms: number }> {
+export async function runPlugin(name: string, event: Record<string, unknown>, apiUrl: string, opts: { skipEnableCheck?: boolean } = {}): Promise<{ ok: boolean; code: number | null; stdout: string; stderr: string; ms: number }> {
   const { dir, manifest } = readPlugin(name);
-  if (enabledMap()[name] !== pluginHash(name)) throw err('PERMISSION_DENIED', `Plugin "${name}" is not enabled${enabledMap()[name] ? ' (it changed since it was enabled; review it, then brain plugin enable ' + name + ')' : ` (brain plugin enable ${name})`}`);
+  if (!opts.skipEnableCheck && enabledMap()[name] !== pluginHash(name)) throw err('PERMISSION_DENIED', `Plugin "${name}" is not enabled${enabledMap()[name] ? ' (it changed since it was enabled; review it, then brain plugin enable ' + name + ')' : ` (brain plugin enable ${name})`}`);
   const { key, record } = createKey(`plugin-${name}-${Date.now().toString(36)}`, { write: 'propose', ...(manifest.permissions ?? {}), days: 10 / 1440, ephemeral: true });
   const t0 = Date.now();
   try {
@@ -175,4 +175,38 @@ export class AutomationRunner {
 
   start(intervalMs = 60_000) { this.stop(); this.timer = setInterval(() => void this.tick(), intervalMs); this.timer.unref?.(); void this.tick(); }
   stop() { if (this.timer) clearInterval(this.timer); this.timer = undefined; }
+}
+
+/**
+ * Plugin test harness (`brain plugin test <name>`): validates the manifest against the published schema, then runs the
+ * plugin once per declared event (or `manual`) against a throwaway example vault with its declared permissions, and
+ * reports exit status, output, what it proposed, and any permission denials. Never touches your real vault.
+ */
+export async function testPlugin(name: string) {
+  const { PluginManifest } = await import('../schemas/formats.ts');
+  const { mkdtempSync, rmSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { Vault } = await import('../vault/vault.ts');
+  const { Brain: B } = await import('../brain.ts');
+  const { seedExample } = await import('../examples/demo.ts');
+  const { startApi } = await import('../api/server.ts');
+  const { manifest } = readPlugin(name);
+  const parsed = PluginManifest.safeParse(manifest);
+  const problems = parsed.success ? [] : parsed.error.issues.map((i) => `${i.path.join('.') || 'manifest'}: ${i.message}`);
+  if (problems.length) return { name, manifest_ok: false, problems, results: [] as any[], proposals: 0, denied: 0 };
+  const tmp = mkdtempSync(join(tmpdir(), 'brainos-plugin-test-'));
+  Vault.create(join(tmp, 'vault'), 'Plugin test vault');
+  const b = new B(Vault.open(join(tmp, 'vault')));
+  seedExample(b);
+  const s = await startApi(b, { port: 0 });
+  try {
+    const results = [];
+    for (const ev of manifest.events?.length ? manifest.events : ['manual']) {
+      const before = b.inbox.list().length;
+      const r = await runPlugin(name, { type: ev, test: true }, s.base, { skipEnableCheck: true });
+      results.push({ event: ev, ok: r.ok, code: r.code, ms: r.ms, stdout: r.stdout.slice(0, 2000), stderr: r.stderr.slice(0, 2000), proposals_created: b.inbox.list().length - before });
+    }
+    const audit = b.audit.recent(500).filter((x) => x.actor.startsWith('api-plugin-'));
+    return { name, manifest_ok: true, problems, results, proposals: b.inbox.list().length, denied: audit.filter((x) => x.outcome === 'denied').length, calls: audit.length };
+  } finally { await s.close(); b.close(); rmSync(tmp, { recursive: true, force: true }); }
 }

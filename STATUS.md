@@ -4,7 +4,8 @@
 semantic search & context engine, M5 Project intelligence & evidence-based manuals, M6 Universal AI memory bridge (MCP), M7 Session continuity, M8 Encrypted device sync, M9 Memory intelligence, **M10 Hardening & release** (installable package; desktop installers deferred, D27).
 **In progress:** M11 Android companion — protocol verified live against the desktop; app built but not yet run on a device (emulator blocker, docs/ANDROID.md).
 **Done after M11:** M12 Integrations (docs/INTEGRATIONS.md), M13 Personal intelligence (docs/PERSONAL_INTELLIGENCE.md).
-**Not started:** M14–M17.
+**Done:** M15 browser extension (docs/BROWSER_EXTENSION.md), M16 self-hosting (docs/SELF_HOSTING.md), M17 developer platform (docs/DEVELOPER_GUIDE.md, COMPATIBILITY.md); macOS app installed (docs/MACOS_APP.md).
+**Not started:** M14 iOS companion.
 
 ## Milestone 11 — status (partial)
 * Verified: Kotlin port of the sync protocol matches the desktop byte for byte (8 vector tests) and interoperates live

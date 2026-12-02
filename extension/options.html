@@ -1,0 +1,8 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>BrainOS options</title>
+<style>body{font:14px system-ui;max-width:480px;margin:16px;color-scheme:dark light}label{display:block;margin:12px 0 4px}input{width:100%;box-sizing:border-box;padding:6px}button{margin-top:12px;padding:6px 14px}:focus-visible{outline:2px solid #8EBFA6}</style></head><body>
+<h1 style="font-size:16px">BrainOS Capture</h1>
+<p>Create a key on your computer: <code>brain token create browser --write propose</code>. Captures arrive as proposals in your Memory Inbox.</p>
+<label for="api">App address</label><input id="api" placeholder="http://127.0.0.1:7878">
+<label for="key">API key</label><input id="key" type="password" autocomplete="off" placeholder="brk_…">
+<button id="save">Save and test</button><p id="msg" role="status"></p>
+<script type="module" src="options.js"></script></body></html>

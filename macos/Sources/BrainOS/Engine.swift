@@ -26,11 +26,14 @@ final class Engine: ObservableObject {
         return s.isEmpty ? nil : s
     }
 
-    static func freePort() -> Int {
+    /// 7878 (the documented integration/extension address) when free, otherwise any free loopback port.
+    static func freePort() -> Int { bindPort(7878) ?? bindPort(0) ?? 0 }
+    private static func bindPort(_ want: UInt16) -> Int? {
         let fd = socket(AF_INET, SOCK_STREAM, 0); defer { close(fd) }
-        var addr = sockaddr_in(); addr.sin_family = sa_family_t(AF_INET); addr.sin_addr.s_addr = inet_addr("127.0.0.1"); addr.sin_port = 0
+        var addr = sockaddr_in(); addr.sin_family = sa_family_t(AF_INET); addr.sin_addr.s_addr = inet_addr("127.0.0.1"); addr.sin_port = want.bigEndian
         var len = socklen_t(MemoryLayout<sockaddr_in>.size)
-        _ = withUnsafeMutablePointer(to: &addr) { $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { bind(fd, $0, len) } }
+        let ok = withUnsafeMutablePointer(to: &addr) { $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { bind(fd, $0, len) } }
+        if ok != 0 { return nil }
         _ = withUnsafeMutablePointer(to: &addr) { $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { getsockname(fd, $0, &len) } }
         return Int(UInt16(bigEndian: addr.sin_port))
     }

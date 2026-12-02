@@ -4,6 +4,7 @@ import { mkdirSync, existsSync, readFileSync, writeFileSync, statSync } from 'no
 import { join } from 'node:path';
 import { timingSafeEqual } from 'node:crypto';
 import { verifyB64, sha256hex } from './crypto.ts';
+import { relayStats } from './relay-admin.ts';
 import { enrollmentMessage } from './engine.ts';
 
 /**
@@ -67,6 +68,14 @@ export function createRelay(opts: RelayOptions) {
     const signed = url.pathname + url.search; // signature covers the query string too
     const ip = req.socket.remoteAddress ?? '?';
     if (limited(ip, 600)) return json(res, 429, { error: 'RATE_LIMITED' });
+    // Operator endpoints need the registration/admin token (and are absent when none is configured).
+    if ((path === '/v1/admin/stats' || path === '/metrics') && opts.registrationToken) {
+      if (!safeEq(String(req.headers['x-relay-token'] ?? (req.headers.authorization ?? '').replace(/^Bearer\s+/i, '')), opts.registrationToken)) return json(res, 403, { error: 'FORBIDDEN' });
+      const s = relayStats(opts.dataDir);
+      if (path === '/v1/admin/stats') return json(res, 200, { ...s, uptime_s: Math.round(process.uptime()) });
+      res.writeHead(200, { 'content-type': 'text/plain; version=0.0.4' });
+      return void res.end(Object.entries({ vaults: s.vaults, devices: s.devices, revoked_devices: s.revoked_devices, ops: s.ops, blob_bytes: s.blob_bytes, db_bytes: s.db_bytes, uptime_seconds: Math.round(process.uptime()) }).map(([k, v]) => `# TYPE brainos_relay_${k} gauge\nbrainos_relay_${k} ${v}`).join('\n') + '\n');
+    }
     if (path === '/health') return json(res, 200, { ok: true, version: 1, vaults: (db.prepare('SELECT COUNT(*) c FROM vaults').get() as any).c });
     db.prepare('DELETE FROM nonces WHERE ts < ?').run(now() - 10 * 60_000);
     db.prepare(`DELETE FROM pairings WHERE expires < ?`).run(now() - 60 * 60_000);

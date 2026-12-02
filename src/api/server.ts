@@ -268,7 +268,14 @@ export async function startApi(brain: Brain, opts: { port?: number; host?: strin
       const hostHdr = (req.headers.host ?? '').replace(/:\d+$/, '');
       if (!['127.0.0.1', 'localhost', '[::1]'].includes(hostHdr)) return send(421, { error: 'BAD_HOST' });
       const origin = req.headers.origin;
-      if (origin && !/^http:\/\/(127\.0\.0\.1|localhost|\[::1\]):\d+$/.test(origin)) return send(403, { error: 'BAD_ORIGIN' });
+      // Browser extensions may call the scoped-key integration API (/v1) cross-origin; nothing else, and never /api.
+      const extOrigin = !!origin && /^(chrome|moz|safari-web)-extension:\/\/[\w.-]+$/.test(origin) && (req.url ?? '').startsWith('/v1/');
+      if (origin && !extOrigin && !/^http:\/\/(127\.0\.0\.1|localhost|\[::1\]):\d+$/.test(origin)) return send(403, { error: 'BAD_ORIGIN' });
+      if (extOrigin) {
+        res.setHeader('access-control-allow-origin', origin!); res.setHeader('vary', 'origin');
+        res.setHeader('access-control-allow-headers', 'authorization, content-type'); res.setHeader('access-control-allow-methods', 'GET, POST, OPTIONS');
+        if (req.method === 'OPTIONS') { res.writeHead(204); return void res.end(); }
+      }
       const sec = Math.floor(Date.now() / 1000);
       hits.set(sec, (hits.get(sec) ?? 0) + 1);
       if (hits.size > 5) for (const k of hits.keys()) if (k < sec - 2) hits.delete(k);

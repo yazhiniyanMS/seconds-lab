@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=360"><title>BrainOS</title>
+<style>
+:root{color-scheme:dark light;--bg:#101211;--fg:#E6EAE6;--dim:#A0AAA2;--line:#353D37;--acc:#8EBFA6;--accfg:#101211;--err:#D98C84}
+@media (prefers-color-scheme:light){:root{--bg:#F5F5F1;--fg:#202522;--dim:#59635B;--line:#C9D0C8;--acc:#486F58;--accfg:#fff;--err:#A64B47}}
+body{margin:0;width:360px;background:var(--bg);color:var(--fg);font:13px system-ui,sans-serif}main{padding:12px}
+h1{font-size:13px;margin:0 0 8px}input,textarea{width:100%;box-sizing:border-box;background:transparent;color:inherit;border:1px solid var(--line);border-radius:4px;padding:6px;font:inherit;margin-bottom:8px}
+button{background:var(--acc);color:var(--accfg);border:0;border-radius:4px;padding:6px 12px;font:inherit;cursor:pointer}button.s{background:transparent;color:var(--fg);border:1px solid var(--line)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}.dim{color:var(--dim)}.err{color:var(--err)}ul{list-style:none;padding:0;margin:6px 0}li{padding:4px 0;border-bottom:1px solid var(--line)}
+.row{display:flex;gap:8px;align-items:center}
+</style></head><body><main>
+<h1>Save to BrainOS</h1>
+<div id="page" class="dim" style="margin-bottom:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></div>
+<label for="note" class="dim">Note (optional)</label><textarea id="note" rows="3"></textarea>
+<div class="row"><button id="save">Save page / selection</button><button id="search" class="s">Search</button><a href="#" id="opts" class="dim">Options</a></div>
+<div id="msg" role="status" class="dim" style="margin-top:8px"></div>
+<ul id="results" aria-label="Results"></ul>
+</main><script type="module" src="popup.js"></script></body></html>

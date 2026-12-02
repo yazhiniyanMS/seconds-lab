@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "BrainOS Capture",
+  "version": "0.15.0",
+  "description": "Save pages, selections, links and notes to your local BrainOS vault as reviewable proposals. Nothing leaves your computer.",
+  "permissions": ["activeTab", "contextMenus", "storage", "scripting"],
+  "host_permissions": ["http://127.0.0.1/*", "http://localhost/*"],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "action": { "default_popup": "popup.html", "default_title": "BrainOS" },
+  "options_ui": { "page": "options.html", "open_in_tab": false },
+  "commands": { "_execute_action": { "suggested_key": { "default": "Ctrl+Shift+B", "mac": "Command+Shift+B" } } },
+  "content_security_policy": { "extension_pages": "script-src 'self'; object-src 'self'" },
+  "browser_specific_settings": { "gecko": { "id": "capture@brainos.local", "strict_min_version": "121.0" } }
+}

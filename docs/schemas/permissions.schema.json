@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://brainos.local/schemas/v1/permissions.schema.json",
+  "type": "object",
+  "properties": {
+    "default": {
+      "type": "object",
+      "properties": {
+        "read": {
+          "type": "boolean"
+        },
+        "include_sensitive": {
+          "type": "boolean"
+        },
+        "write": {
+          "type": "string",
+          "enum": [
+            "none",
+            "propose",
+            "direct"
+          ]
+        },
+        "delete": {
+          "type": "boolean"
+        },
+        "projects": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "read_projects": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": {}
+    },
+    "agents": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "read": {
+            "type": "boolean"
+          },
+          "include_sensitive": {
+            "type": "boolean"
+          },
+          "write": {
+            "type": "string",
+            "enum": [
+              "none",
+              "propose",
+              "direct"
+            ]
+          },
+          "delete": {
+            "type": "boolean"
+          },
+          "projects": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "read_projects": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": {}
+      }
+    }
+  },
+  "additionalProperties": {},
+  "title": "BrainOS agent permissions (system/permissions.yaml)"
+}

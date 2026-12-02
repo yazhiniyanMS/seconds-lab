@@ -127,3 +127,14 @@ trivial and preserves "agents/devices propose, the user approves". Secrets are w
 Alternatives: Flutter/React Native (rejected: a second runtime for little gain), a shared Rust core (rejected for now:
 the protocol is small and the Node implementation is the reference).
 
+## D30 — Native macOS app = SwiftUI shell + bundled engine + system Node (2026-12-02)
+The app embeds the compiled engine and production dependencies and runs it as a supervised child (loopback, preferring
+7878), with a parent-PID watchdog so it never orphans. It uses the Node already on the Mac: Homebrew's node is not
+relocatable, and bundling a separate runtime would add ~100 MB and an update burden. The UI stays the web UI inside
+WKWebView (one UI to maintain), with native menus, dialogs, menu bar and login item. Ad-hoc signed; Developer ID and
+notarisation are required only for distribution to other Macs (owner certificates; see D27).
+
+## D31 — Integration surface is /v1 over the tool layer; extensions only get /v1 (2026-12-02)
+`/v1` is the only public HTTP API (scoped keys, same permission/attribution/audit as MCP). Browser extension origins are
+allowed on `/v1` alone; `/api` stays internal and same-origin. Consequence: one permission model to audit.
+

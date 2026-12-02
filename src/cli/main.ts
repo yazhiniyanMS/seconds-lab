@@ -75,14 +75,15 @@ Inbox & maintenance
 Sync, backup
   brain sync status | conflicts | diff <conflict-path> | resolve <conflict-path> --keep original|conflict|both
   brain sync setup <relay-url> | pair | join "<payload>" <dir> | now | devices | revoke <dev> | rename <dev> <name> | relay <url>
-  brain sync recover --relay URL --vault-id V --dir D [--key K]      brain relay [--port 7900] [--host 0.0.0.0] [--data DIR]
+  brain sync recover --relay URL --vault-id V --dir D [--key K]      brain relay [--port 7900] [--host 0.0.0.0] [--data DIR] [--registration-token T]
+  brain relay backup [--data DIR] [--out FILE] | restore <archive> --data NEWDIR | stats [--data DIR]
   brain backup [--out DIR]  |  brain restore <archive.tar.gz> <new-dir>  |  brain export --jsonl FILE
   brain index rebuild | status  |  brain watch
 Semantic search (local models only)
   brain today                                 next actions, goal momentum, insights (with evidence)
   brain review [--week YYYY-MM-DD] [--dry-run]  weekly review → reviews/<year>-W<nn>.md
   brain token create <name> [--write none|propose|direct] [--projects a,b] [--days N] | list | revoke <id|name>
-  brain plugin list | enable <name> | disable <name> | run <name>      brain automation list | run <name|action>
+  brain plugin list | test <name> | enable <name> | disable <name> | run <name>      brain automation list | run <name|action>
   brain doctor [--fix]      system integrity: index, sync state, interrupted writes, key permissions, disk, backups
   brain model list | pull <name> | use <name>|none | extractor <name>|none | prune     brain embed [--prune]
 AI interoperability
@@ -129,6 +130,14 @@ async function main(argv: string[]) {
     const key = str(a, 'key') ?? await ask('Recovery key: ');
     const r = await recoverFromRelay(relay, vid, key, dir);
     console.log(`Recovered vault into ${r.root} as new device ${r.device} (${r.report.applied} changes applied).`);
+    return;
+  }
+  if (cmd === 'relay' && ['backup', 'restore', 'stats'].includes(sub ?? '')) {
+    const A = await import('../sync/relay-admin.ts');
+    const data = resolve(str(a, 'data') ?? join(appHome(), 'relay'));
+    if (sub === 'backup') { const r = A.backupRelay(data, str(a, 'out') ?? `relay-backup-${new Date().toISOString().slice(0, 10)}.tar.gz`); console.log(`Backup ${r.file} (${(r.bytes / 1048576).toFixed(1)} MiB)`); }
+    else if (sub === 'restore') { if (!rest[0]) throw new BrainError('USAGE', 'brain relay restore <archive> --data <new-folder>'); console.log(`Restored; ${JSON.stringify(A.restoreRelay(rest[0], data))}`); }
+    else console.log(JSON.stringify(A.relayStats(data), null, 1));
     return;
   }
   if (cmd === 'relay') {
@@ -364,6 +373,15 @@ async function main2(a: Args, vaultArg: string | undefined, openBrowser: boolean
       case 'plugin': {
         const P = await import('../automation/automation.ts');
         if (sub === 'enable' || sub === 'disable') { P.enablePlugin(rest[0], sub === 'enable'); console.log(`${sub === 'enable' ? 'Enabled' : 'Disabled'} plugin ${rest[0]}${sub === 'enable' ? ' (pinned to its current code; changes require enabling again)' : ''}`); }
+        else if (sub === 'test') {
+          const r = await P.testPlugin(rest[0]);
+          out(a, r, () => {
+            console.log(`Manifest ${r.manifest_ok ? 'valid' : 'INVALID'}${r.problems.map((p) => `\n  ✗ ${p}`).join('')}`);
+            for (const x of r.results) console.log(`${x.ok ? '✓' : '✗'} event ${x.event}: exit ${x.code}, ${x.ms} ms, ${x.proposals_created} proposal(s)${x.stdout.trim() ? `\n    out: ${x.stdout.trim().slice(0, 300)}` : ''}${x.stderr.trim() ? `\n    err: ${x.stderr.trim().slice(0, 300)}` : ''}`);
+            if ((r as any).denied) console.log(`! ${(r as any).denied} call(s) denied by the plugin's declared permissions`);
+          });
+          if (!r.manifest_ok || r.results.some((x: any) => !x.ok)) process.exitCode = 1;
+        }
         else if (sub === 'run') {
           const { startApi } = await import('../api/server.ts');
           const s = await startApi(brain, { port: 0 });

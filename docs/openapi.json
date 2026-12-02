@@ -1,0 +1,6491 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "BrainOS integration API",
+  "version": "v1",
+  "description": "Local, loopback-only API (default http://127.0.0.1:7878). Scoped keys: `brain token create <name>`. Same tools, permissions, attribution and audit as MCP. Generated from BrainOS 0.10.0; see docs/COMPATIBILITY.md."
+ },
+ "servers": [
+  {
+   "url": "http://127.0.0.1:7878"
+  }
+ ],
+ "security": [
+  {
+   "scopedKey": []
+  }
+ ],
+ "components": {
+  "securitySchemes": {
+   "scopedKey": {
+    "type": "http",
+    "scheme": "bearer",
+    "description": "A key starting with brk_"
+   }
+  }
+ },
+ "paths": {
+  "/v1/whoami": {
+   "get": {
+    "operationId": "whoami",
+    "summary": "The key's agent, capability and expiry",
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/tools": {
+   "get": {
+    "operationId": "listTools",
+    "summary": "List tools with JSON schemas",
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/tools/memory_search": {
+   "post": {
+    "operationId": "memory_search",
+    "summary": "Hybrid search (keyword + local semantic when enabled + entity/alias + graph + importance/recency) over memories and docu",
+    "description": "Hybrid search (keyword + local semantic when enabled + entity/alias + graph + importance/recency) over memories and documents. Query syntax: \"exact phrase\", prefix*, -exclude, project:X type:decision person:\"Name\" tag:T topic:T source:agent status:active since:2026-01 is:superseded. Returns ranked refs with snippets, reasons, conflicts and paging; use memory_get or context_expand for full text.",
+    "tags": [
+     "read"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "query": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+         },
+         "project": {
+          "type": "string"
+         },
+         "person": {
+          "type": "string"
+         },
+         "kinds": {
+          "type": "array",
+          "items": {
+           "type": "string",
+           "enum": [
+            "neuron",
+            "manual",
+            "note",
+            "project",
+            "handoff"
+           ]
+          }
+         },
+         "types": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "mode": {
+          "description": "Default hybrid. semantic requires embeddings to be enabled.",
+          "type": "string",
+          "enum": [
+           "hybrid",
+           "keyword",
+           "semantic"
+          ]
+         },
+         "since": {
+          "type": "string"
+         },
+         "until": {
+          "type": "string"
+         },
+         "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 30
+         },
+         "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 500
+         },
+         "include_superseded": {
+          "description": "Include historical (superseded) memories.",
+          "type": "boolean"
+         },
+         "include_sensitive": {
+          "description": "Include sensitive memories (only if this agent is permitted). Secret memories are never returned.",
+          "type": "boolean"
+         }
+        },
+        "required": [
+         "query"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Tool result",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "result": {}
+         },
+         "required": [
+          "result"
+         ]
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/tools/context_expand": {
+   "post": {
+    "operationId": "context_expand",
+    "summary": "Expand one item from a context package or search result: full text plus neighbouring sections of the same document (surr",
+    "description": "Expand one item from a context package or search result: full text plus neighbouring sections of the same document (surrounding) or the memory's relationships.",
+    "tags": [
+     "read"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "ref": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 500
+         },
+         "surrounding": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5
+         },
+         "include_sensitive": {
+          "description": "Include sensitive memories (only if this agent is permitted). Secret memories are never returned.",
+          "type": "boolean"
+         }
+        },
+        "required": [
+         "ref"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Tool result",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "result": {}
+         },
+         "required": [
+          "result"
+         ]
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/tools/memory_get": {
+   "post": {
+    "operationId": "memory_get",
+    "summary": "Fetch one memory (neuron id) or document (doc:<path> or doc:<path>#<section>) in full, with metadata and graph links.",
+    "description": "Fetch one memory (neuron id) or document (doc:<path> or doc:<path>#<section>) in full, with metadata and graph links.",
+    "tags": [
+     "read"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "ref": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 500
+         },
+         "include_sensitive": {
+          "description": "Include sensitive memories (only if this agent is permitted). Secret memories are never returned.",
+          "type": "boolean"
+         }
+        },
+        "required": [
+         "ref"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Tool result",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "result": {}
+         },
+         "required": [
+          "result"
+         ]
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/tools/memory_context": {
+   "post": {
+    "operationId": "memory_context",
+    "summary": "Build a compact, budgeted context package for a task (tiers: T0 preferences, T1 overview, T2 memories, T3 docs, T4 histo",
+    "description": "Build a compact, budgeted context package for a task (tiers: T0 preferences, T1 overview, T2 memories, T3 docs, T4 history). Prefer this over many searches. Shows what was included, why, and what was omitted.",
+    "tags": [
+     "read"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "task": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+         },
+         "project": {
+          "type": "string"
+         },
+         "person": {
+          "type": "string"
+         },
+         "preset": {
+          "description": "Built-in: minimal, balanced, engineering, research, deep, historical (or a saved custom preset).",
+          "type": "string",
+          "maxLength": 40
+         },
+         "budget": {
+          "type": "integer",
+          "minimum": 200,
+          "maximum": 50000
+         },
+         "max_tier": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4
+         },
+         "max_neurons": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+         },
+         "max_chunks": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+         },
+         "max_manuals": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 30
+         },
+         "max_history": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 30
+         },
+         "graph_depth": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+         },
+         "exclude_categories": {
+          "type": "array",
+          "items": {
+           "type": "string",
+           "enum": [
+            "preferences",
+            "constraints",
+            "overview",
+            "status",
+            "memories",
+            "decisions",
+            "tasks",
+            "related",
+            "docs",
+            "manuals",
+            "history",
+            "personal"
+           ]
+          }
+         },
+         "include": {
+          "description": "Refs to force-include.",
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "exclude": {
+          "description": "Refs to leave out (e.g. already known).",
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "mode": {
+          "type": "string",
+          "enum": [
+           "hybrid",
+           "keyword",
+           "semantic"
+          ]
+         },
+         "include_sensitive": {
+          "description": "Include sensitive memories (only if this agent is permitted). Secret memories are never returned.",
+          "type": "boolean"
+         }
+        },
+        "required": [
+         "task"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Tool result",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "result": {}
+         },
+         "required": [
+          "result"
+         ]
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/tools/manual_search": {
+   "post": {
+    "operationId": "manual_search",
+    "summary": "Search manuals and documentation sections.",
+    "description": "Search manuals and documentation sections.",
+    "tags": [
+     "read"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "query": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+         },
+         "project": {
+          "type": "string"
+         },
+         "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 30
+         }
+        },
+        "required": [
+         "query"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Tool result",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "result": {}
+         },
+         "required": [
+          "result"
+         ]
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/tools/manual_read": {
+   "post": {
+    "operationId": "manual_read",
+    "summary": "Read a manual or document",
+    "description": "Read a manual or document. Without `section` returns the table of contents; with `section` (anchor or heading) returns that section.",
+    "tags": [
+     "read"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400,
+          "description": "Vault-relative path, e.g. projects/x/manuals/repository-overview.md"
+         },
+         "section": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "path"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Tool result",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "result": {}
+         },
+         "required": [
+          "result"
+         ]
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/tools/decision_search": {
+   "post": {
+    "operationId": "decision_search",
+    "summary": "Find decisions (with reasoning and status, including superseded ones) relevant to a topic.",
+    "description": "Find decisions (with reasoning and status, including superseded ones) relevant to a topic.",
+    "tags": [
+     "read"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "query": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+         },
+         "project": {
+          "type": "string"
+         },
+         "include_superseded": {
+          "type": "boolean"
+         }
+        },
+        "required": [
+         "query"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Tool result",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "result": {}
+         },
+         "required": [
+          "result"
+         ]
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/tools/project_list": {
+   "post": {
+    "operationId": "project_list",
+    "summary": "List projects with status and priority.",
+    "description": "List projects with status and priority.",
+    "tags": [
+     "read"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {},
+        "$schema": "http://json-schema.org/draft-07/schema#"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Tool result",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "result": {}
+         },
+         "required": [
+          "result"
+         ]
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/tools/project_status": {
+   "post": {
+    "operationId": "project_status",
+    "summary": "Project status: metadata, current state, open tasks, recent decisions, recent handoffs, git state (read-only).",
+    "description": "Project status: metadata, current state, open tasks, recent decisions, recent handoffs, git state (read-only).",
+    "tags": [
+     "read"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "project": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "project"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Tool result",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "result": {}
+         },
+         "required": [
+          "result"
+         ]
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/tools/project_resume": {
+   "post": {
+    "operationId": "project_resume",
+    "summary": "Resume a project without the previous chat: resolves the project from free text (\"nexus\", \"continue development on Nexus",
+    "description": "Resume a project without the previous chat: resolves the project from free text (\"nexus\", \"continue development on Nexus\"), returns the latest handoff (full + sections), what changed since (commits, files), stale context (interrupted sessions, uncommitted changes, stale manuals, outdated status), evidence-backed next-step recommendations, open tasks, decisions, git state, and a budgeted context package for the task.",
+    "tags": [
+     "read"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "project": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+         },
+         "task": {
+          "description": "What you are about to do; defaults to the latest handoff objective",
+          "type": "string",
+          "maxLength": 1000
+         },
+         "preset": {
+          "type": "string",
+          "maxLength": 40
+         },
+         "budget": {
+          "type": "integer",
+          "minimum": 200,
+          "maximum": 50000
+         },
+         "include_context": {
+          "description": "Default true",
+          "type": "boolean"
+         },
+         "include_sensitive": {
+          "description": "Include sensitive memories (only if this agent is permitted). Secret memories are never returned.",
+          "type": "boolean"
+         }
+        },
+        "required": [
+         "project"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Tool result",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "result": {}
+         },
+         "required": [
+          "result"
+         ]
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/tools/goal_context": {
+   "post": {
+    "operationId": "goal_context",
+    "summary": "Current goals with progress and related projects/milestones.",
+    "description": "Current goals with progress and related projects/milestones.",
+    "tags": [
+     "read"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "query": {
+          "type": "string"
+         }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Tool result",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "result": {}
+         },
+         "required": [
+          "result"
+         ]
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/tools/memory_graph": {
+   "post": {
+    "operationId": "memory_graph",
+    "summary": "Local neighbourhood of a memory or document in the knowledge graph (bounded).",
+    "description": "Local neighbourhood of a memory or document in the knowledge graph (bounded).",
+    "tags": [
+     "read"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "ref": {
+          "type": "string"
+         },
+         "depth": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3
+         },
+         "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+         }
+        },
+        "required": [
+         "ref"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Tool result",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "result": {}
+         },
+         "required": [
+          "result"
+         ]
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/tools/memory_save": {
+   "post": {
+    "operationId": "memory_save",
+    "summary": "Save a new atomic memory (default origin: user_provided — use only for things the user told you)",
+    "description": "Save a new atomic memory (default origin: user_provided — use only for things the user told you). Saved directly or queued for review depending on permissions; duplicates return the existing memory; conflicts never overwrite.",
+    "tags": [
+     "write"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "type": {
+          "type": "string",
+          "description": "Memory type. Built-ins: person, project, organization, place, goal, event, decision, fact, observation, preference, idea, concept, task, problem, solution, lesson, technical, relationship, resource, meeting, milestone, identity. Custom lowercase types allowed."
+         },
+         "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300,
+          "description": "Short, specific title (one fact per memory)."
+         },
+         "content": {
+          "description": "The memory itself, self-contained.",
+          "type": "string",
+          "maxLength": 20000
+         },
+         "project": {
+          "description": "Project slug this memory belongs to.",
+          "type": "string"
+         },
+         "entity": {
+          "description": "Primary subject (person, system, component).",
+          "type": "string"
+         },
+         "tags": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "topics": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "people": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "confidence": {
+          "description": "0..1. Use < 0.7 for inferences; never state guesses as facts.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         "importance": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+         },
+         "source": {
+          "description": "Where this came from (file, URL, conversation, commit).",
+          "type": "string"
+         },
+         "source_ref": {
+          "type": "string"
+         },
+         "valid_to": {
+          "type": "string"
+         },
+         "expires": {
+          "type": "string"
+         },
+         "privacy": {
+          "type": "string",
+          "enum": [
+           "public",
+           "normal",
+           "sensitive"
+          ]
+         },
+         "attribution": {
+          "type": "object",
+          "properties": {
+           "provider": {
+            "description": "AI provider, e.g. anthropic, openai, local",
+            "type": "string",
+            "maxLength": 60
+           },
+           "model": {
+            "description": "Model identifier",
+            "type": "string",
+            "maxLength": 80
+           },
+           "session_id": {
+            "description": "Session id from session_start",
+            "type": "string",
+            "maxLength": 40
+           },
+           "origin": {
+            "description": "user_provided = the user said it; observed = seen in files/tools; imported; inferred = your conclusion; generated = your proposal. inferred/generated are stored unconfirmed.",
+            "type": "string",
+            "enum": [
+             "user_provided",
+             "observed",
+             "imported",
+             "inferred",
+             "generated"
+            ]
+           },
+           "evidence": {
+            "description": "Files, commits, URLs or quotes supporting the claim",
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+             "type": "string",
+             "maxLength": 300
+            }
+           }
+          },
+          "additionalProperties": false
+         },
+         "allow_duplicate": {
+          "type": "boolean"
+         }
+        },
+        "required": [
+         "type",
+         "title"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Tool result",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "result": {}
+         },
+         "required": [
+          "result"
+         ]
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/tools/memory_observe": {
+   "post": {
+    "operationId": "memory_observe",
+    "summary": "Record an observation (something noticed, not yet a confirmed fact) with source and confidence.",
+    "description": "Record an observation (something noticed, not yet a confirmed fact) with source and confidence.",
+    "tags": [
+     "write"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300,
+          "description": "Short, specific title (one fact per memory)."
+         },
+         "content": {
+          "description": "The memory itself, self-contained.",
+          "type": "string",
+          "maxLength": 20000
+         },
+         "project": {
+          "description": "Project slug this memory belongs to.",
+          "type": "string"
+         },
+         "source": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Required: where this was observed."
+         },
+         "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Required: how sure you are."
+         },
+         "entity": {
+          "description": "Primary subject (person, system, component).",
+          "type": "string"
+         },
+         "tags": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "attribution": {
+          "type": "object",
+          "properties": {
+           "provider": {
+            "description": "AI provider, e.g. anthropic, openai, local",
+            "type": "string",
+            "maxLength": 60
+           },
+           "model": {
+            "description": "Model identifier",
+            "type": "string",
+            "maxLength": 80
+           },
+           "session_id": {
+            "description": "Session id from session_start",
+            "type": "string",
+            "maxLength": 40
+           },
+           "origin": {
+            "description": "user_provided = the user said it; observed = seen in files/tools; imported; inferred = your conclusion; generated = your proposal. inferred/generated are stored unconfirmed.",
+            "type": "string",
+            "enum": [
+             "user_provided",
+             "observed",
+             "imported",
+             "inferred",
+             "generated"
+            ]
+           },
+           "evidence": {
+            "description": "Files, commits, URLs or quotes supporting the claim",
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+             "type": "string",
+             "maxLength": 300
+            }
+           }
+          },
+          "additionalProperties": false
+         }
+        },
+        "required": [
+         "title",
+         "source",
+         "confidence"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Tool result",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "result": {}
+         },
+         "required": [
+          "result"
+         ]
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/tools/memory_update": {
+   "post": {
+    "operationId": "memory_update",
+    "summary": "Update fields of an existing memory",
+    "description": "Update fields of an existing memory. Previous version is kept in history. Pass expected_updated (from memory_get) to avoid overwriting concurrent edits.",
+    "tags": [
+     "write"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "id": {
+          "type": "string"
+         },
+         "expected_updated": {
+          "type": "string"
+         },
+         "reason": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Why this change is correct."
+         },
+         "patch": {
+          "type": "object",
+          "properties": {
+           "title": {
+            "type": "string"
+           },
+           "content": {
+            "type": "string"
+           },
+           "status": {
+            "type": "string",
+            "enum": [
+             "active",
+             "superseded",
+             "archived",
+             "expired"
+            ]
+           },
+           "confidence": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+           },
+           "importance": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+           },
+           "tags": {
+            "type": "array",
+            "items": {
+             "type": "string"
+            }
+           },
+           "valid_to": {
+            "type": "string"
+           },
+           "superseded_by": {
+            "type": "string"
+           },
+           "entity": {
+            "type": "string"
+           }
+          },
+          "additionalProperties": false
+         }
+        },
+        "required": [
+         "id",
+         "reason",
+         "patch"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Tool result",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "result": {}
+         },
+         "required": [
+          "result"
+         ]
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/tools/memory_link": {
+   "post": {
+    "operationId": "memory_link",
+    "summary": "Create a typed relationship between two memories",
+    "description": "Create a typed relationship between two memories. Relations: related_to, belongs_to, created_by, collaborates_with, depends_on, supports, contradicts, replaces, derived_from, located_at, part_of, caused_by, solves, references, pursues, learned_from, supersedes, requires, blocks, achieves, evidence_for, implemented_in (custom allowed). Agent links are proposed unless the agent has direct write.",
+    "tags": [
+     "write"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "src": {
+          "type": "string"
+         },
+         "rel": {
+          "type": "string"
+         },
+         "dst": {
+          "type": "string"
+         },
+         "note": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "src",
+         "rel",
+         "dst"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Tool result",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "result": {}
+         },
+         "required": [
+          "result"
+         ]
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/tools/memory_propose": {
+   "post": {
+    "operationId": "memory_propose",
+    "summary": "Propose a memory for user review (always queued, never applied directly)",
+    "description": "Propose a memory for user review (always queued, never applied directly). Use for inferences or anything uncertain.",
+    "tags": [
+     "write"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "type": {
+          "type": "string",
+          "description": "Memory type. Built-ins: person, project, organization, place, goal, event, decision, fact, observation, preference, idea, concept, task, problem, solution, lesson, technical, relationship, resource, meeting, milestone, identity. Custom lowercase types allowed."
+         },
+         "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300,
+          "description": "Short, specific title (one fact per memory)."
+         },
+         "content": {
+          "description": "The memory itself, self-contained.",
+          "type": "string",
+          "maxLength": 20000
+         },
+         "project": {
+          "description": "Project slug this memory belongs to.",
+          "type": "string"
+         },
+         "entity": {
+          "description": "Primary subject (person, system, component).",
+          "type": "string"
+         },
+         "tags": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "topics": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "people": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "confidence": {
+          "description": "0..1. Use < 0.7 for inferences; never state guesses as facts.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         "importance": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+         },
+         "source": {
+          "description": "Where this came from (file, URL, conversation, commit).",
+          "type": "string"
+         },
+         "source_ref": {
+          "type": "string"
+         },
+         "valid_to": {
+          "type": "string"
+         },
+         "expires": {
+          "type": "string"
+         },
+         "privacy": {
+          "type": "string",
+          "enum": [
+           "public",
+           "normal",
+           "sensitive"
+          ]
+         },
+         "reason": {
+          "type": "string",
+          "minLength": 1
+         }
+        },
+        "required": [
+         "type",
+         "title",
+         "reason"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Tool result",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "result": {}
+         },
+         "required": [
+          "result"
+         ]
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/tools/project_handoff": {
+   "post": {
+    "operationId": "project_handoff",
+    "summary": "Record a session handoff so another agent can resume without this conversation",
+    "description": "Record a session handoff so another agent can resume without this conversation. Captures git state automatically if the project has a repository.",
+    "tags": [
+     "write"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "project": {
+          "type": "string"
+         },
+         "objective": {
+          "type": "string",
+          "minLength": 1
+         },
+         "model": {
+          "type": "string"
+         },
+         "initial_state": {
+          "type": "string"
+         },
+         "completed": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "files_modified": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "commands": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "tests": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "test_results": {
+          "type": "string"
+         },
+         "decisions": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "problems": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "unfinished": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "next_actions": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "memories": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "manuals": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         }
+        },
+        "required": [
+         "project",
+         "objective"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Tool result",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "result": {}
+         },
+         "required": [
+          "result"
+         ]
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/tools/project_update": {
+   "post": {
+    "operationId": "project_update",
+    "summary": "Update project current state and next actions (STATUS.md)",
+    "description": "Update project current state and next actions (STATUS.md). Queued for review unless the agent has direct write.",
+    "tags": [
+     "write"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "project": {
+          "type": "string"
+         },
+         "state": {
+          "type": "string",
+          "minLength": 1
+         },
+         "next_actions": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         }
+        },
+        "required": [
+         "project",
+         "state"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Tool result",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "result": {}
+         },
+         "required": [
+          "result"
+         ]
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/tools/task_update": {
+   "post": {
+    "operationId": "task_update",
+    "summary": "Add a task, or mark the first task matching `match` done/undone, in the project TASKS.md",
+    "description": "Add a task, or mark the first task matching `match` done/undone, in the project TASKS.md. Requires direct write permission.",
+    "tags": [
+     "write"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "project": {
+          "type": "string"
+         },
+         "add": {
+          "type": "string",
+          "maxLength": 300
+         },
+         "match": {
+          "type": "string"
+         },
+         "done": {
+          "type": "boolean"
+         },
+         "note": {
+          "type": "string",
+          "maxLength": 300
+         }
+        },
+        "required": [
+         "project"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Tool result",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "result": {}
+         },
+         "required": [
+          "result"
+         ]
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/tools/manual_propose_update": {
+   "post": {
+    "operationId": "manual_propose_update",
+    "summary": "Propose a change to a manual/document with evidence",
+    "description": "Propose a change to a manual/document with evidence. Always queued for user review.",
+    "tags": [
+     "write"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "path": {
+          "type": "string"
+         },
+         "content": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200000,
+          "description": "Full new Markdown body"
+         },
+         "evidence": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+           "type": "string"
+          },
+          "description": "Source files/commits/URLs supporting the change"
+         },
+         "reason": {
+          "type": "string",
+          "minLength": 1
+         }
+        },
+        "required": [
+         "path",
+         "content",
+         "evidence",
+         "reason"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Tool result",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "result": {}
+         },
+         "required": [
+          "result"
+         ]
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/tools/memory_archive": {
+   "post": {
+    "operationId": "memory_archive",
+    "summary": "Archive (soft-delete) a memory",
+    "description": "Archive (soft-delete) a memory. Requires explicit delete permission. The file is moved to archive/, not destroyed.",
+    "tags": [
+     "write"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "id": {
+          "type": "string"
+         },
+         "reason": {
+          "type": "string",
+          "minLength": 1
+         }
+        },
+        "required": [
+         "id",
+         "reason"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Tool result",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "result": {}
+         },
+         "required": [
+          "result"
+         ]
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/tools/memory_retrieve": {
+   "post": {
+    "operationId": "memory_retrieve",
+    "summary": "Fetch several memories/documents by ref in one call (max 20)",
+    "description": "Fetch several memories/documents by ref in one call (max 20). Each item is permission-checked; failures are reported per ref.",
+    "tags": [
+     "read"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "refs": {
+          "minItems": 1,
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+           "type": "string",
+           "minLength": 3,
+           "maxLength": 500
+          }
+         },
+         "include_sensitive": {
+          "description": "Include sensitive memories (only if this agent is permitted). Secret memories are never returned.",
+          "type": "boolean"
+         }
+        },
+        "required": [
+         "refs"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Tool result",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "result": {}
+         },
+         "required": [
+          "result"
+         ]
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/tools/memory_related": {
+   "post": {
+    "operationId": "memory_related",
+    "summary": "Memories connected to a memory/document through the knowledge graph (bounded, cycle-safe), with relationship types and d",
+    "description": "Memories connected to a memory/document through the knowledge graph (bounded, cycle-safe), with relationship types and direction.",
+    "tags": [
+     "read"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "ref": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 500
+         },
+         "depth": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2
+         },
+         "rels": {
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50
+         }
+        },
+        "required": [
+         "ref"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Tool result",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "result": {}
+         },
+         "required": [
+          "result"
+         ]
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/tools/memory_timeline": {
+   "post": {
+    "operationId": "memory_timeline",
+    "summary": "How knowledge changed over time: created/updated/superseded memories, decisions, milestones, relationships added, sessio",
+    "description": "How knowledge changed over time: created/updated/superseded memories, decisions, milestones, relationships added, session handoffs. Paginated.",
+    "tags": [
+     "read"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "since": {
+          "type": "string",
+          "maxLength": 30
+         },
+         "until": {
+          "type": "string",
+          "maxLength": 30
+         },
+         "project": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+         },
+         "kinds": {
+          "type": "array",
+          "items": {
+           "type": "string",
+           "enum": [
+            "created",
+            "updated",
+            "superseded",
+            "decision",
+            "milestone",
+            "link",
+            "handoff"
+           ]
+          }
+         },
+         "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+         },
+         "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5000
+         }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Tool result",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "result": {}
+         },
+         "required": [
+          "result"
+         ]
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/tools/memory_create": {
+   "post": {
+    "operationId": "memory_create",
+    "summary": "Create an attributed memory",
+    "description": "Create an attributed memory. Never overwrites: a near-identical memory returns duplicate_of; a conflicting fact keeps the existing record, stores yours as unconfirmed with a contradicts link, and queues a resolution for the user. Set attribution.origin truthfully.",
+    "tags": [
+     "write"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "type": {
+          "type": "string",
+          "description": "Memory type. Built-ins: person, project, organization, place, goal, event, decision, fact, observation, preference, idea, concept, task, problem, solution, lesson, technical, relationship, resource, meeting, milestone, identity. Custom lowercase types allowed."
+         },
+         "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300,
+          "description": "Short, specific title (one fact per memory)."
+         },
+         "content": {
+          "description": "The memory itself, self-contained.",
+          "type": "string",
+          "maxLength": 20000
+         },
+         "project": {
+          "description": "Project slug this memory belongs to.",
+          "type": "string"
+         },
+         "entity": {
+          "description": "Primary subject (person, system, component).",
+          "type": "string"
+         },
+         "tags": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "topics": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "people": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "confidence": {
+          "description": "0..1. Use < 0.7 for inferences; never state guesses as facts.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         "importance": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+         },
+         "source": {
+          "description": "Where this came from (file, URL, conversation, commit).",
+          "type": "string"
+         },
+         "source_ref": {
+          "type": "string"
+         },
+         "valid_to": {
+          "type": "string"
+         },
+         "expires": {
+          "type": "string"
+         },
+         "privacy": {
+          "type": "string",
+          "enum": [
+           "public",
+           "normal",
+           "sensitive"
+          ]
+         },
+         "attribution": {
+          "type": "object",
+          "properties": {
+           "provider": {
+            "description": "AI provider, e.g. anthropic, openai, local",
+            "type": "string",
+            "maxLength": 60
+           },
+           "model": {
+            "description": "Model identifier",
+            "type": "string",
+            "maxLength": 80
+           },
+           "session_id": {
+            "description": "Session id from session_start",
+            "type": "string",
+            "maxLength": 40
+           },
+           "origin": {
+            "description": "user_provided = the user said it; observed = seen in files/tools; imported; inferred = your conclusion; generated = your proposal. inferred/generated are stored unconfirmed.",
+            "type": "string",
+            "enum": [
+             "user_provided",
+             "observed",
+             "imported",
+             "inferred",
+             "generated"
+            ]
+           },
+           "evidence": {
+            "description": "Files, commits, URLs or quotes supporting the claim",
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+             "type": "string",
+             "maxLength": 300
+            }
+           }
+          },
+          "additionalProperties": false
+         },
+         "allow_duplicate": {
+          "type": "boolean"
+         }
+        },
+        "required": [
+         "type",
+         "title"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Tool result",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "result": {}
+         },
+         "required": [
+          "result"
+         ]
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/tools/memory_unlink": {
+   "post": {
+    "operationId": "memory_unlink",
+    "summary": "Remove a relationship (frontmatter relationships on the source memory)",
+    "description": "Remove a relationship (frontmatter relationships on the source memory). Requires direct write permission for the project.",
+    "tags": [
+     "write"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "src": {
+          "type": "string",
+          "minLength": 3
+         },
+         "rel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+         },
+         "dst": {
+          "type": "string",
+          "minLength": 3
+         },
+         "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+         },
+         "attribution": {
+          "type": "object",
+          "properties": {
+           "provider": {
+            "description": "AI provider, e.g. anthropic, openai, local",
+            "type": "string",
+            "maxLength": 60
+           },
+           "model": {
+            "description": "Model identifier",
+            "type": "string",
+            "maxLength": 80
+           },
+           "session_id": {
+            "description": "Session id from session_start",
+            "type": "string",
+            "maxLength": 40
+           },
+           "origin": {
+            "description": "user_provided = the user said it; observed = seen in files/tools; imported; inferred = your conclusion; generated = your proposal. inferred/generated are stored unconfirmed.",
+            "type": "string",
+            "enum": [
+             "user_provided",
+             "observed",
+             "imported",
+             "inferred",
+             "generated"
+            ]
+           },
+           "evidence": {
+            "description": "Files, commits, URLs or quotes supporting the claim",
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+             "type": "string",
+             "maxLength": 300
+            }
+           }
+          },
+          "additionalProperties": false
+         }
+        },
+        "required": [
+         "src",
+         "rel",
+         "dst",
+         "reason"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Tool result",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "result": {}
+         },
+         "required": [
+          "result"
+         ]
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/tools/memory_consolidate": {
+   "post": {
+    "operationId": "memory_consolidate",
+    "summary": "Propose merging near-duplicate memories into one (always queued for user review; originals are kept and marked supersede",
+    "description": "Propose merging near-duplicate memories into one (always queued for user review; originals are kept and marked superseded only on approval, with derived_from links).",
+    "tags": [
+     "write"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "ids": {
+          "minItems": 2,
+          "maxItems": 10,
+          "type": "array",
+          "items": {
+           "type": "string",
+           "minLength": 3
+          }
+         },
+         "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+         },
+         "content": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20000
+         },
+         "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+         },
+         "attribution": {
+          "type": "object",
+          "properties": {
+           "provider": {
+            "description": "AI provider, e.g. anthropic, openai, local",
+            "type": "string",
+            "maxLength": 60
+           },
+           "model": {
+            "description": "Model identifier",
+            "type": "string",
+            "maxLength": 80
+           },
+           "session_id": {
+            "description": "Session id from session_start",
+            "type": "string",
+            "maxLength": 40
+           },
+           "origin": {
+            "description": "user_provided = the user said it; observed = seen in files/tools; imported; inferred = your conclusion; generated = your proposal. inferred/generated are stored unconfirmed.",
+            "type": "string",
+            "enum": [
+             "user_provided",
+             "observed",
+             "imported",
+             "inferred",
+             "generated"
+            ]
+           },
+           "evidence": {
+            "description": "Files, commits, URLs or quotes supporting the claim",
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+             "type": "string",
+             "maxLength": 300
+            }
+           }
+          },
+          "additionalProperties": false
+         }
+        },
+        "required": [
+         "ids",
+         "title",
+         "content",
+         "reason"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Tool result",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "result": {}
+         },
+         "required": [
+          "result"
+         ]
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/tools/project_get": {
+   "post": {
+    "operationId": "project_get",
+    "summary": "Everything about one project in one call: metadata, current status, open tasks, decisions, manuals with freshness, code ",
+    "description": "Everything about one project in one call: metadata, current status, open tasks, decisions, manuals with freshness, code analysis summary, recent sessions, git state.",
+    "tags": [
+     "read"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "project": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+         }
+        },
+        "required": [
+         "project"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Tool result",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "result": {}
+         },
+         "required": [
+          "result"
+         ]
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/tools/project_search": {
+   "post": {
+    "operationId": "project_search",
+    "summary": "Find projects by name, description, stack or content, and the most relevant project knowledge for a query.",
+    "description": "Find projects by name, description, stack or content, and the most relevant project knowledge for a query.",
+    "tags": [
+     "read"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "query": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+         },
+         "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20
+         }
+        },
+        "required": [
+         "query"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Tool result",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "result": {}
+         },
+         "required": [
+          "result"
+         ]
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/tools/project_manual_search": {
+   "post": {
+    "operationId": "project_manual_search",
+    "summary": "Search a project's technical manuals (architecture, API surface, development guide, history, hand-written manuals)",
+    "description": "Search a project's technical manuals (architecture, API surface, development guide, history, hand-written manuals). Returns sections with file:line provenance.",
+    "tags": [
+     "read"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "project": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+         },
+         "query": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+         },
+         "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20
+         }
+        },
+        "required": [
+         "project",
+         "query"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Tool result",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "result": {}
+         },
+         "required": [
+          "result"
+         ]
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/tools/project_manual_get": {
+   "post": {
+    "operationId": "project_manual_get",
+    "summary": "Read a project manual: table of contents (with token sizes and freshness) or one section by anchor/heading.",
+    "description": "Read a project manual: table of contents (with token sizes and freshness) or one section by anchor/heading.",
+    "tags": [
+     "read"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "project": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+         },
+         "manual": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "File name (e.g. architecture.md) or vault path"
+         },
+         "section": {
+          "type": "string",
+          "maxLength": 200
+         }
+        },
+        "required": [
+         "project",
+         "manual"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Tool result",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "result": {}
+         },
+         "required": [
+          "result"
+         ]
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/tools/project_update_status": {
+   "post": {
+    "operationId": "project_update_status",
+    "summary": "Set a project's current state and next actions (STATUS.md)",
+    "description": "Set a project's current state and next actions (STATUS.md). Queued for review unless the agent has direct write permission.",
+    "tags": [
+     "write"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "project": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+         },
+         "state": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8000
+         },
+         "next_actions": {
+          "maxItems": 30,
+          "type": "array",
+          "items": {
+           "type": "string",
+           "maxLength": 300
+          }
+         },
+         "attribution": {
+          "type": "object",
+          "properties": {
+           "provider": {
+            "description": "AI provider, e.g. anthropic, openai, local",
+            "type": "string",
+            "maxLength": 60
+           },
+           "model": {
+            "description": "Model identifier",
+            "type": "string",
+            "maxLength": 80
+           },
+           "session_id": {
+            "description": "Session id from session_start",
+            "type": "string",
+            "maxLength": 40
+           },
+           "origin": {
+            "description": "user_provided = the user said it; observed = seen in files/tools; imported; inferred = your conclusion; generated = your proposal. inferred/generated are stored unconfirmed.",
+            "type": "string",
+            "enum": [
+             "user_provided",
+             "observed",
+             "imported",
+             "inferred",
+             "generated"
+            ]
+           },
+           "evidence": {
+            "description": "Files, commits, URLs or quotes supporting the claim",
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+             "type": "string",
+             "maxLength": 300
+            }
+           }
+          },
+          "additionalProperties": false
+         }
+        },
+        "required": [
+         "project",
+         "state"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Tool result",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "result": {}
+         },
+         "required": [
+          "result"
+         ]
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/tools/session_start": {
+   "post": {
+    "operationId": "session_start",
+    "summary": "Start a work session on a project",
+    "description": "Start a work session on a project. Record progress with session_update as you work and finish with session_handoff so another agent can resume.",
+    "tags": [
+     "write"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "project": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+         },
+         "objective": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+         },
+         "state": {
+          "description": "Initial state of the work",
+          "type": "string",
+          "maxLength": 8000
+         },
+         "provider": {
+          "type": "string",
+          "maxLength": 60
+         },
+         "model": {
+          "type": "string",
+          "maxLength": 80
+         }
+        },
+        "required": [
+         "project",
+         "objective"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Tool result",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "result": {}
+         },
+         "required": [
+          "result"
+         ]
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/tools/session_get": {
+   "post": {
+    "operationId": "session_get",
+    "summary": "Read a session record: objective, status, current state and all recorded entries.",
+    "description": "Read a session record: objective, status, current state and all recorded entries.",
+    "tags": [
+     "read"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "session_id": {
+          "type": "string",
+          "pattern": "^s_[a-z0-9]+$"
+         }
+        },
+        "required": [
+         "session_id"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Tool result",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "result": {}
+         },
+         "required": [
+          "result"
+         ]
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/tools/session_update": {
+   "post": {
+    "operationId": "session_update",
+    "summary": "Append entries to an active session and/or update its current state",
+    "description": "Append entries to an active session and/or update its current state. Entry types: progress, completed, decision, discovery, blocker, failed_attempt, question, assumption, file, command, test, next, note.",
+    "tags": [
+     "write"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "session_id": {
+          "type": "string",
+          "pattern": "^s_[a-z0-9]+$"
+         },
+         "state": {
+          "type": "string",
+          "maxLength": 8000
+         },
+         "entries": {
+          "maxItems": 50,
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "type": {
+             "type": "string",
+             "enum": [
+              "progress",
+              "completed",
+              "decision",
+              "discovery",
+              "blocker",
+              "failed_attempt",
+              "question",
+              "assumption",
+              "file",
+              "command",
+              "test",
+              "next",
+              "note"
+             ]
+            },
+            "text": {
+             "type": "string",
+             "minLength": 1,
+             "maxLength": 4000
+            }
+           },
+           "required": [
+            "type",
+            "text"
+           ],
+           "additionalProperties": false
+          }
+         }
+        },
+        "required": [
+         "session_id"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Tool result",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "result": {}
+         },
+         "required": [
+          "result"
+         ]
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/tools/session_handoff": {
+   "post": {
+    "operationId": "session_handoff",
+    "summary": "End a session and generate its handoff from the recorded entries plus git state",
+    "description": "End a session and generate its handoff from the recorded entries plus git state. The next agent resumes with project_resume.",
+    "tags": [
+     "write"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "session_id": {
+          "type": "string",
+          "pattern": "^s_[a-z0-9]+$"
+         },
+         "summary": {
+          "type": "string",
+          "maxLength": 4000
+         },
+         "next_actions": {
+          "maxItems": 30,
+          "type": "array",
+          "items": {
+           "type": "string",
+           "maxLength": 300
+          }
+         },
+         "abandoned": {
+          "type": "boolean"
+         }
+        },
+        "required": [
+         "session_id"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Tool result",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "result": {}
+         },
+         "required": [
+          "result"
+         ]
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/tools/session_recover": {
+   "post": {
+    "operationId": "session_recover",
+    "summary": "Close a session that stopped without a handoff (crash, usage limit, closed window)",
+    "description": "Close a session that stopped without a handoff (crash, usage limit, closed window). Generates an interrupted handoff from its recorded entries only; nothing is invented.",
+    "tags": [
+     "write"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "session_id": {
+          "type": "string",
+          "pattern": "^s_[a-z0-9]+$"
+         }
+        },
+        "required": [
+         "session_id"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Tool result",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "result": {}
+         },
+         "required": [
+          "result"
+         ]
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/tools/session_list": {
+   "post": {
+    "operationId": "session_list",
+    "summary": "List work sessions (newest first), optionally for one project or status.",
+    "description": "List work sessions (newest first), optionally for one project or status.",
+    "tags": [
+     "read"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "project": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+         },
+         "status": {
+          "type": "string",
+          "enum": [
+           "active",
+           "ended",
+           "abandoned"
+          ]
+         },
+         "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+         }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Tool result",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "result": {}
+         },
+         "required": [
+          "result"
+         ]
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/tools/today_overview": {
+   "post": {
+    "operationId": "today_overview",
+    "summary": "The user's priorities right now, computed from the vault with evidence: next actions across active projects (from handof",
+    "description": "The user's priorities right now, computed from the vault with evidence: next actions across active projects (from handoffs, blockers and open tasks), goal momentum (moving/quiet/stalled), pending reviews, interrupted sessions and insights. Use it to suggest what to work on.",
+    "tags": [
+     "read"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20
+         }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Tool result",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "result": {}
+         },
+         "required": [
+          "result"
+         ]
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}
