@@ -9,3 +9,5 @@ Newest first. Times are IST, 2026-12-02.
   * Knowledge → Memories mode (`src/ui/knowledge.js`): filters, sort, compact rows, preview, multi-select, context menu.
   * Daily Review (`src/ui/review.js`): reviewed/dismiss state in ui-state.
   * Overview: recent decisions, recent activity.
+
+* 2026-12-02 functionality-first sprint: audit, records/tasks/AI services + UI, create menu, docs (FUNCTIONALITY_AUDIT.md etc.).

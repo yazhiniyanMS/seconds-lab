@@ -1,5 +1,13 @@
 # Next session
 
+## Functionality-first initiative (2026-12-02) — read FUNCTIONALITY_AUDIT.md, FEATURE_STATUS.md, AI_INTEGRATION_STATUS.md, MEMORY_PIPELINE.md
+Done: records service + API + UI for Goals, People, Health (personal), Learning, Research; richer tasks (due/priority/dependency/goal, edit, delete); global Create menu and dialogs; AI providers + retrieval-grounded Assistant + AI memory proposals; memory center filters (origin, archived/restore); optional automatic session capture; shared `ui.form` (keeps input on failure).
+Tests: 221 (216 pass, 0 fail, 5 skipped: 2 Ollama, 3 live-provider). AI tests use local mocks and are labelled “mock:”.
+**Not verified:** any real AI model/provider (none available here); the native app on the new screens (check `ANDROID_STATUS.md` for the phone). **Next actions:** run `test/ai-live.test.ts` with a real key/Ollama; AI tool-calling for goal/link updates (not built); permanent delete UX; Android screens for goals/people/health; health document attachments.
+
+---
+
+
 ## Android (2026-12-02) — read ANDROID_STATUS.md / ANDROID_ARCHITECTURE.md / ANDROID_ROADMAP.md
 Extended the existing M11 app (it already speaks the desktop sync protocol): Home, Knowledge, richer Capture, share-sheet intake, five-tab navigation; desktop now turns phone captures into typed proposals. APK builds and 13 JVM tests pass; **nothing has run on a device** (emulator blocker). Next action: install the debug APK on a phone and verify. Commands: `cd android && JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" ./gradlew :app:testDebugUnitTest :app:assembleDebug`.
 
