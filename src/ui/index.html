@@ -19,6 +19,7 @@
 <script src="/ui/tasks.js"></script>
 <script src="/ui/records.js"></script>
 <script src="/ui/assistant.js"></script>
+<script src="/ui/create.js"></script>
 <link rel="stylesheet" href="/ui/graph.css">
 <script src="/ui/graph-core.js"></script>
 <script src="/ui/graph.js"></script>
@@ -434,11 +435,12 @@ V.vault = async (path) => {
   const files = await api('/api/files');
   let closed; try { closed = new Set(JSON.parse(sessionStorage.getItem('vault-closed') ?? 'null') ?? ['archive', 'system', 'templates', 'attachments']); } catch { closed = new Set(); }
   if (path) { let acc = ''; for (const seg of path.split('/').slice(0, -1)) { acc += (acc ? '/' : '') + seg; closed.delete(acc); } }
-  M(h`<h1>Knowledge <span class="sub">Plain Markdown files. Everything here is a normal file in your vault folder.</span></h1>
+  M(h`<h1>Knowledge <span class="sub">Plain Markdown files. Everything here is a normal file in your vault folder.</span><a class="btn" href="#/new">New memory</a><button id="vnewdoc" type="button">New document</button></h1>
    <div class="split vault"><aside class="treewrap"><div class="seg" id="vmode" role="radiogroup" aria-label="Browse by"><button type="button" data-m="memories" role="radio">Memories</button><button type="button" data-m="files" role="radio">Files</button></div><div id="vside"><input id="tf" type="search" aria-label="Filter files" placeholder="Filter files…"><div class="tree" id="tree" role="tree" aria-label="Vault files"></div></div></aside>
    <div id="doc" class="docpane">${ui.empty('Select a file to read or edit it.', true)}</div></div>`);
   const mode = path ? 'files' : prefs.get('vaultMode', 'memories');
   document.querySelectorAll('#vmode button').forEach((b) => { b.classList.toggle('on', b.dataset.m === mode); b.setAttribute('aria-checked', String(b.dataset.m === mode)); b.onclick = () => { if (b.dataset.m === mode && !path) return; prefs.set({ vaultMode: b.dataset.m }); location.hash === '#/vault' ? V.vault() : go('vault'); }; });
+  $('#vnewdoc').onclick = () => docDialog();
   makeSplit($('.split.vault'), { key: 'vault', def: 300, min: 240, max: 520 });
   if (mode === 'memories') { await KnowledgeMemories.mount($('#vside'), $('#doc')); return; }
   const drawTree = () => {
@@ -510,11 +512,12 @@ function tabifyProject(slug) {
 V.projects = async (slug) => {
   if (!slug) {
     const ps = await api('/api/projects');
-    M(h`<h1>Projects</h1><table><tr><th>Project</th><th>Status</th><th>Priority</th><th>Repository</th></tr>${ps.map((p) => h`<tr><td><a href="#/projects/${p.slug}">${p.name}</a> <span class="faint mono">${p.slug}</span></td><td>${p.status}</td><td>${p.priority ?? ''}</td><td class="mono dim">${p.repo_path || ''}</td></tr>`)}</table>
+    M(h`<h1>Projects <span class="sub">Workspaces for the things you are building.</span><button class="primary" id="pnew" type="button">New project</button></h1><table><tr><th>Project</th><th>Status</th><th>Priority</th><th>Repository</th></tr>${ps.map((p) => h`<tr><td><a href="#/projects/${p.slug}">${p.name}</a> <span class="faint mono">${p.slug}</span></td><td>${p.status}</td><td>${p.priority ?? ''}</td><td class="mono dim">${p.repo_path || ''}</td></tr>`)}</table>
      ${ps.length ? '' : raw('<div class="empty">No projects yet.</div>')}
      <h2>Import a repository</h2><div class="row"><input id="ipath" aria-label="Repository folder to import" placeholder="/path/to/repository" style="width:360px"><button class="primary" id="import">Import</button>
        <span class="faint">Read-only: files are analysed and manuals generated with citations; nothing in the repository is executed or changed.</span></div>
      <h2>New project</h2><div class="row"><input id="slug" aria-label="Project slug" placeholder="slug"><input id="name" aria-label="Project name" placeholder="Name"><input id="repo" aria-label="Repository path (optional)" placeholder="repository path (optional)" style="width:280px"><button id="create">Create</button></div>`);
+    $('#pnew').onclick = () => projectDialog();
     $('#import').onclick = act(async () => { toast('Analysing repository…'); const r = await api('/api/projects/import', { method: 'POST', body: { path: $('#ipath').value.trim() } }); toast(`Imported ${r.name}: ${r.analysis.files} files, ${r.manuals.length} manuals`); go('projects', r.slug); });
     $('#create').onclick = act(async () => { await api('/api/projects', { method: 'POST', body: { slug: $('#slug').value, name: $('#name').value || undefined, repo_path: $('#repo').value || undefined } }); go('projects', $('#slug').value); });
     return;
@@ -553,7 +556,9 @@ V.projects = async (slug) => {
     prefs.track(item); sync(); $('#pin').onclick = async () => { prefs.isPinned(key) ? await prefs.unpin(key) : await prefs.pin(item); sync(); }; }
   $('#pmore').onclick = (e) => { const r = e.currentTarget.getBoundingClientRect();
     ui.menu(r.left, r.bottom + 4, [['Copy link', () => navigator.clipboard?.writeText(`${location.origin}${location.pathname}#/projects/${slug}`).then(() => toast('Link copied'), () => toast('Copy failed', true))],
-      ['Add a task…', () => openCapture('task', { project: slug, text: '' })], ['Capture a note here…', () => openCapture('note', { project: slug })],
+      ['Add a task…', () => taskDialog({ project: slug })], ['Add a memory…', () => { NEW_PRESET = { project: slug }; go('new'); }], ['Add a decision…', () => { NEW_PRESET = { project: slug, type: 'decision' }; go('new'); }],
+      ['Add a milestone…', async () => { const r = await ui.form({ title: 'Add milestone', fields: [{ name: 'title', label: 'Milestone', type: 'text', required: true }, { name: 'target', label: 'Target date', type: 'date' }], ok: 'Add', submit: (v) => api('/api/records', { method: 'POST', body: { kind: 'milestone', title: v.title, project: slug, ...(v.target ? { target: v.target } : {}) } }) }); if (r) { toast('Milestone added'); V.projects(slug); } }],
+      ['Add a document…', () => docDialog()], ['Capture a note here…', () => openCapture('note', { project: slug })],
       ['Start a session…', async () => { const o = await ui.askText('Objective of the new session'); if (!o) return; const s_ = await api('/api/sessions', { method: 'POST', body: { project: slug, objective: o } }); go('sessions', s_.id); }],
       ['Search this project', () => go('search', 'project:' + slug)]]); };
   $('#prm').onclick = act(async () => { const c = await ui.askText(`Type "${slug}" to remove this project from the vault`); if (c !== slug) return; const r = await api(`/api/project/${slug}/remove`, { method: 'POST', body: { confirm: c } }); toast(`Archived to ${r.archived_to}`); go('projects'); });

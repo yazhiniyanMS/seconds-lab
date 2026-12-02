@@ -19,7 +19,7 @@ export const KINDS = {
 } as const;
 export type ProviderKind = keyof typeof KINDS;
 export interface Provider { id: string; name: string; kind: ProviderKind; endpoint: string; model?: string; allow_cloud?: boolean; enabled: boolean }
-export interface AiConfig { providers: Provider[]; default?: string; features: { ask?: string; extract?: string } }
+export interface AiConfig { providers: Provider[]; default?: string; features: { ask?: string; extract?: string }; auto?: { sessions?: boolean } }
 
 const cfgPath = () => join(appHome(), 'ai-providers.json');
 const secPath = () => join(appHome(), 'ai-secrets.json');
@@ -46,7 +46,7 @@ export const secrets = {
 
 /** Public view of a provider: never includes the key. */
 export const publicProvider = (p: Provider) => ({ ...p, has_key: !!secrets.get(p.id), cloud: isCloud(p), label: KINDS[p.kind].label });
-export const listProviders = () => { const c = loadConfig(); return { providers: c.providers.map(publicProvider), default: c.default ?? null, features: c.features, kinds: Object.entries(KINDS).map(([k, v]) => ({ kind: k, ...v })) }; };
+export const listProviders = () => { const c = loadConfig(); return { providers: c.providers.map(publicProvider), default: c.default ?? null, features: c.features, auto: c.auto ?? {}, kinds: Object.entries(KINDS).map(([k, v]) => ({ kind: k, ...v })) }; };
 
 const isLoopback = (endpoint: string) => { try { const h = new URL(endpoint).hostname; return h === 'localhost' || h === '127.0.0.1' || h === '::1' || h === '[::1]'; } catch { return false; } };
 /** Cloud = the endpoint is not on this computer. (BRAINOS_AI_FORCE_CLOUD=1 makes every provider count as cloud; used by tests to exercise consent.) */
@@ -74,9 +74,10 @@ export function removeProvider(id: string) {
   for (const k of ['ask', 'extract'] as const) if (c.features[k] === id) delete c.features[k];
   secrets.delete(id); saveConfig(c);
 }
-export function setDefaults(d: { default?: string; features?: { ask?: string; extract?: string } }) {
+export function setDefaults(d: { default?: string; features?: { ask?: string; extract?: string }; auto?: { sessions?: boolean } }) {
   const c = loadConfig(), ok = (id?: string) => !id || c.providers.some((p) => p.id === id);
   if (!ok(d.default) || !ok(d.features?.ask) || !ok(d.features?.extract)) throw err('VALIDATION', 'Unknown provider');
+  if (d.auto) c.auto = { ...c.auto, sessions: !!d.auto.sessions };
   if (d.default) c.default = d.default; if (d.features) c.features = { ...c.features, ...d.features };
   saveConfig(c); return listProviders();
 }

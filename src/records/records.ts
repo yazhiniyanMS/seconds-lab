@@ -45,7 +45,7 @@ export function createRecord(brain: Brain, kind: Kind, i: RecordInput, actor: { 
   }
   if (kind === 'person') { n.entity = i.relation || undefined; }
   if (kind === 'learning') { n.entity = i.subject || undefined; if (i.topic) n.topics = [i.topic]; const st = i.state || 'to-learn'; need((LEARNING_STATES as readonly string[]).includes(st), `state must be one of ${LEARNING_STATES.join(', ')}`); tags.push(st); }
-  if (kind === 'milestone') { need(!!i.goal, 'A milestone needs a goal'); n.valid_to = i.target || undefined; }
+  if (kind === 'milestone') { need(!!i.goal || !!i.project, 'A milestone needs a goal or a project'); n.valid_to = i.target || undefined; }
   if (i.privacy && kind !== 'health') n.privacy = i.privacy;
   n.tags = [...new Set(tags)];
   if (kind === 'milestone' || i.goal || i.person) {

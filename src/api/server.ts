@@ -226,7 +226,14 @@ export async function startApi(brain: Brain, opts: { port?: number; host?: strin
   on('POST', '/api/sessions', (_q, b) => brain.sessions.start(String(b?.project ?? ''), { objective: String(b?.objective ?? ''), agent: 'user', state: b?.state ? String(b.state) : undefined }));
   on('POST', '/api/session/(s_[a-z0-9]+)/checkpoint', (_q, b, m) => brain.sessions.update(m[1], { entries: Array.isArray(b?.entries) ? b.entries : undefined, state: b?.state === undefined ? undefined : String(b.state) }, 'user'));
   on('POST', '/api/session/(s_[a-z0-9]+)/recover', (_q, _b, m) => brain.sessions.recover(m[1], 'user'));
-  on('POST', '/api/session/(s_[a-z0-9]+)/end', (_q, b, m) => brain.sessions.handoff(m[1], { summary: b.summary || undefined }, 'user'));
+  on('POST', '/api/session/(s_[a-z0-9]+)/end', (_q, b, m) => {
+    const r = brain.sessions.handoff(m[1], { summary: b.summary || undefined }, 'user');
+    // Optional, user-enabled automatic capture: propose memories from the ended session (never stores them directly; local provider or explicit cloud consent only).
+    const cfg = listProviders();
+    let auto = 'off';
+    if (cfg.auto?.sessions && cfg.default) { auto = 'started'; proposeFromText(brain, { session: m[1], kind: 'memories' }).then((x) => brain.audit.log({ actor: 'automation', action: 'ai.auto-extract', target: m[1], outcome: 'proposed', detail: `${x.proposals.length} proposal(s) via ${x.provider}` })).catch((e) => brain.audit.log({ actor: 'automation', action: 'ai.auto-extract', target: m[1], outcome: 'error', detail: e.message })); }
+    return { ...(r as object), auto_extract: auto };
+  });
   on('GET', '/api/archived', () => brain.neurons.listArchived());
   on('POST', '/api/restore', (_q, b) => brain.neurons.restore(String(b.path ?? '')));
   on('GET', '/api/graph/seeds', (q) => {
@@ -239,6 +246,7 @@ export async function startApi(brain: Brain, opts: { port?: number; host?: strin
   on('PUT', '/api/file', (_q, b) => {
     if (!EDITABLE.test(b.path ?? '')) throw err('VALIDATION', 'Only Markdown/text files can be edited');
     if (/^system\//.test(b.path)) throw err('PERMISSION_DENIED', 'system/ files are edited via settings');
+    if (b.create && brain.vault.exists(b.path)) throw err('EXISTS', `${b.path} already exists; choose another name`);
     if (b.expected !== undefined && brain.vault.exists(b.path) && brain.vault.read(b.path) !== b.expected) throw err('CONFLICT', 'File changed on disk since it was opened');
     brain.vault.write(b.path, String(b.text ?? ''));
     brain.indexer.indexPath(b.path);

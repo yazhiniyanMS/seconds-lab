@@ -167,9 +167,9 @@ export class NeuronStore {
     if (filter.type) { where.push('type = ?'); args.push(filter.type); }
     if (filter.project) { where.push('project = ?'); args.push(filter.project); }
     if (filter.status) { where.push('status = ?'); args.push(filter.status); }
-    const sql = `SELECT id, type, title, project, status, importance, confidence, privacy, updated, path, tags FROM neurons
+    const sql = `SELECT id, type, title, project, status, importance, confidence, privacy, updated, path, tags, provenance FROM neurons
       ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY updated DESC LIMIT ? OFFSET ?`;
-    return (this.db.prepare(sql).all(...args, Math.min(filter.limit ?? 50, 500), filter.offset ?? 0) as any[]).map((r) => ({ ...r, tags: (() => { try { return JSON.parse(r.tags ?? '[]') ?? []; } catch { return []; } })() }));
+    return (this.db.prepare(sql).all(...args, Math.min(filter.limit ?? 50, 500), filter.offset ?? 0) as any[]).map(({ provenance, ...r }) => ({ ...r, origin: originOf(provenance), tags: (() => { try { return JSON.parse(r.tags ?? '[]') ?? []; } catch { return []; } })() }));
   }
 
   private snapshot(id: string, path: string) {
@@ -183,4 +183,14 @@ export class NeuronStore {
     }
     // Non-id targets (titles, doc paths) are allowed; unresolved ones are reported by health checks.
   }
+}
+
+/** Where a memory came from, for the Memory center: manual (typed by you), ai (proposed by a model), agent (an MCP client), captured (quick capture, phone, import, extension). */
+export function originOf(provenanceJson: string | null): 'manual' | 'ai' | 'agent' | 'captured' {
+  let p: any[] = []; try { p = JSON.parse(provenanceJson ?? '[]') ?? []; } catch { /* unknown */ }
+  const f = p[0] ?? {};
+  if (f.provider || f.model || f.via === 'ai-extract' || f.agent === 'ai-assistant') return 'ai';
+  if (f.by === 'agent') return 'agent';
+  if (f.by === 'import' || ['quick capture', 'phone capture', 'import', 'extension'].includes(f.via)) return 'captured';
+  return 'manual';
 }

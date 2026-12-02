@@ -4,19 +4,19 @@
 const KnowledgeMemories = (() => {
   async function mount(side, pane) {
     const [projects] = await Promise.all([api('/api/projects').catch(() => []), prefs.load()]);
-    const st = { items: [], q: '', type: '', tag: '', project: '', status: 'active', sort: 'updated', dense: prefs.get('vaultDense', false), sel: new Set(), cur: null, last: null };
-    const load = async () => { st.items = await api('/api/neurons?limit=500' + (st.status ? '&status=' + st.status : '')); drawList(); };
+    const st = { items: [], q: '', type: '', tag: '', origin: '', project: '', status: 'active', sort: 'updated', dense: prefs.get('vaultDense', false), sel: new Set(), cur: null, last: null };
+    const load = async () => { st.items = await api('/api/neurons?limit=500' + (st.status ? '&status=' + st.status : '')); if (st.status === 'archived') { const a = await api('/api/archived'); st.items = a.map((x) => ({ id: x.id, title: x.title, type: x.type, updated: x.archived_at, tags: [], origin: 'manual', archivedPath: x.path })); } drawList(); };
     side.innerHTML = String(h`<div class="kfilters">
       <input id="kq" type="search" aria-label="Filter memories" placeholder="Filter memories…">
-      <div class="row" style="flex-wrap:nowrap"><select id="kt" aria-label="Type"><option value="">All types</option></select><select id="kg" aria-label="Tag"><option value="">All tags</option></select><select id="kp" aria-label="Project"><option value="">All projects</option>${projects.map((p) => h`<option value="${p.slug}">${p.name}</option>`)}</select></div>
-      <div class="row" style="flex-wrap:nowrap"><select id="ks" aria-label="Sort"><option value="updated">Recently updated</option><option value="title">Title</option><option value="importance">Importance</option><option value="type">Type</option></select><select id="kst" aria-label="Status"><option value="active">Active</option><option value="proposed">Proposed</option><option value="superseded">Superseded</option><option value="archived">Archived</option><option value="">Any status</option></select>
+      <div class="row" style="flex-wrap:nowrap"><select id="kt" aria-label="Type"><option value="">All types</option></select><select id="ko" aria-label="Origin"><option value="">Any origin</option><option value="manual">Manual</option><option value="ai">AI-proposed</option><option value="agent">From agents</option><option value="captured">Captured / imported</option></select><select id="kg" aria-label="Tag"><option value="">All tags</option></select><select id="kp" aria-label="Project"><option value="">All projects</option>${projects.map((p) => h`<option value="${p.slug}">${p.name}</option>`)}</select></div>
+      <div class="row" style="flex-wrap:nowrap"><select id="ks" aria-label="Sort"><option value="updated">Recently updated</option><option value="title">Title</option><option value="importance">Importance</option><option value="type">Type</option></select><select id="kst" aria-label="Status"><option value="active">Active</option><option value="proposed">Proposed</option><option value="superseded">Superseded</option><option value="archived">Archived (restorable)</option><option value="">Any status</option></select>
       <button type="button" class="ghost sm" id="kd" aria-pressed="false" title="Toggle compact rows">Compact</button></div></div>
       <div class="kbatch" id="kb" hidden></div><div class="klist tree" id="kl" role="listbox" aria-multiselectable="true" aria-label="Memories"></div>`);
     pane.innerHTML = String(ui.empty('Select a memory to preview it. ⌘-click or ⇧-click selects several.', true));
     const $s = (q) => side.querySelector(q);
     const visible = () => {
       const q = st.q.toLowerCase();
-      const r = st.items.filter((n) => (!q || n.title.toLowerCase().includes(q) || n.type.includes(q)) && (!st.type || n.type === st.type) && (!st.tag || (n.tags || []).includes(st.tag)) && (!st.project || n.project === st.project));
+      const r = st.items.filter((n) => (!q || n.title.toLowerCase().includes(q) || n.type.includes(q)) && (!st.type || n.type === st.type) && (!st.origin || n.origin === st.origin) && (!st.tag || (n.tags || []).includes(st.tag)) && (!st.project || n.project === st.project));
       const cmp = { updated: (a, b) => String(b.updated).localeCompare(String(a.updated)), title: (a, b) => a.title.localeCompare(b.title), importance: (a, b) => b.importance - a.importance || a.title.localeCompare(b.title), type: (a, b) => a.type.localeCompare(b.type) || a.title.localeCompare(b.title) }[st.sort];
       return r.sort(cmp);
     };
@@ -44,6 +44,8 @@ const KnowledgeMemories = (() => {
     }
     async function preview(id) {
       st.cur = id; drawList();
+      const arch = st.items.find((x) => x.id === id && x.archivedPath);
+      if (arch) { pane.innerHTML = String(h`<div class="dochead"><span><span class="tag">${arch.type}</span> <b>${arch.title}</b></span><button class="primary" id="krest" type="button">Restore</button></div><p class="dim">Archived ${day(arch.updated)}. Restoring puts it back in the vault with its history.</p>`); pane.querySelector('#krest').onclick = act(async () => { await api('/api/restore', { method: 'POST', body: { path: arch.archivedPath } }); toast('Restored'); st.status = 'active'; side.querySelector('#kst').value = 'active'; st.cur = null; await load(); }); return; }
       const n = await api('/api/neuron/' + id); if (st.cur !== id) return;
       const edges = [...new Map(n.edges.map((e) => { const out = e.src === n.id, other = out ? (e.dst_ref ?? e.dst) : e.src; return [`${out}|${e.rel}|${other}`, { ...e, out, other }]; })).values()];
       const titles = n.titles || {};
@@ -74,7 +76,7 @@ const KnowledgeMemories = (() => {
       const next = ids[Math.max(0, Math.min(ids.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))]; if (next) preview(next).then(() => $s(`[data-id="${next}"]`)?.focus());
     });
     $s('#kl').tabIndex = 0;
-    $s('#kq').oninput = (e) => { st.q = e.target.value; drawList(); }; $s('#kt').onchange = (e) => { st.type = e.target.value; drawList(); }; $s('#kp').onchange = (e) => { st.project = e.target.value; drawList(); }; $s('#kg').onchange = (e) => { st.tag = e.target.value; drawList(); };
+    $s('#kq').oninput = (e) => { st.q = e.target.value; drawList(); }; $s('#kt').onchange = (e) => { st.type = e.target.value; drawList(); }; $s('#kp').onchange = (e) => { st.project = e.target.value; drawList(); }; $s('#kg').onchange = (e) => { st.tag = e.target.value; drawList(); }; $s('#ko').onchange = (e) => { st.origin = e.target.value; drawList(); };
     $s('#ks').onchange = (e) => { st.sort = e.target.value; drawList(); }; $s('#kst').onchange = (e) => { st.status = e.target.value; load(); };
     $s('#kd').onclick = () => { st.dense = !st.dense; prefs.set({ vaultDense: st.dense }); drawList(); };
     await load();

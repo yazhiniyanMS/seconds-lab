@@ -293,3 +293,4 @@ dialog.formdlg { width: min(520px, calc(100vw - 32px)); max-height: calc(100vh -
 dialog.formdlg .f label { font-weight: 500; } label.chk { display: inline-flex; align-items: center; gap: var(--s2); color: var(--fg); font-weight: 400; }
 .split.recs { grid-template-columns: var(--col, 340px) minmax(0, 1fr); gap: var(--s5); align-items: start; } .split.recs > * { min-width: 0; } .rrow.sel { background: var(--acc-bg); border-radius: var(--r1); } .rrow { cursor: default; } .rrow:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--focus); border-radius: var(--r1); }
 @media (max-width: 1000px) { .split.recs { grid-template-columns: minmax(0, 1fr); } }
+#toolbar .tb-new { gap: var(--s1); padding: 0 var(--s3); }

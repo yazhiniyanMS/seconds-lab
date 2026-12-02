@@ -13,7 +13,11 @@
     const c = [
       { g: 'Commands', t: 'Quick capture', ic: 'new', m: comboLabel('mod+shift+n'), run: () => openCapture() },
       { g: 'Commands', t: 'Capture a note', ic: 'new', run: () => openCapture('note') },
-      { g: 'Commands', t: 'Create task', ic: 'goals', run: () => openCapture('task') },
+      { g: 'Commands', t: 'Create task', ic: 'goals', run: () => taskDialog() },
+      { g: 'Commands', t: 'New goal', ic: 'goals', run: () => createRecord('goal') },
+      { g: 'Commands', t: 'Add health record', ic: 'health', run: () => createRecord('health') },
+      { g: 'Commands', t: 'Add person', ic: 'people', run: () => createRecord('person') },
+      { g: 'Commands', t: 'Ask the assistant', ic: 'assistant', run: () => go('assistant') },
       { g: 'Commands', t: 'Capture a link', ic: 'new', run: () => openCapture('link') },
       { g: 'Commands', t: 'Import notes (Markdown, JSON, CSV)', ic: 'manuals', run: () => go('import') },
       { g: 'Commands', t: 'New memory', ic: 'new', m: comboLabel('mod+n'), run: () => go('new') },

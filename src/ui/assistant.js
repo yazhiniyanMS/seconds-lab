@@ -82,6 +82,11 @@ EXTRA_VIEWS.assistant = async (tab = 'ask') => {
       <span class="row" style="flex:none"><button class="sm" data-a="test" type="button">Test</button><button class="sm" data-a="edit" type="button">Edit</button>${p.id !== cfg.default ? h`<button class="sm" data-a="def" type="button">Make default</button>` : ''}<button class="sm danger" data-a="rm" type="button">Remove</button></span></div>`)}</div>
       <h2>Per-feature models <span class="faint">which provider each feature uses</span></h2><div class="row"><label class="f">Ask<select id="fa" aria-label="Provider for Ask">${cfg.providers.map((p) => h`<option value="${p.id}" ${p.id === (cfg.features.ask || cfg.default) ? 'selected' : ''}>${p.name}</option>`)}</select></label>
         <label class="f">Memory extraction<select id="fx" aria-label="Provider for extraction">${cfg.providers.map((p) => h`<option value="${p.id}" ${p.id === (cfg.features.extract || cfg.default) ? 'selected' : ''}>${p.name}</option>`)}</select></label></div>` : ui.empty('No providers yet. Add Ollama or LM Studio to run models on this computer, or add a cloud provider with your own API key.', true)}
+    <h2>Automatic capture <span class="faint">off by default; always proposals, never direct writes</span></h2>
+    <label class="chk"><input type="checkbox" id="aauto" ${cfg.auto?.sessions ? 'checked' : ''} ${cfg.providers.length ? '' : 'disabled'}> When a session ends, propose memories from it using the default provider${cfg.providers.find((p) => p.id === cfg.default)?.cloud ? ' (cloud: the session text is sent to that provider)' : ''}</label>
+    <div class="list" style="margin-top:var(--s3)"><div class="li"><span class="tag ok">available</span><span class="grow">Files in inbox/raw<span class="sec">Processed into proposals when you press Process in the Memory Inbox or by an automation (inbox.raw event).</span></span></div>
+      <div class="li"><span class="tag ok">available</span><span class="grow">Phone captures<span class="sec">Arrive through sync as inbox/raw files and become typed proposals.</span></span></div>
+      <div class="li"><span class="tag ok">available</span><span class="grow">Browser extension<span class="sec">Saves pages and selections you choose as proposals.</span></span></div></div>
     <p class="hint">A provider is shown as connected only after a real test request succeeds. Nothing is shared with a cloud provider unless you turn on sharing for it.</p>`);
   $('#padd').onclick = () => dlg();
   document.querySelectorAll('[data-p] [data-a]').forEach((b) => (b.onclick = act(async () => {
@@ -95,5 +100,6 @@ EXTRA_VIEWS.assistant = async (tab = 'ask') => {
       if (r.ok && !p.model && r.models.length) st.innerHTML += String(h` <a data-pickm="${id}">Choose a model</a>`);
       st.querySelector('[data-pickm]')?.addEventListener('click', async () => { const m = await ui.form({ title: 'Choose a model', fields: [{ name: 'model', label: 'Model', type: 'select', options: r.models.map((x) => [x, x]) }], submit: (v) => api('/api/ai/providers', { method: 'POST', body: { id, model: v.model } }) }); if (m) EXTRA_VIEWS.assistant('providers'); });
     } finally { b.disabled = false; } })));
+  if ($('#aauto')) $('#aauto').onchange = act(async () => { await api('/api/ai/defaults', { method: 'PUT', body: { auto: { sessions: $('#aauto').checked } } }); toast($('#aauto').checked ? 'Automatic session capture on' : 'Automatic session capture off'); });
   if ($('#fa')) { $('#fa').onchange = act(async () => { await api('/api/ai/defaults', { method: 'PUT', body: { features: { ask: $('#fa').value } } }); toast('Saved'); }); $('#fx').onchange = act(async () => { await api('/api/ai/defaults', { method: 'PUT', body: { features: { extract: $('#fx').value } } }); toast('Saved'); }); }
 };

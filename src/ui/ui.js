@@ -95,11 +95,12 @@ function renderToolbar(cur) {
   tb.innerHTML = h`<button class="tb-btn" id="navtoggle" type="button">${icon('sidebar')}</button>
     <button class="tb-btn" id="tbback" type="button" title="Back" aria-label="Back">${icon('collapse')}</button><button class="tb-btn" id="tbfwd" type="button" title="Forward" aria-label="Forward">${icon('expand')}</button>
     <span class="tb-title">${label}</span><span class="tb-sp"></span><span class="tb-ctx"></span>
+    <button class="tb-new" id="tbnew" type="button" aria-haspopup="menu" title="Create something new">${icon('new', 14)}<span>New</span></button>
     <button class="tb-search" id="tbsearch" type="button" title="Search and commands (⌘K)">${icon('search', 14)}<span>Search</span><span class="kbd">⌘K</span></button>
     <button class="tb-btn" id="inspbtn" type="button" title="Show or hide inspector" aria-label="Inspector" aria-pressed="true" hidden>${icon('inspector')}</button>`;
   $('#navtoggle').onclick = () => setCollapsed(!isCollapsed()); setCollapsed(isCollapsed());
   $('#tbback').onclick = () => history.back(); $('#tbfwd').onclick = () => history.forward();
-  $('#tbsearch').onclick = () => window.spotlight?.open();
+  $('#tbsearch').onclick = () => window.spotlight?.open(); $('#tbnew').onclick = (e) => window.showCreateMenu?.(e.currentTarget);
   $('#inspbtn').onclick = () => setInspector(!isInspectorOff()); setInspector(isInspectorOff());
 }
 document.addEventListener('DOMContentLoaded', () => { $('#main').addEventListener('scroll', (e) => $('#toolbar').classList.toggle('scrolled', e.target.scrollTop > 4), { passive: true }); });
