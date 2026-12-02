@@ -15,6 +15,7 @@ const ICONS = {
   learning: '<path d="M3 9.5 12 5l9 4.5-9 4.5z"/><path d="M7 12v4c0 1.2 2.2 2.5 5 2.5s5-1.3 5-2.5v-4"/>',
   research: '<circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5M8 10.5h5"/>',
   assistant: '<path d="M5 5h14a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 17h-7l-4.5 3.5V17H5A1.5 1.5 0 0 1 3.5 15.5v-9A1.5 1.5 0 0 1 5 5z"/>',
+  help: '<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.2.9-1.2 1.8M12 16.6h.01"/>',
   review: '<circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.2 2.4 2.4 4.6-5"/>',
   health: '<path d="M3 12h4l2.5-6 4 12 2.5-6H21"/>',
   inbox: '<path d="M4 13.5 6.5 5h11L20 13.5V18a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M4 13.5h4.5a1 1 0 0 1 1 .8 2.6 2.6 0 0 0 5 0 1 1 0 0 1 1-.8H20"/>',
@@ -30,26 +31,37 @@ const icon = (n, size = 16) => raw(`<svg width="${size}" height="${size}" viewBo
 
 /* Navigation: only screens that exist. */
 const NAV_GROUPS = [
-  ['Workspace', [['overview', 'Overview'], ['search', 'Search & Context'], ['vault', 'Knowledge'], ['graph', 'Graph'], ['projects', 'Projects'], ['tasks', 'Tasks'], ['assistant', 'Assistant']]],
-  ['Personal', [['review', 'Daily Review'], ['goals', 'Goals'], ['people', 'People'], ['health', 'Health'], ['learning', 'Learning'], ['research', 'Research'], ['inbox', 'Memory Inbox']]],
-  ['Engineering', [['sessions', 'Sessions'], ['manuals', 'Manuals'], ['activity', 'Agent Activity']]],
-  ['System', [['sync', 'Sync & Devices'], ['ai', 'AI Connections'], ['memhealth', 'Memory health'], ['settings', 'Settings']]],
+  ['Home', [['overview', 'Home'], ['inbox', 'Inbox'], ['search', 'Search']]],
+  ['Your space', [['vault', 'Memories'], ['projects', 'Projects'], ['tasks', 'Tasks'], ['goals', 'Goals'], ['people', 'People']]],
+  ['Personal', [['health', 'Health'], ['learning', 'Learning'], ['review', 'Daily Review']]],
+  ['Tools', [['assistant', 'AI Assistant'], ['documents', 'Documents'], ['research', 'Research'], ['ai', 'AI Connections']]],
+  ['System', [['sync', 'Sync & Devices'], ['help', 'Help & Tutorials'], ['settings', 'Settings']]],
+  ['Advanced', [['graph', 'Graph'], ['sessions', 'Sessions'], ['manuals', 'Manuals'], ['activity', 'Connection Activity'], ['memhealth', 'Memory Maintenance']]],
 ];
 const NAV_ALL = NAV_GROUPS.flatMap(([, items]) => items);
 const isCollapsed = () => appearance.get('nav', 'open') === 'collapsed';
 function setCollapsed(on) { appearance.set('nav', on ? 'collapsed' : 'open'); $('#app').classList.toggle('collapsed', on); const b = $('#navtoggle'); if (b) { b.setAttribute('aria-label', on ? 'Show sidebar' : 'Hide sidebar'); b.title = on ? 'Show sidebar (⌘B)' : 'Hide sidebar (⌘B)'; } }
+const uiMode = () => appearance.get('mode', 'basic');
+const setUiMode = (m) => { appearance.set('mode', m); refreshChrome(); };
 function renderNav(cur, counts = {}, version = '') {
+  const advanced = uiMode() === 'advanced', collapsedGroups = new Set(prefs.get('navGroups', []));
+  const pins = prefs.get('pins', []).slice(0, 8), recents = prefs.get('recent', []).filter((r) => !prefs.isPinned(r.key)).slice(0, 4);
+  const item = (k, l) => h`<a class="item ${k === cur ? 'on' : ''}" href="#/${k}" title="${l}" aria-label="${l}" ${k === cur ? raw('aria-current="page"') : ''}>${icon(NAV_ICON[k] || k)}<span class="t">${l}</span><span class="n">${counts[k] ?? ''}</span></a>`;
+  const group = (label, body, key = label) => h`<div class="nav-group ${collapsedGroups.has(key) ? 'shut' : ''}" role="group" aria-label="${label}"><button class="nav-label" type="button" data-grp="${key}" aria-expanded="${!collapsedGroups.has(key)}"><span class="chev">›</span>${label}</button><div class="nav-items">${body}</div></div>`;
   $('#nav').innerHTML = h`<div class="brand"><span>${icon('logo', 20)}</span><span class="bt">BrainOS</span></div>
-    ${NAV_GROUPS.map(([label, items]) => h`<div class="nav-group" role="group" aria-label="${label}"><div class="nav-label">${label}</div>
-      ${items.map(([k, l]) => h`<a class="item ${k === cur ? 'on' : ''}" href="#/${k}" title="${l}" aria-label="${l}" ${k === cur ? raw('aria-current="page"') : ''}>${icon(k)}<span class="t">${l}</span><span class="n">${counts[k] ?? ''}</span></a>`)}</div>`)}
-    ${(typeof prefs !== 'undefined' && prefs.get('pins', []).length) ? h`<div class="nav-group" role="group" aria-label="Pinned"><div class="nav-label">Pinned</div>${prefs.get('pins', []).slice(0, 8).map((p) => h`<a class="item" href="${itemHref(p)}" title="${p.title}" aria-label="${p.title}">${icon(p.kind === 'project' ? 'projects' : p.kind === 'doc' ? 'manuals' : 'vault')}<span class="t">${p.title}</span></a>`)}</div>` : ''}
-    <div class="nav-foot"><span class="ver" id="fo">${version}</span></div>`;
+    ${pins.length ? group('Pinned', pins.map((p) => h`<a class="item" href="${itemHref(p)}" title="${p.title}" aria-label="${p.title}">${icon(p.kind === 'project' ? 'projects' : p.kind === 'doc' ? 'manuals' : 'vault')}<span class="t">${p.title}</span></a>`)) : ''}
+    ${NAV_GROUPS.filter(([label]) => label !== 'Advanced' || advanced || NAV_GROUPS.find(([l]) => l === 'Advanced')[1].some(([k]) => k === cur)).map(([label, items]) => group(label, items.map(([k, l]) => item(k, l))))}
+    ${recents.length ? group('Recent', recents.map((p) => h`<a class="item" href="${itemHref(p)}" title="${p.title}" aria-label="${p.title}">${icon(p.kind === 'project' ? 'projects' : p.kind === 'doc' ? 'manuals' : 'vault')}<span class="t">${p.title}</span></a>`), 'Recent') : ''}
+    <div class="nav-foot"><button class="ghost sm" id="modebtn" type="button" title="${advanced ? 'Hide advanced sections' : 'Show advanced sections (Graph, Sessions, Manuals, diagnostics)'}">${advanced ? 'Hide advanced' : 'Show advanced'}</button><span class="ver" id="fo">${version}</span></div>`;
+  $('#nav').querySelectorAll('[data-grp]').forEach((b) => (b.onclick = () => { const set = new Set(prefs.get('navGroups', [])); set.has(b.dataset.grp) ? set.delete(b.dataset.grp) : set.add(b.dataset.grp); prefs.set({ navGroups: [...set] }); refreshChrome(); }));
+  $('#modebtn').onclick = () => setUiMode(advanced ? 'basic' : 'advanced');
   setCollapsed(isCollapsed()); renderToolbar(cur);
 }
+const NAV_ICON = { overview: 'overview', inbox: 'inbox', search: 'search', vault: 'vault', projects: 'projects', tasks: 'tasks', goals: 'goals', people: 'people', health: 'health', learning: 'learning', review: 'review', assistant: 'assistant', documents: 'manuals', research: 'research', ai: 'ai', sync: 'sync', help: 'help', settings: 'settings', graph: 'graph', sessions: 'sessions', manuals: 'manuals', activity: 'activity', memhealth: 'health' };
 
 /* Page layout: every screen is "header + content" in a width-capped column. Views keep emitting
    <h1>Title <span class="sub">description</span> …actions</h1>; this turns it into the standard page header. */
-const PAGE_WIDTH = { overview: 'wide', search: 'wide', vault: 'wide', projects: 'wide', sessions: 'wide', ai: 'wide', activity: 'wide', health: 'wide', manuals: 'wide', new: 'editor', review: 'default', tasks: 'default', learning: 'default', research: 'default', memhealth: 'default', assistant: 'wide', sync: 'default', settings: 'default', inbox: 'default', people: 'default', goals: 'default', neuron: 'default' };
+const PAGE_WIDTH = { overview: 'wide', search: 'wide', vault: 'wide', projects: 'wide', sessions: 'wide', ai: 'wide', activity: 'wide', health: 'wide', manuals: 'wide', new: 'editor', review: 'default', tasks: 'default', learning: 'default', research: 'default', memhealth: 'default', assistant: 'wide', help: 'wide', documents: 'wide', sync: 'default', settings: 'default', inbox: 'default', people: 'default', goals: 'default', neuron: 'default' };
 function renderPage(html, view) {
   const main = $('#main'); main.classList.remove('flush');
   const page = document.createElement('div'); page.className = `page w-${PAGE_WIDTH[view] ?? 'default'}`; page.innerHTML = String(html);
@@ -81,9 +93,9 @@ function renderPage(html, view) {
       requestAnimationFrame(fit); window.__fitToolbar = fit;
     }
   } else { $('#toolbar .tb-ctx')?.replaceChildren(); }
-  main.replaceChildren(page); main.scrollTop = 0; $('#toolbar').classList.remove('scrolled'); const ib = $('#inspbtn'); if (ib) ib.hidden = !hasInspector();
+  main.replaceChildren(page); main.scrollTop = 0; $('#toolbar').classList.remove('scrolled'); const ib = $('#inspbtn'); if (ib) ib.hidden = !hasInspector(); window.contextHelp?.(view);
 }
-const renderFlush = () => { $('#main').classList.add('flush'); $('#toolbar .tb-ctx')?.replaceChildren(); const ib = $('#inspbtn'); if (ib) ib.hidden = true; };
+const renderFlush = () => { $('#main').classList.add('flush'); $('#toolbar .tb-ctx')?.replaceChildren(); const ib = $('#inspbtn'); if (ib) ib.hidden = true; setTimeout(() => window.contextHelp?.(location.hash.split('/')[1]), 0); };
 
 /* Toolbar: sidebar toggle, back/forward, title, contextual actions (moved from the page header), search, inspector toggle. */
 const hasInspector = () => !!document.querySelector('#main .editor-side, #main .inspector');
@@ -95,12 +107,13 @@ function renderToolbar(cur) {
   tb.innerHTML = h`<button class="tb-btn" id="navtoggle" type="button">${icon('sidebar')}</button>
     <button class="tb-btn" id="tbback" type="button" title="Back" aria-label="Back">${icon('collapse')}</button><button class="tb-btn" id="tbfwd" type="button" title="Forward" aria-label="Forward">${icon('expand')}</button>
     <span class="tb-title">${label}</span><span class="tb-sp"></span><span class="tb-ctx"></span>
+    <button class="tb-btn" id="tbhelp" type="button" aria-haspopup="menu" title="Help and tutorials" aria-label="Help">${icon('help')}</button>
     <button class="tb-new" id="tbnew" type="button" aria-haspopup="menu" title="Create something new">${icon('new', 14)}<span>New</span></button>
     <button class="tb-search" id="tbsearch" type="button" title="Search and commands (⌘K)">${icon('search', 14)}<span>Search</span><span class="kbd">⌘K</span></button>
     <button class="tb-btn" id="inspbtn" type="button" title="Show or hide inspector" aria-label="Inspector" aria-pressed="true" hidden>${icon('inspector')}</button>`;
   $('#navtoggle').onclick = () => setCollapsed(!isCollapsed()); setCollapsed(isCollapsed());
   $('#tbback').onclick = () => history.back(); $('#tbfwd').onclick = () => history.forward();
-  $('#tbsearch').onclick = () => window.spotlight?.open(); $('#tbnew').onclick = (e) => window.showCreateMenu?.(e.currentTarget);
+  $('#tbsearch').onclick = () => window.spotlight?.open(); $('#tbnew').onclick = (e) => window.showCreateMenu?.(e.currentTarget); $('#tbhelp').onclick = (e) => window.showHelpMenu?.(e.currentTarget);
   $('#inspbtn').onclick = () => setInspector(!isInspectorOff()); setInspector(isInspectorOff());
 }
 document.addEventListener('DOMContentLoaded', () => { $('#main').addEventListener('scroll', (e) => $('#toolbar').classList.toggle('scrolled', e.target.scrollTop > 4), { passive: true }); });
@@ -112,6 +125,10 @@ const ui = {
   tabs(items, cur, base) { return h`<nav class="tabs" aria-label="Sections">${items.map(([k, l]) => h`<a class="${k === cur ? 'on' : ''}" href="#/${base}/${k}" ${k === cur ? raw('aria-current="page"') : ''}>${l}</a>`)}</nav>`; },
   code(label, text, { wrap = false } = {}) { return h`<div class="code ${wrap ? 'wrap' : ''}"><div class="code-head"><span class="l">${label}</span><button class="sm cp" type="button" data-cp="${text}" aria-label="Copy ${label}">Copy</button></div><pre><code>${text}</code></pre></div>`; },
   expand(title, sub, bodyHtml, { open = false, badge = '' } = {}) { return h`<details class="exp" ${open ? raw('open') : ''}><summary><span class="grow"><span class="title">${title}</span> <span class="sub">${sub}</span></span>${badge}</summary><div class="body">${bodyHtml}</div></details>`; },
+  emptyState({ title, body, primary, secondary }) {
+    const b = (x, cls) => (x ? (x.run ? h`<button class="${cls}" type="button" data-run="${x.run}">${x.label}</button>` : x.help ? h`<button class="${cls}" type="button" data-help="${x.help}">${x.label}</button>` : h`<button class="${cls}" type="button" data-go="${x.go}">${x.label}</button>`) : '');
+    return h`<div class="emptystate"><h3>${title}</h3><p>${body}</p><div class="row">${b(primary, 'primary')}${b(secondary, '')}</div></div>`;
+  },
   empty(text, box = false) { return h`<div class="empty ${box ? 'box' : ''}">${text}</div>`; },
   loading(text = 'Loading…') { return h`<div class="loading" role="status">${text}</div>`; },
   error(text) { return h`<div class="notice err" role="alert">${text}</div>`; },
@@ -148,3 +165,9 @@ document.addEventListener('click', (e) => {
 });
 
 window.addEventListener('resize', () => window.__fitToolbar?.());
+
+/* Empty-state buttons: each one runs a real creation workflow, opens a page or opens a help article. */
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-run],[data-go],[data-help]'); if (!b || !b.closest('.emptystate')) return;
+  if (b.dataset.go) location.hash = b.dataset.go; else if (b.dataset.help) go('help', b.dataset.help); else window.EMPTY_ACTIONS?.[b.dataset.run]?.();
+});

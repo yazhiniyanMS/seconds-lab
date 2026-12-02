@@ -9,7 +9,7 @@ const html = read('index.html'), ui = read('ui.js'), keys = read('keys.js');
 test('every sidebar entry has a view', () => {
   const nav = [...ui.slice(ui.indexOf('const NAV_GROUPS'), ui.indexOf('const NAV_ALL')).matchAll(/\['([a-z]+)', '[^']+'\]/g)].map((m) => m[1]);
   assert.ok(nav.length >= 15);
-  const views = new Set<string>([...html.matchAll(/^V\.([a-z]+) = /gm)].map((m) => m[1]));
+  const views = new Set<string>([...html.matchAll(/^(?:V|EXTRA_VIEWS)\.([a-z]+) = /gm)].map((m) => m[1]));
   for (const f of readdirSync(dir)) if (f.endsWith('.js')) { const t = read(f); for (const m of t.matchAll(/EXTRA_VIEWS\.([a-z]+) = /g)) views.add(m[1]); if (/EXTRA_VIEWS\[KEYS\[kind\]\]/.test(t)) for (const m of t.matchAll(/const KEYS = \{([^}]*)\}/g)) for (const v of m[1].matchAll(/:\s*'([a-z]+)'/g)) views.add(v[1]); }
   for (const k of nav) assert.ok(views.has(k), `sidebar route "${k}" has no view`);
 });

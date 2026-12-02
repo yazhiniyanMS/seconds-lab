@@ -294,3 +294,22 @@ dialog.formdlg .f label { font-weight: 500; } label.chk { display: inline-flex; 
 .split.recs { grid-template-columns: var(--col, 340px) minmax(0, 1fr); gap: var(--s5); align-items: start; } .split.recs > * { min-width: 0; } .rrow.sel { background: var(--acc-bg); border-radius: var(--r1); } .rrow { cursor: default; } .rrow:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--focus); border-radius: var(--r1); }
 @media (max-width: 1000px) { .split.recs { grid-template-columns: minmax(0, 1fr); } }
 #toolbar .tb-new { gap: var(--s1); padding: 0 var(--s3); }
+/* collapsible nav groups */
+button.nav-label { display: flex; align-items: center; gap: 4px; width: 100%; height: auto; background: transparent !important; box-shadow: none; padding: 0 var(--s2) var(--s1); border-radius: 0; color: var(--faint); font-size: var(--fs-small); font-weight: 600; justify-content: flex-start; cursor: pointer; }
+button.nav-label:hover { color: var(--fg); filter: none; } button.nav-label .chev { display: inline-block; width: 10px; transition: transform var(--dur); } .nav-group:not(.shut) > button.nav-label .chev { transform: rotate(90deg); }
+.nav-group.shut > .nav-items { display: none; }
+#app.collapsed button.nav-label { display: none; } #app.collapsed .nav-group.shut > .nav-items { display: block; }
+.nav-foot { display: grid; gap: var(--s1); } .nav-foot button { justify-content: flex-start; } #app.collapsed .nav-foot { display: none; }
+/* help, tutorials, checklist, empty states */
+.tour-hole { position: fixed; z-index: 1000; border-radius: 8px; box-shadow: 0 0 0 9999px rgba(0, 0, 0, .5), 0 0 0 2px var(--acc); pointer-events: none; transition: left var(--dur), top var(--dur), width var(--dur), height var(--dur); } .tour-hole.nodim { box-shadow: 0 0 0 2px var(--acc); }
+.tour-card { position: fixed; z-index: 1001; width: 360px; max-width: calc(100vw - 24px); background: var(--bg3); color: var(--fg); border-radius: var(--r3); box-shadow: var(--shadow); padding: var(--s4); outline: none; display: grid; gap: var(--s2); }
+.tour-card.centered { top: 50%; left: 50%; transform: translate(-50%, -50%); }
+.tour-top { display: flex; align-items: center; gap: var(--s2); font-size: var(--fs-meta); color: var(--faint); } .tour-prog { font-variant-numeric: tabular-nums; } .tour-title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .tour-x { font-size: 18px; }
+.tour-bar { height: 3px; background: var(--bg4); border-radius: 2px; overflow: hidden; } .tour-bar > i { display: block; height: 100%; background: var(--acc); }
+.tour-card h3 { margin: var(--s1) 0 0; font-size: 15px; } .tour-body { color: var(--dim); font-size: var(--fs-body); line-height: 1.5; }
+.tour-wait { font-size: var(--fs-meta); color: var(--warn); } .tour-wait.ok { color: var(--ok); } .tour-note { font-size: var(--fs-meta); background: var(--bg2); border-radius: var(--r1); padding: var(--s2); color: var(--dim); }
+.tour-actions { display: flex; flex-wrap: wrap; gap: var(--s2); } .tour-nav { display: flex; gap: var(--s2); align-items: center; margin-top: var(--s2); }
+.checklist { background: var(--bg2); border-radius: var(--r2); padding: var(--s3) var(--s4); margin: 0 0 var(--s5); display: grid; gap: var(--s2); }
+.emptystate { background: var(--bg2); border-radius: var(--r2); padding: var(--s6) var(--s5); text-align: center; display: grid; gap: var(--s2); justify-items: center; } .emptystate h3 { margin: 0; font-size: 16px; } .emptystate p { margin: 0; color: var(--dim); max-width: 52ch; }
+a.helplink { margin-left: var(--s2); font-size: var(--fs-meta); } details.learn { margin: 0 0 var(--s4); font-size: var(--fs-meta); color: var(--dim); } details.learn > summary { cursor: pointer; color: var(--faint); } details.learn p { margin: var(--s1) 0 0; max-width: 70ch; }
+.tour-hole.center { box-shadow: 0 0 0 9999px rgba(0, 0, 0, .5); } .tour-hole.center.nodim { box-shadow: none; }

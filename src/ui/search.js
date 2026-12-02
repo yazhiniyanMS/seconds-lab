@@ -58,7 +58,7 @@
       page = pg;
       const qs = new URLSearchParams({ q, mode: $('#smode').value, project: $('#sproj').value, kinds: $('#skind').value, limit: '20', offset: String(pg * 20), superseded: $('#shist').checked ? '1' : '' });
       const r = await api('/api/search?' + qs);
-      last = r;
+      last = r; if (typeof markMilestone === 'function' && r.hits) markMilestone('search');
       if (!(ui.history || []).includes(q)) { ui.history = [q, ...(ui.history || [])].slice(0, 30); api('/api/ui-state', { method: 'PUT', body: { history: ui.history } }).catch(() => {}); chips(); }
       $('#sstat').textContent = `${r.total} result(s) · ${r.ms} ms · ${r.mode}${r.semantic === 'active' ? ` · semantic on (${r.semanticCoverage?.embedded}/${r.semanticCoverage?.total})` : r.semantic === 'error' ? ' · semantic unavailable' : r.semantic === 'disabled' ? ' · semantic off' : ''}${r.cached ? ' · cached' : ''}`;
       const groups = {};

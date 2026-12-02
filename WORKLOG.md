@@ -11,3 +11,5 @@ Newest first. Times are IST, 2026-12-02.
   * Overview: recent decisions, recent activity.
 
 * 2026-12-02 functionality-first sprint: audit, records/tasks/AI services + UI, create menu, docs (FUNCTIONALITY_AUDIT.md etc.).
+
+* 2026-12-02 UX simplification: nav/terminology, Help Center, tutorial engine + 7 tutorials, checklist, empty states, Basic/Advanced mode (UX_AUDIT.md).

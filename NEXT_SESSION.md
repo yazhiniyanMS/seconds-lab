@@ -1,5 +1,10 @@
 # Next session
 
+## UX simplification + help system (2026-12-02, latest) — read UX_AUDIT.md, HELP_CENTER_STATUS.md, ONBOARDING_STATUS.md, FEATURE_USABILITY_STATUS.md
+Done: restructured sidebar (collapsible groups, Basic/Advanced, Pinned/Recent), plain-language names, Help & Tutorials with search, toolbar Help menu, contextual help, 7 interactive tutorials on a reusable engine, first-launch welcome, onboarding checklist from real data, Settings → Help & Learning, empty states, `/api/onboarding`, preference-write bug fix. Tests: 235 (230 pass, 0 fail, 5 skipped).
+**Next:** run the remaining tutorials end-to-end in the native app and in light theme; user-test the wording; consider a per-page hide list. Native fresh-install recipe: `node bin/brain.js init /tmp/x/vault` then launch `/Applications/BrainOS.app/Contents/MacOS/BrainOS` with `BRAINOS_HOME=/tmp/x/home BRAIN_VAULT=/tmp/x/vault`.
+
+
 ## AI accounts + MCP agents (2026-12-02, latest)
 Done: provider wizard (7 steps), real chat-based provider test, credential redaction, AI Connections reorganised into 8 tabs, MCP Agents with detect/install/real test/revoke/history and honest status, `mcp.connect` audit events. See AI_INTEGRATION_STATUS.md (bottom). **Next actions:** run a real model-driven tool call from Codex/Claude Code (needs their login) and from a real provider (key or Ollama model); then confirm `Tool call succeeded` appears for that client. Review server uses a sandbox client home: `BRAINOS_CLIENT_HOME`, `CODEX_HOME` (see /tmp/restart-ui.sh).
 

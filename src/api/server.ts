@@ -123,6 +123,12 @@ export async function startApi(brain: Brain, opts: { port?: number; host?: strin
   on('GET', '/api/presets', () => brain.context.presets());
   on('GET', '/api/neurons', (q) => brain.neurons.list({ type: q.get('type') || undefined, project: q.get('project') || undefined, status: q.get('status') || undefined, limit: Number(q.get('limit') ?? 100) }));
   on('POST', '/api/neurons', (_q, b) => brain.neurons.create(b, USER));
+  // Facts used by the onboarding checklist: real counts, so progress reflects what exists and not which pages were opened.
+  on('GET', '/api/onboarding', () => {
+    const n = (types: string, where = "status = 'active'") => (brain.db.prepare(`SELECT COUNT(*) c FROM neurons WHERE type IN (${types}) AND ${where}`).get() as any).c as number;
+    return { memories: (brain.db.prepare(`SELECT COUNT(*) c FROM neurons WHERE type NOT IN ('goal','milestone','person','health','learning','research') AND status = 'active'`).get() as any).c, projects: brain.projects.list().length,
+      goals: n("'goal'"), people: n("'person'"), health: n("'health'"), learning: n("'learning'"), ai_providers: listProviders().providers.filter((p) => p.enabled).length, inbox: brain.inbox.list().length };
+  });
   // MCP agents: honest connection state, install/disconnect (writes the client's own config with a backup, only on explicit request), real tests, revoke.
   on('GET', '/api/mcp/agents', () => ({ clients: listClients(brain) }));
   on('GET', '/api/mcp/agents/([a-z-]+)', (_q, _b, m) => ({ ...clientStatus(brain, m[1]), history: mcpHistory(brain, m[1]) }));

@@ -76,3 +76,10 @@ test('a phone capture in inbox/raw becomes one typed proposal (never dropped by 
   assert.ok(p); assert.equal(b.inbox.list().length, before + 1);
   assert.equal(p.neuron?.type, 'idea'); assert.equal(p.neuron?.project, 'cap'); assert.deepEqual(p.neuron?.tags, ['mobile', 'ux']);
 });
+
+test('onboarding facts are real counts (not page visits)', async () => {
+  const get = () => new Promise<any>((res, rej) => { const q = request({ host: '127.0.0.1', port, method: 'GET', path: '/api/onboarding', headers: { host: `127.0.0.1:${port}`, authorization: `Bearer ${api.token}` } }, (r) => { let t = ''; r.on('data', (c) => (t += c)); r.on('end', () => res(JSON.parse(t))); }); q.on('error', rej); q.end(); });
+  const a = await get(); assert.ok(a.memories >= 1 && a.projects >= 1 && a.goals === 0);
+  b.neurons.create({ type: 'goal', title: 'A goal', content: 'x' } as any, { by: 'user' } as any);
+  assert.equal((await get()).goals, 1);
+});

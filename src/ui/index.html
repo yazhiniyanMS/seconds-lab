@@ -21,6 +21,9 @@
 <script src="/ui/assistant.js"></script>
 <script src="/ui/create.js"></script>
 <script src="/ui/ai-connections.js"></script>
+<script src="/ui/help-content.js"></script>
+<script src="/ui/tour.js"></script>
+<script src="/ui/help.js"></script>
 <link rel="stylesheet" href="/ui/graph.css">
 <script src="/ui/graph-core.js"></script>
 <script src="/ui/graph.js"></script>
@@ -162,15 +165,8 @@ V.overview = async () => {
   counts = { inbox: o.inbox.length || '', memhealth: o.health.total || '', projects: o.projects.length || '', sync: o.sync.conflicts || '' }; nav('overview');
   const empty = !o.recent.length && !o.projects.length, short = (p) => String(p).replace(/^\/(Users|home)\/[^/]+/, '~');
   const li = (tag, main, sec, meta) => h`<div class="li">${tag ? h`<span class="tag">${tag}</span>` : ''}<span class="grow">${main}${sec ? h`<span class="sec">${sec}</span>` : ''}</span>${meta ? h`<span class="meta">${meta}</span>` : ''}</div>`;
-  M(h`<h1>Overview <span class="sub">${o.sync.name || 'Your vault'} · knowledge and work at a glance</span>${td && !empty ? h`<button id="wrev" type="button">Weekly review</button>` : ''}<a class="btn" href="#/new">New memory</a></h1>
-  ${empty ? h`<section class="panel section" aria-labelledby="welcome"><h2 id="welcome" style="border:0;margin:0 0 8px;padding:0">Welcome to BrainOS</h2>
-    <p style="margin-top:0">Your vault is a plain folder of Markdown files at <span class="mono-wrap">${o.sync.vault}</span>. Everything stays on this device unless you set up sync.</p>
-    <ol class="steps"><li><a href="#/new">Add your first memory</a> — a decision, a preference, a fact about a person or project.</li>
-    <li>Bring in existing notes: copy <span class="mono">.md</span> files into <span class="mono">inbox/raw</span> (or run <span class="mono">brain import &lt;folder&gt;</span>), then <a href="#/inbox">Memory Inbox → Process</a>. You approve each extracted memory.</li>
-    <li><a href="#/projects">Import a project</a> to track status, tasks, handoffs and generated manuals.</li>
-    <li><a href="#/ai">Connect an AI assistant</a> (Claude Code, Codex, …) so it can read and propose memories over MCP.</li>
-    <li>Optional: <a href="#/sync">sync your devices</a> end-to-end encrypted, and keep backups with <span class="mono">brain backup</span>.</li></ol>
-    <p class="dim" style="margin-bottom:0">Want to look around first? Run <span class="mono">brain init ~/BrainDemo --example</span> for a vault with fictional sample data.</p></section>` : ''}
+  M(h`<h1>Home <span class="sub">${o.sync.name || 'Your vault'} · knowledge and work at a glance</span>${td && !empty ? h`<button id="wrev" type="button">Weekly review</button>` : ''}<a class="btn" href="#/new">New memory</a></h1>
+  ${empty ? h`<section class="section" aria-labelledby="welcome"><h2 id="welcome">Your workspace is ready</h2><p style="margin-top:0">BrainOS keeps what you know, decide and plan in plain files at <span class="mono-wrap">${o.sync.vault}</span>, on this computer. Use the checklist above to get started, or the <b>New</b> button to create anything. Take the <a href="#/help">tour or browse help</a> any time.</p></section>` : ''}
   ${td && !empty ? h`<div class="lead section">
     <div><h2>Next actions <span class="faint">${td.date} · from handoffs, blockers and tasks</span></h2>${td.next_actions.length ? td.next_actions.slice(0, 6).map((n) => li(n.project, n.action, n.reason)) : ui.empty('No next actions recorded. Add tasks or a session handoff to a project.')}</div>
     <div><h2>Needs attention</h2>
@@ -200,10 +196,11 @@ V.overview = async () => {
     $('#toolbar .tb-ctx')?.prepend(btn);
     btn.onclick = () => { const r = btn.getBoundingClientRect(), hid = new Set(prefs.get('overviewHidden', []));
       ui.menu(r.left, r.bottom + 4, [...secs.keys()].map((name) => [(hid.has(name) ? '    ' : '✓  ') + name, () => { hid.has(name) ? hid.delete(name) : hid.add(name); prefs.set({ overviewHidden: [...hid] }); apply(); }])); }; }
+  window.overviewExtras?.();
   if ($('#wrev')) $('#wrev').onclick = act(async () => { const r = await api('/api/review/weekly', { method: 'POST' }); toast(r.written ? `Wrote ${r.path}` : r.edited ? 'You edited this week\'s review; left unchanged' : 'Not written'); go('vault', r.path); });
 };
 
-V.search = async (q) => { M(h`<h1>Search &amp; context <span class="sub">Hybrid search over memories, manuals and projects, and budgeted context packages for agents.</span></h1><div id="svhost"></div>`); unmountView = SearchView.mount($('#svhost'), { api, go, toast, esc, arg: q }); };
+V.search = async (q) => { M(h`<h1>Search <span class="sub">Hybrid search over memories, manuals and projects, and budgeted context packages for agents.</span></h1><div id="svhost"></div>`); unmountView = SearchView.mount($('#svhost'), { api, go, toast, esc, arg: q }); };
 
 // Relationship explorer for one memory: grouped neighbours, backlinks, and unlinked-but-related suggestions.
 async function connections(n, edges, id) {
@@ -432,14 +429,17 @@ V.new = async () => {
   });
   el.ti.focus();
 };
+let FORCE_FILES = false;
+EXTRA_VIEWS.documents = async (p) => { FORCE_FILES = true; return V.vault(p); };
 V.vault = async (path) => {
+  const asDocs = FORCE_FILES || !!path;
   const files = await api('/api/files');
   let closed; try { closed = new Set(JSON.parse(sessionStorage.getItem('vault-closed') ?? 'null') ?? ['archive', 'system', 'templates', 'attachments']); } catch { closed = new Set(); }
   if (path) { let acc = ''; for (const seg of path.split('/').slice(0, -1)) { acc += (acc ? '/' : '') + seg; closed.delete(acc); } }
-  M(h`<h1>Knowledge <span class="sub">Plain Markdown files. Everything here is a normal file in your vault folder.</span><a class="btn" href="#/new">New memory</a><button id="vnewdoc" type="button">New document</button></h1>
+  M(h`<h1>${asDocs ? 'Documents' : 'Memories'} <span class="sub">${asDocs ? 'The Markdown files in your vault. Open, edit, rename or archive them.' : 'Everything you have saved, as plain Markdown files in your vault folder.'}</span><a class="btn" href="#/new">New memory</a><button id="vnewdoc" type="button">New document</button></h1>
    <div class="split vault"><aside class="treewrap"><div class="seg" id="vmode" role="radiogroup" aria-label="Browse by"><button type="button" data-m="memories" role="radio">Memories</button><button type="button" data-m="files" role="radio">Files</button></div><div id="vside"><input id="tf" type="search" aria-label="Filter files" placeholder="Filter files…"><div class="tree" id="tree" role="tree" aria-label="Vault files"></div></div></aside>
    <div id="doc" class="docpane">${ui.empty('Select a file to read or edit it.', true)}</div></div>`);
-  const mode = path ? 'files' : prefs.get('vaultMode', 'memories');
+  const mode = path || FORCE_FILES ? 'files' : prefs.get('vaultMode', 'memories'); FORCE_FILES = false;
   document.querySelectorAll('#vmode button').forEach((b) => { b.classList.toggle('on', b.dataset.m === mode); b.setAttribute('aria-checked', String(b.dataset.m === mode)); b.onclick = () => { if (b.dataset.m === mode && !path) return; prefs.set({ vaultMode: b.dataset.m }); location.hash === '#/vault' ? V.vault() : go('vault'); }; });
   $('#vnewdoc').onclick = () => docDialog();
   makeSplit($('.split.vault'), { key: 'vault', def: 300, min: 240, max: 520 });
@@ -514,7 +514,7 @@ V.projects = async (slug) => {
   if (!slug) {
     const ps = await api('/api/projects');
     M(h`<h1>Projects <span class="sub">Workspaces for the things you are building.</span><button class="primary" id="pnew" type="button">New project</button></h1><table><tr><th>Project</th><th>Status</th><th>Priority</th><th>Repository</th></tr>${ps.map((p) => h`<tr><td><a href="#/projects/${p.slug}">${p.name}</a> <span class="faint mono">${p.slug}</span></td><td>${p.status}</td><td>${p.priority ?? ''}</td><td class="mono dim">${p.repo_path || ''}</td></tr>`)}</table>
-     ${ps.length ? '' : raw('<div class="empty">No projects yet.</div>')}
+     ${ps.length ? '' : ui.emptyState({ title: 'Your projects start here', body: 'A project is a workspace for something you are building or doing: its tasks, decisions, documents and related memories live together.', primary: { label: 'Create your first project', run: 'project' }, secondary: { label: 'Learn how projects work', help: 'projects' } })}
      <h2>Import a repository</h2><div class="row"><input id="ipath" aria-label="Repository folder to import" placeholder="/path/to/repository" style="width:360px"><button class="primary" id="import">Import</button>
        <span class="faint">Read-only: files are analysed and manuals generated with citations; nothing in the repository is executed or changed.</span></div>
      <h2>New project</h2><div class="row"><input id="slug" aria-label="Project slug" placeholder="slug"><input id="name" aria-label="Project name" placeholder="Name"><input id="repo" aria-label="Repository path (optional)" placeholder="repository path (optional)" style="width:280px"><button id="create">Create</button></div>`);
@@ -575,7 +575,7 @@ V.manuals = async () => {
 };
 V.memhealth = async () => {
   const r = await api('/api/health');
-  M(h`<h1>Memory health <span class="sub">${r.findings.length} finding(s) · suggestions only, nothing is changed automatically</span></h1>
+  M(h`<h1>Memory maintenance <span class="sub">${r.findings.length} finding(s) · suggestions only, nothing is changed automatically</span></h1>
    <div class="row" style="margin-bottom:10px">${Object.entries(r.summary).map(([k, v]) => h`<span class="tag">${k} ${v}</span>`)}</div>
    ${r.findings.length ? '' : ui.empty('No issues found. Checks cover broken links, duplicates, stale and unsupported memories, and sync conflicts.', true)}
    ${r.findings.length ? h`<table><tr><th></th><th>Check</th><th>Finding</th><th>Suggestion</th></tr>${r.findings.map((f) => h`<tr><td class="${f.severity === 'error' ? 'err' : f.severity === 'warn' ? 'warn' : 'faint'}">●</td><td class="mono">${f.check}</td><td>${f.message} ${f.refs.filter((x) => x.startsWith('n_')).map((x) => h`<a data-neuron="${x}">open</a> `)}</td><td class="dim">${f.suggestion}</td></tr>`)}</table>` : ''}`);
@@ -617,7 +617,9 @@ V.sync = async () => {
   document.querySelectorAll('[data-ren]').forEach((b) => (b.onclick = act(async () => { const n = await ui.askText('Device name'); if (!n) return; await api(`/api/sync/devices/${b.dataset.ren}/rename`, { method: 'POST', body: { name: n } }); V.sync(); })));
 };
 /* ---- AI Connections: Overview · Connected agents · Server & transport · Permissions · Setup · API & automation ---- */
-const AI_TABS = [['providers', 'AI Providers'], ['assistant', 'AI Assistant'], ['agents', 'MCP Agents'], ['server', 'MCP Server'], ['permissions', 'Permissions'], ['activity', 'Activity'], ['trouble', 'Troubleshooting'], ['api', 'API access']];
+const AI_TABS = [['providers', 'Connect AI'], ['assistant', 'AI Assistant'], ['agents', 'Coding Agents'], ['server', 'Agent Connections'], ['permissions', 'Permissions'], ['activity', 'Connection Activity'], ['trouble', 'Troubleshooting'], ['api', 'API access']];
+const AI_BASIC = ['providers', 'assistant', 'agents'];
+const aiTabs = (cur) => AI_TABS.filter(([k]) => uiMode() === 'advanced' || AI_BASIC.includes(k) || k === cur);
 const WRITE_LABEL = { none: ['err', 'No'], propose: ['warn', 'Proposal · needs your approval'], direct: ['ok', 'Direct'] };
 const capRow = (name, c, extra = '') => h`<tr><td><b>${name}</b>${extra}</td><td>${c.read ? ui.status('ok', 'Yes') : ui.status('err', 'No')}</td>
   <td>${ui.status(WRITE_LABEL[c.write][0], WRITE_LABEL[c.write][1])}</td><td>${ui.status(WRITE_LABEL[c.write][0], WRITE_LABEL[c.write][1])}</td>
@@ -654,11 +656,11 @@ function integrationGuides(m) {
 
 V.ai = async (tab = 'providers') => {
   if (!AI_TABS.some(([k]) => k === tab)) tab = 'providers';
-  if (AI_NEW[tab]) return AI_NEW[tab](h`<h1>AI connections <span class="sub">Use AI inside BrainOS (providers and assistant) and connect external AI agents to BrainOS (MCP).</span></h1>${ui.tabs(AI_TABS, tab, 'ai')}`);
+  if (AI_NEW[tab]) return AI_NEW[tab](h`<h1>AI connections <span class="sub">Use AI inside BrainOS (providers and assistant) and connect external AI agents to BrainOS (MCP).</span></h1>${ui.tabs(aiTabs(tab), tab, 'ai')}`);
   const [m, keys] = await Promise.all([api('/api/mcp'), api('/api/keys').catch(() => [])]);
   const http = m.transports.http, last = m.clients.map((c) => c.last_seen).filter(Boolean).sort().pop();
   const verifiedN = m.known_clients.filter((k) => k.verified).length, pol = m.policy;
-  const header = h`<h1>AI connections <span class="sub">One canonical vault for Claude, Codex, Cursor, VS Code and local agents over MCP.</span></h1>${ui.tabs(AI_TABS, tab, 'ai')}`;
+  const header = h`<h1>AI connections <span class="sub">One canonical vault for Claude, Codex, Cursor, VS Code and local agents over MCP.</span></h1>${ui.tabs(aiTabs(tab), tab, 'ai')}`;
   let body;
   if (tab === 'overview') {
     const wr = WRITE_LABEL[pol.default.write];
@@ -765,14 +767,15 @@ V.settings = async () => {
     <label class="f">Theme<select id="theme">${['system', 'light', 'dark'].map((t) => h`<option value="${t}" ${t === th ? 'selected' : ''}>${t[0].toUpperCase() + t.slice(1)}</option>`)}</select></label>
     <label class="f">Accent<select id="accent">${Object.keys(ACCENTS).map((t) => h`<option value="${t}" ${t === ac ? 'selected' : ''}>${t[0].toUpperCase() + t.slice(1)}</option>`)}</select></label></div>
    <div id="models" class="section"></div>
-   <h2>Context presets <span class="faint">how much context agents receive per request</span></h2><div class="tablewrap"><table><tr><th>Preset</th><th>Budget</th><th>Tier</th><th>Mem</th><th>Chunks</th><th>Manuals</th><th>Hist</th><th>Hops</th></tr>${Object.entries(s.vault.context.presets).map(([k, p]) => h`<tr><td>${k}<div class="faint">${p.description || ''}</div></td><td>${p.budget}</td><td>T${p.maxTier}</td><td>${p.maxNeurons ?? ''}</td><td>${p.maxChunks ?? ''}</td><td>${p.maxManuals ?? ''}</td><td>${p.maxHistory ?? ''}</td><td>${p.graphDepth ?? ''}</td></tr>`)}</table></div>
+   <h2>AI context size <span class="faint">how much context agents receive per request</span></h2><div class="tablewrap"><table><tr><th>Preset</th><th>Budget</th><th>Tier</th><th>Mem</th><th>Chunks</th><th>Manuals</th><th>Hist</th><th>Hops</th></tr>${Object.entries(s.vault.context.presets).map(([k, p]) => h`<tr><td>${k}<div class="faint">${p.description || ''}</div></td><td>${p.budget}</td><td>T${p.maxTier}</td><td>${p.maxNeurons ?? ''}</td><td>${p.maxChunks ?? ''}</td><td>${p.maxManuals ?? ''}</td><td>${p.maxHistory ?? ''}</td><td>${p.graphDepth ?? ''}</td></tr>`)}</table></div>
    <h2>Keyboard shortcuts <span class="faint">one registry; no shortcut is used twice</span></h2>
    ${[...new Set(KEYS.map((k) => k.group))].map((g) => h`<div class="kv" style="margin-bottom:var(--s3)">${KEYS.filter((k) => k.group === g).map((k, i) => h`<div>${i ? '' : g}</div><div>${k.label} <span class="kbd">${comboLabel(k.combo)}</span></div>`)}</div>`)}
-   <h2>Ranking weights <span class="faint">search scoring</span></h2><div class="kv">${Object.entries(s.vault.ranking).map(([k, v]) => h`<div>${k}</div><div class="mono">${v}</div>`)}</div>
+   <h2>Search ranking <span class="faint">search scoring</span></h2><div class="kv">${Object.entries(s.vault.ranking).map(([k, v]) => h`<div>${k}</div><div class="mono">${v}</div>`)}</div>
    <h2>Configuration files</h2>
    ${ui.expand('Vault settings', 'system/settings.yaml · synced with the vault', h`<textarea id="vs" aria-label="Vault settings (YAML)" rows="22">${s.raw}</textarea><div class="row"><button id="sv" class="primary" type="button">Save settings</button><span class="hint">Presets, ranking and limits. Invalid YAML is rejected.</span></div>`)}
    ${ui.expand('This device', '~/.brainos/device.yaml · not synced', ui.code('device.yaml (as JSON)', JSON.stringify(s.device, null, 2)))}`);
   $('#sv').onclick = act(async () => { const r = await api('/api/settings', { method: 'PUT', body: { text: $('#vs').value } }); toast(r.note); });
+  window.settingsExtras?.();
   const setAp = (k, v) => { appearance.set(k, v); applyAppearance(); };
   $('#theme').onchange = (e) => setAp('theme', e.target.value);
   $('#accent').onchange = (e) => setAp('accent', e.target.value);
@@ -780,7 +783,7 @@ V.settings = async () => {
 };
 
 (async () => {
-  Object.assign(V, EXTRA_VIEWS); route();
+  Object.assign(V, EXTRA_VIEWS); route(); setTimeout(() => window.maybeWelcome?.(), 600);
   try { const s = await api('/api/status'); counts.inbox = s.inbox || ''; counts.sync = s.sync.conflicts || ''; const f = $('#foot'); if (f) f.textContent = `${s.graph.neurons} memories · ${s.graph.documents} docs`; } catch { /* unauthorized handled by route */ }
 })();
 </script>

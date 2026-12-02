@@ -79,7 +79,7 @@
     }, 120);
   }
   function close() { const s = host(); if (s.hidden) return; s.hidden = true; s.innerHTML = ''; seq++; (lastFocus && document.contains(lastFocus) ? lastFocus : document.getElementById('main'))?.focus?.(); }
-  function remember(q) { if (q.length < 2) return; prefs.set({ searches: [q, ...prefs.get('searches', []).filter((x) => x !== q)].slice(0, 8) }); }
+  function remember(q) { if (q.length < 2) return; markMilestone('search'); prefs.set({ searches: [q, ...prefs.get('searches', []).filter((x) => x !== q)].slice(0, 8) }); }
   function choose(i) {
     const it = items[i]; if (!it) return;
     if (it.again) { const inp = host().querySelector('input'); inp.value = it.again; update(); return; }

@@ -39,9 +39,9 @@ document.addEventListener('keydown', (e) => {
 
 /* ---------- Device-local preferences (pins, recents, search history) ---------- */
 const prefs = (() => {
-  let state = null, loading = null, timer = 0;
+  let state = null, loading = null, timer = 0, pending = {};
   const load = () => (state ? Promise.resolve(state) : (loading ??= api('/api/ui-state').then((s) => (state = s ?? {})).catch(() => (state = {}))));
-  const save = (patch) => { Object.assign(state, patch); clearTimeout(timer); timer = setTimeout(() => api('/api/ui-state', { method: 'PUT', body: patch }).catch(() => {}), 150); };
+  const save = (patch) => { Object.assign(state, patch); pending = { ...pending, ...patch }; clearTimeout(timer); timer = setTimeout(() => { const body = pending; pending = {}; api('/api/ui-state', { method: 'PUT', body }).catch(() => {}); }, 150); };
   return {
     load, get: (k, d) => (state?.[k] ?? d),
     set(patch) { return load().then(() => save(patch)); },

@@ -9,7 +9,7 @@ EXTRA_VIEWS.activity = async () => {
   const CATS = [['', 'All'], ['you', 'Your changes'], ['agents', 'Agents'], ['proposals', 'Captures & proposals'], ['problems', 'Problems']];
   const st = { c: '', a: '', q: '', showDismissed: false };
   const actors = [...new Set(rows.map((r) => r.actor))].sort();
-  M(h`<h1>Agent activity <span class="sub">Every tool call and change recorded in the audit log, newest first. Nothing here is inferred.</span></h1>
+  M(h`<h1>Connection activity <span class="sub">Every tool call and change recorded in the audit log, newest first. Nothing here is inferred.</span></h1>
     <div class="row" style="margin-bottom:var(--s4)"><div class="seg" role="radiogroup" aria-label="Category">${CATS.map(([k, l]) => h`<button type="button" role="radio" data-c="${k}" class="${k === '' ? 'on' : ''}">${l}</button>`)}</div>
       <select id="fa" aria-label="Filter by agent"><option value="">All actors</option>${actors.map((a) => h`<option>${a}</option>`)}</select><input id="fq" type="search" aria-label="Filter events" placeholder="Filter…" style="width:180px"></div><div id="al"></div>`);
   const dayLabel = (d) => { const t = new Date().toISOString().slice(0, 10), y = new Date(Date.now() - 864e5).toISOString().slice(0, 10); return d === t ? 'Today' : d === y ? 'Yesterday' : d; };
