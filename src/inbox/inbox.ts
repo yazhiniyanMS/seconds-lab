@@ -162,6 +162,23 @@ export class Inbox {
     return rows.filter((r) => r.content.trim() !== (n.content ?? '').trim()).map((r) => ({ id: r.id, title: r.title }));
   }
 
+  /**
+   * A capture made on a phone (frontmatter `captured_via`) is explicit: the whole text becomes one proposal, typed by its
+   * `kind`, with its project, tags and link. It is never run through the extraction rules (which would drop plain notes).
+   */
+  private ingestPhoneCapture(text: string, archivedRef: string, project?: string): { proposals: number; skipped: number; by_llm: number } | null {
+    const { data, body } = parseFrontmatter<any>(text);
+    if (!data || !data.captured_via) return null;
+    const TYPES: Record<string, string> = { note: 'observation', idea: 'idea', task: 'task', link: 'resource', research: 'concept' };
+    const content = body.trim(); if (!content) return { proposals: 0, skipped: 0, by_llm: 0 };
+    const title = (content.split('\n').find((l) => l.trim()) ?? content).replace(/^#+\s*/, '').slice(0, 80);
+    const tags = (Array.isArray(data.tags) ? data.tags : String(data.tags ?? '').split(',')).map((t: unknown) => String(t).trim().replace(/^#/, '')).filter(Boolean);
+    const proj = data.project ? String(data.project) : project;
+    const known = proj && this.brain.projects.list().some((p: any) => p.slug === proj) ? proj : undefined;
+    this.propose({ kind: 'neuron', title, reason: `Captured on a phone (${data.captured_via})`, evidence: [archivedRef], neuron: { type: TYPES[String(data.kind ?? 'note')] ?? 'observation', title, content, tags, ...(known ? { project: known } : {}), source: data.url ? String(data.url) : 'phone' } as any }, { by: 'user', via: 'phone capture' });
+    return { proposals: 1, skipped: 0, by_llm: 0 };
+  }
+
   /** Ingest raw files from inbox/raw: preserve original in archive/imported, create proposals for extracted candidates. */
   processRaw(opts: { project?: string } = {}): { files: number; proposals: number; skipped_duplicates: number } {
     const dir = this.brain.vault.path('inbox/raw');
@@ -172,7 +189,7 @@ export class Inbox {
       const text = readFileSync(this.brain.vault.path(rel), 'utf8');
       const stamp = nowIso().slice(0, 10);
       const archived = `archive/imported/${stamp}/${f}`;
-      const r = this.ingestText(text, archived, opts.project);
+      const r = this.ingestPhoneCapture(text, archived, opts.project) ?? this.ingestText(text, archived, opts.project);
       this.brain.vault.move(rel, this.brain.vault.exists(archived) ? `archive/imported/${stamp}/${newId('f')}-${f}` : archived);
       files++; proposals += r.proposals; skipped += r.skipped;
     }
@@ -208,7 +225,7 @@ export class Inbox {
       const text = readFileSync(this.brain.vault.path(rel), 'utf8');
       const stamp = nowIso().slice(0, 10);
       const archived = `archive/imported/${stamp}/${f}`;
-      const r = await this.ingestTextSmart(text, archived, opts.project, opts.llm);
+      const r: any = this.ingestPhoneCapture(text, archived, opts.project) ?? await this.ingestTextSmart(text, archived, opts.project, opts.llm);
       this.brain.vault.move(rel, this.brain.vault.exists(archived) ? `archive/imported/${stamp}/${newId('f')}-${f}` : archived);
       files++; proposals += r.proposals; skipped += r.skipped; llmProposals += r.llm?.proposed ?? 0; dropped += r.llm?.dropped_unsupported ?? 0;
       if (r.llm_error) errors.push(`${f}: ${r.llm_error}`);

@@ -66,3 +66,13 @@ test('neuron list exposes tags as an array', () => {
   const row = b.neurons.list({ limit: 500 }).find((r: any) => r.id === n.id);
   assert.deepEqual(row.tags, ['alpha', 'beta']);
 });
+
+test('a phone capture in inbox/raw becomes one typed proposal (never dropped by the extraction rules)', async () => {
+  b.vault.write('inbox/raw/2026-12-02-000000-phone-ab.md', '---\nsource: phone\ncaptured_via: typed\nkind: idea\nproject: cap\ntags: [mobile, ux]\n---\nWhat if captures had a widget?\n');
+  const before = b.inbox.list().length;
+  const r = await b.inbox.processRawSmart({});
+  assert.equal(r.files >= 1, true);
+  const p = b.inbox.list().find((x) => x.title === 'What if captures had a widget?')!;
+  assert.ok(p); assert.equal(b.inbox.list().length, before + 1);
+  assert.equal(p.neuron?.type, 'idea'); assert.equal(p.neuron?.project, 'cap'); assert.deepEqual(p.neuron?.tags, ['mobile', 'ux']);
+});

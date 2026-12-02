@@ -1,5 +1,9 @@
 # Next session
 
+## Android (2026-12-02) — read ANDROID_STATUS.md / ANDROID_ARCHITECTURE.md / ANDROID_ROADMAP.md
+Extended the existing M11 app (it already speaks the desktop sync protocol): Home, Knowledge, richer Capture, share-sheet intake, five-tab navigation; desktop now turns phone captures into typed proposals. APK builds and 13 JVM tests pass; **nothing has run on a device** (emulator blocker). Next action: install the debug APK on a phone and verify. Commands: `cd android && JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" ./gradlew :app:testDebugUnitTest :app:assembleDebug`.
+
+
 ## UI/product sprint — 2026-12-02 (read this first)
 **Objective:** keep improving the BrainOS interface and product features; see ROADMAP "UI/product backlog".
 

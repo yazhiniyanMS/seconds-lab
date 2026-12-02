@@ -42,16 +42,20 @@ object AppState {
         } catch (e: Exception) { lastError = e.message ?: e.toString(); throw e }
     }
 
-    /** Save a capture as a new file in inbox/raw. The desktop turns it into reviewable proposals; nothing is edited in place. */
-    fun capture(ctx: Context, text: String, via: String): String = synchronized(lock) {
+    /** A capture shared from another app, waiting for the user to review and confirm. Never saved automatically. */
+    @Volatile var pendingShare: app.brainos.android.core.CaptureSpec? = null
+
+    /** Save a capture as a new file in inbox/raw. The desktop turns it into a reviewable proposal; nothing is edited in place. */
+    fun capture(ctx: Context, spec: app.brainos.android.core.CaptureSpec): String = synchronized(lock) {
         val now = LocalDateTime.now()
         val path = "inbox/raw/${now.format(DateTimeFormatter.ofPattern("yyyy-MM-dd-HHmmss"))}-phone-${app.brainos.android.core.Crypto.randomHex(2)}.md"
-        val body = "---\nsource: phone\ncaptured_via: $via\ncaptured: ${java.time.Instant.now()}\n---\n${text.trim()}\n"
-        replica.writeLocal(path, body.toByteArray())
+        val body = app.brainos.android.core.formatCapture(spec, java.time.Instant.now().toString())
+        replica.writeLocal(path, body.toByteArray())   // written locally first: a failed network never loses a capture
         library.rebuild()
         SyncWorker.now(ctx)
         path
     }
+    fun capture(ctx: Context, text: String, via: String): String = capture(ctx, app.brainos.android.core.CaptureSpec(text = text, via = via))
 
     fun pendingUploads() = synchronized(lock) { replica.state.outbox.size }
 }

@@ -20,7 +20,17 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         AppState.init(applicationContext)
         if (AppState.replica.paired) SyncWorker.schedule(applicationContext)
+        handleShare(intent)
         setContent { BrainTheme { BrainApp() } }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) { super.onNewIntent(intent); setIntent(intent); handleShare(intent) }
+
+    /** Share sheet: text and links from other apps arrive as a draft in Capture. Nothing is saved or uploaded until the user taps Save. */
+    private fun handleShare(i: android.content.Intent?) {
+        if (i?.action != android.content.Intent.ACTION_SEND || i.type?.startsWith("text/") != true) return
+        val text = i.getStringExtra(android.content.Intent.EXTRA_TEXT) ?: return
+        AppState.pendingShare = app.brainos.android.core.fromShare(i.getStringExtra(android.content.Intent.EXTRA_SUBJECT), text)
     }
 }
 
