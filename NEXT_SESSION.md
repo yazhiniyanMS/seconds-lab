@@ -9,8 +9,9 @@
   Knowledge → Memories mode, Daily Review, relationship explorer + contextual Actions menus, Sessions continuity (start/checkpoint/readiness/compare),
   Memory Inbox triage workspace (batch, duplicates, related), Knowledge import (preview/commit), project Knowledge/Milestones/Activity tabs,
   Activity feed, New-memory draft recovery, Overview customization, AI Connections troubleshooting tab, adaptive toolbar "More" menu.
-* Tests: `npm test` → see CHANGELOG/last run: 196 tests, 194 pass, 0 fail, 2 skipped (Ollama).
-* Not verified natively: ⌘↵ inside the capture dialog (the test harness' synthetic key did not submit; Save button works), window dragging,
+* Tests (last run, end of sprint): 201 tests, 199 pass, 0 fail, 2 skipped (Ollama not running). `npx tsc -p tsconfig.json` clean.
+* Also added late in the sprint: Tasks screen, resizable split panes, engine-down banner with auto-reconnect, tag filter in Knowledge, richer memory edit (project/tags/privacy/confidence), appearance persisted in ui-state.
+* Not verified natively: Enter/⌘↵ in Spotlight and the capture dialog (the test harness' synthetic Return only inserted a newline; Enter-to-open and ⌘↵ were verified with real key events in the browser pane), window dragging, splitter dragging,
   1920×1080 (screen is 1512×949), light theme on the new screens (light was only checked on Overview/AI Connections earlier).
 * Known gaps / next actions (highest value first):
   1. Native QA of the remaining new screens in light theme and at 900×600 (Sessions detail, Inbox detail, Import, Daily Review).
