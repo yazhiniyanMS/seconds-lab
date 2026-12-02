@@ -1,0 +1,111 @@
+'use strict';
+/* BrainOS UI components. Loaded before the app script; functions use h/raw/esc/$ (defined there) at call time.
+   One place for: icons, sidebar, page layout, tabs, code blocks, expandable panels, status indicators, dialogs. */
+
+const ICONS = {
+  logo: '<circle cx="12" cy="12" r="2.2"/><circle cx="5" cy="7" r="1.6"/><circle cx="19" cy="7" r="1.6"/><circle cx="5" cy="17" r="1.6"/><circle cx="19" cy="17" r="1.6"/><path d="M10.2 10.8 6.3 8M13.8 10.8 17.7 8M10.2 13.2 6.3 16M13.8 13.2 17.7 16"/>',
+  overview: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>',
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
+  vault: '<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5z"/><path d="M13 4h5.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H13z"/>',
+  graph: '<circle cx="6" cy="6" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="9" cy="18" r="2"/><path d="m7.7 7 8.5.8M7 7.8l1.5 8.2M16.6 9.6 10.7 16.6"/>',
+  projects: '<path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H9l2 2.5h8.5A1.5 1.5 0 0 1 21 10v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18z"/>',
+  people: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M16 5.2a3 3 0 0 1 0 5.6M18 14.6c2 .6 3.2 2.3 3.2 5.4"/>',
+  goals: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/>',
+  health: '<path d="M3 12h4l2.5-6 4 12 2.5-6H21"/>',
+  inbox: '<path d="M4 13.5 6.5 5h11L20 13.5V18a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M4 13.5h4.5a1 1 0 0 1 1 .8 2.6 2.6 0 0 0 5 0 1 1 0 0 1 1-.8H20"/>',
+  sessions: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.2 2"/>',
+  manuals: '<path d="M6 3.5h9.5L19 7v13.5H6z"/><path d="M15 3.5V7.5h4M9 12h7M9 15.5h7"/>',
+  activity: '<path d="M4 6h16M4 12h16M4 18h10"/>',
+  sync: '<path d="M20 7.5A8.5 8.5 0 0 0 5.2 6.2L4 8M4 16.5a8.5 8.5 0 0 0 14.8 1.3L20 16"/><path d="M4 3.5V8h4.5M20 20.5V16h-4.5"/>',
+  ai: '<rect x="4" y="8" width="16" height="10" rx="2"/><path d="M12 8V4.5M9 13h.01M15 13h.01M8 18v2.5M16 18v2.5"/>',
+  settings: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+  collapse: '<path d="m14.5 6-6 6 6 6"/>', expand: '<path d="m9.5 6 6 6-6 6"/>',
+};
+const icon = (n, size = 16) => raw(`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICONS[n] || ''}</svg>`);
+
+/* Navigation: only screens that exist. */
+const NAV_GROUPS = [
+  ['Workspace', [['overview', 'Overview'], ['search', 'Search & Context'], ['vault', 'Knowledge'], ['graph', 'Graph'], ['projects', 'Projects']]],
+  ['Personal', [['people', 'People'], ['goals', 'Goals'], ['health', 'Health'], ['inbox', 'Memory Inbox']]],
+  ['Engineering', [['sessions', 'Sessions'], ['manuals', 'Manuals'], ['activity', 'Agent Activity']]],
+  ['System', [['sync', 'Sync & Devices'], ['ai', 'AI Connections'], ['settings', 'Settings']]],
+];
+const NAV_ALL = NAV_GROUPS.flatMap(([, items]) => items);
+const isCollapsed = () => { try { return localStorage.getItem('brain-nav') === 'collapsed'; } catch { return false; } };
+function setCollapsed(on) { try { localStorage.setItem('brain-nav', on ? 'collapsed' : 'open'); } catch { /* storage blocked */ } $('#app').classList.toggle('collapsed', on); const b = $('#navtoggle'); if (b) { b.setAttribute('aria-label', on ? 'Expand sidebar' : 'Collapse sidebar'); b.title = on ? 'Expand sidebar (Ctrl/⌘ B)' : 'Collapse sidebar (Ctrl/⌘ B)'; b.innerHTML = icon(on ? 'expand' : 'collapse', 14); } }
+function renderNav(cur, counts = {}, version = '') {
+  $('#nav').innerHTML = h`<div class="brand"><span>${icon('logo', 20)}</span><span class="bt">BrainOS</span></div>
+    ${NAV_GROUPS.map(([label, items]) => h`<div class="nav-group" role="group" aria-label="${label}"><div class="nav-label">${label}</div>
+      ${items.map(([k, l]) => h`<a class="item ${k === cur ? 'on' : ''}" href="#/${k}" title="${l}" aria-label="${l}" ${k === cur ? raw('aria-current="page"') : ''}>${icon(k)}<span class="t">${l}</span><span class="n">${counts[k] ?? ''}</span></a>`)}</div>`)}
+    <div class="nav-foot"><span class="ver" id="fo">${version}</span><button class="ghost sm collapse" id="navtoggle" type="button"></button></div>`;
+  $('#navtoggle').onclick = () => setCollapsed(!isCollapsed());
+  setCollapsed(isCollapsed());
+}
+document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'b' && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) { e.preventDefault(); setCollapsed(!isCollapsed()); } });
+
+/* Page layout: every screen is "header + content" in a width-capped column. Views keep emitting
+   <h1>Title <span class="sub">description</span> …actions</h1>; this turns it into the standard page header. */
+const PAGE_WIDTH = { overview: 'wide', search: 'wide', vault: 'wide', projects: 'wide', sessions: 'wide', ai: 'wide', activity: 'wide', health: 'wide', manuals: 'wide', new: 'editor', sync: 'default', settings: 'default', inbox: 'default', people: 'default', goals: 'default', neuron: 'default' };
+function renderPage(html, view) {
+  const main = $('#main'); main.classList.remove('flush');
+  const page = document.createElement('div'); page.className = `page w-${PAGE_WIDTH[view] ?? 'default'}`; page.innerHTML = String(html);
+  const h1 = page.firstElementChild?.tagName === 'H1' ? page.firstElementChild : null;
+  if (h1) {
+    const head = document.createElement('header'); head.className = 'page-head';
+    const t = document.createElement('div'), title = document.createElement('h1'), actions = document.createElement('div'); actions.className = 'actions';
+    let desc = ''; const kick = document.createElement('div'); kick.className = 'kicker';
+    for (const n of [...h1.childNodes]) {
+      if (n.classList?.contains('tag')) kick.append(n);
+      else if (n.nodeType === 3) title.append(n.textContent.trim() ? n.textContent : '');
+      else if (n.classList?.contains('sub')) desc += (desc ? ' · ' : '') + n.textContent;
+      else if (/^(BUTTON|A|LABEL|SELECT|INPUT)$/.test(n.tagName)) actions.append(n);
+      else title.append(n);
+    }
+    title.textContent = title.textContent.trim(); if (kick.childNodes.length) t.append(kick); t.append(title); if (desc) { const p = document.createElement('p'); p.className = 'desc'; p.textContent = desc; t.append(p); }
+    head.append(t, actions); h1.replaceWith(head);
+  }
+  main.replaceChildren(page); main.scrollTop = 0;
+}
+const renderFlush = () => { $('#main').classList.add('flush'); };
+
+/* Components (return trusted fragments) */
+const ui = {
+  status(kind, text) { return h`<span class="status"><span class="dot ${kind}"></span>${text}</span>`; },
+  tag(text, kind = '') { return h`<span class="tag ${kind}">${text}</span>`; },
+  tabs(items, cur, base) { return h`<nav class="tabs" aria-label="Sections">${items.map(([k, l]) => h`<a class="${k === cur ? 'on' : ''}" href="#/${base}/${k}" ${k === cur ? raw('aria-current="page"') : ''}>${l}</a>`)}</nav>`; },
+  code(label, text, { wrap = false } = {}) { return h`<div class="code ${wrap ? 'wrap' : ''}"><div class="code-head"><span class="l">${label}</span><button class="sm cp" type="button" data-cp="${text}" aria-label="Copy ${label}">Copy</button></div><pre><code>${text}</code></pre></div>`; },
+  expand(title, sub, bodyHtml, { open = false, badge = '' } = {}) { return h`<details class="exp" ${open ? raw('open') : ''}><summary><span class="grow"><span class="title">${title}</span> <span class="sub">${sub}</span></span>${badge}</summary><div class="body">${bodyHtml}</div></details>`; },
+  empty(text, box = false) { return h`<div class="empty ${box ? 'box' : ''}">${text}</div>`; },
+  loading(text = 'Loading…') { return h`<div class="loading" role="status">${text}</div>`; },
+  error(text) { return h`<div class="notice err" role="alert">${text}</div>`; },
+  /* Dialogs replace window.confirm/prompt: styled, keyboard-friendly, work inside the desktop app too. */
+  dialog({ title, message = '', input = null, ok = 'OK', danger = false, cancel = 'Cancel' }) {
+    return new Promise((resolve) => {
+      const d = document.createElement('dialog'); d.className = 'dlg';
+      d.innerHTML = String(h`<form method="dialog"><h3>${title}</h3>${message ? h`<p>${message}</p>` : ''}${input !== null ? h`<input id="dlgin" aria-label="${title}" value="${input}">` : ''}<div class="acts"><button value="cancel" type="button" id="dlgc">${cancel}</button><button class="${danger ? 'danger' : 'primary'}" value="ok" id="dlgok">${ok}</button></div></form>`);
+      document.body.append(d); const done = (v) => { d.close(); d.remove(); resolve(v); };
+      d.querySelector('#dlgc').onclick = () => done(input !== null ? null : false);
+      d.querySelector('form').onsubmit = (e) => { e.preventDefault(); done(input !== null ? d.querySelector('#dlgin').value : true); };
+      d.addEventListener('cancel', (e) => { e.preventDefault(); done(input !== null ? null : false); });
+      d.showModal(); (d.querySelector('#dlgin') || d.querySelector('#dlgok')).focus();
+    });
+  },
+  confirm(title, message, opts = {}) { return ui.dialog({ title, message, ok: opts.ok ?? 'Confirm', danger: !!opts.danger }); },
+  prompt(title, value = '') { return ui.dialog({ title, input: value, ok: 'Save' }); },
+  ask(message, opts = {}) { return ui.dialog({ title: message, ok: opts.ok ?? 'OK', danger: !!opts.danger }); },
+  askText(message, value = '') { return ui.dialog({ title: message, input: value, ok: 'OK' }); },
+  /* Context menu at a point: items = [[label, fn]] */
+  menu(x, y, items) {
+    document.querySelector('.menu')?.remove();
+    const m = document.createElement('div'); m.className = 'menu'; m.setAttribute('role', 'menu'); m.style.left = x + 'px'; m.style.top = y + 'px';
+    for (const [label, fn] of items) { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.textContent = label; b.onclick = () => { m.remove(); fn(); }; m.append(b); }
+    document.body.append(m); m.querySelector('button')?.focus();
+    const close = (e) => { if (!m.contains(e.target) || e.type === 'keydown') { m.remove(); document.removeEventListener('mousedown', close); document.removeEventListener('keydown', close); } };
+    setTimeout(() => { document.addEventListener('mousedown', close); document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(e); }); });
+  },
+};
+/* Copy buttons (event delegation: works for any code block rendered anywhere). */
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button.cp[data-cp]'); if (!b) return;
+  navigator.clipboard?.writeText(b.dataset.cp).then(() => { const t = b.textContent; b.textContent = 'Copied'; setTimeout(() => (b.textContent = t), 1200); }, () => toast('Copy failed', true));
+});

@@ -3,7 +3,7 @@
 .s-opts { margin-top: 6px; }
 .s-opts label.chk, .row label.chk { display: inline-flex; gap: 4px; align-items: center; color: var(--dim); }
 .s-chips { font-size: 12px; gap: 4px; }
-.chip { border: 1px solid var(--line); border-radius: 3px; padding: 0 6px; color: var(--dim); }
+.s-chips .chip { border: 1px solid var(--line2); border-radius: var(--r1); padding: 0 6px; color: var(--dim); background: transparent; }
 .chip-x { color: var(--faint); margin-left: -4px; }
 .s-main { display: grid; grid-template-columns: minmax(0, 1fr) 460px; gap: 20px; align-items: start; }
 .s-help { line-height: 1.8; padding: 8px 0; }
@@ -16,7 +16,7 @@
 .s-snip { color: var(--dim); margin: 2px 0 0 50px; }
 .s-snip mark { background: var(--mark); color: var(--fg); border-radius: 2px; padding: 0 1px; }
 .s-why { font-size: 11px; margin-left: 50px; }
-.s-side { position: sticky; top: 0; max-height: calc(100vh - 40px); overflow-y: auto; }
+.s-side { position: sticky; top: var(--s4); max-height: calc(100vh - 40px); overflow-y: auto; }
 .s-side label { display: inline-flex; flex-direction: column; font-size: 11px; color: var(--faint); gap: 2px; }
 .s-items td { font-size: 12px; }
 .s-items .x { padding: 0 6px; margin: 1px; }

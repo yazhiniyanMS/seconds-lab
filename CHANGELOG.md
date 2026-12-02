@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased — Interface restructure and visual redesign
+* Grouped, collapsible sidebar (Workspace / Personal / Engineering / System; real screens only; tooltips when collapsed).
+* One design system (`src/ui/app.css`, `src/ui/ui.js`): solid graphite/mint tokens, no gradients/glow/blur, shared page
+  header, widths, tabs, dialogs, code blocks, status, expandable panels. Native `confirm/prompt` replaced by in-app dialogs.
+* New Memory is a knowledge editor (type, tags, Markdown + preview, `[[` link autocomplete, metadata, validation, unsaved-changes guard).
+* AI Connections is a tabbed workspace (Overview, Agents, Server & Transport, Permissions, Setup). Clients are shown as
+  verified or unverified with evidence; nothing is reported connected without a recorded call. `/api/mcp` adds `known_clients` and `policy`.
+* `GET /api/neuron/:id` adds relationship `titles`. No security control loosened.
+
 ## Unreleased — Milestone 14: iOS companion
 * `ios/`: SwiftUI app + `BrainSyncKit` (CryptoKit): pairing (QR/text + code), capture (typed, photo OCR), offline FTS5
   search, projects/tasks/handoffs, Keychain keys. Verified against the desktop (vectors + live relay) and run on the

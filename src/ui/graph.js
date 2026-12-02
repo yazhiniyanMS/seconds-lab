@@ -368,7 +368,7 @@
         else if (a === 'edit') { side.querySelector('.g-edit').hidden = false; side.querySelector('.g-content').hidden = true; }
         else if (a === 'cancel') { side.querySelector('.g-edit').hidden = true; side.querySelector('.g-content').hidden = false; }
         else if (a === 'archive') {
-          if (!confirm(`Archive "${d.neuron.title}"? The file moves to archive/deleted and can be restored from Discover → Archived.`)) return;
+          if (!await ui.ask(`Archive "${d.neuron.title}"? The file moves to archive/deleted and can be restored from Discover → Archived.`)) return;
           await api('/api/neuron/' + id, { method: 'DELETE' }); toast('Archived');
           model.nodes.delete(id); model.rebuildAdjacency(); select(null); renderList();
         } else if (a === 'version') { const v = await api(`/api/neuron/${id}/version/${b.dataset.v}`); const pre = side.querySelector('.g-version'); pre.hidden = false; pre.textContent = v.text; }
@@ -504,7 +504,7 @@
       $('#gfilters').querySelectorAll('input[name=relvis]').forEach((c) => (c.onchange = () => {
         S.hiddenRels = [...$('#gfilters').querySelectorAll('input[name=relvis]:not(:checked)')].map((x) => x.value); dirty = true; loop(); persist();
       }));
-      $('#gsavep').onclick = () => { const name = prompt('Preset name'); if (!name) return; readFilters(); S.presets[name] = { filters: structuredClone(S.filters), view: { ...S.view }, layout: S.layout, depth: S.depth, hiddenRels: [...S.hiddenRels] }; persist(true); renderFilters(); toast(`Preset “${name}” saved`); };
+      $('#gsavep').onclick = async () => { const name = await ui.askText('Preset name'); if (!name) return; readFilters(); S.presets[name] = { filters: structuredClone(S.filters), view: { ...S.view }, layout: S.layout, depth: S.depth, hiddenRels: [...S.hiddenRels] }; persist(true); renderFilters(); toast(`Preset “${name}” saved`); };
       $('#gdelp').onclick = () => { const p = $('#gpreset').value; if (!p) return; delete S.presets[p]; persist(true); renderFilters(); };
       $('#gpreset').onchange = act(async () => { const p = S.presets[$('#gpreset').value]; if (!p) return; Object.assign(S, { filters: structuredClone(p.filters || {}), view: p.view || S.view, layout: p.layout || S.layout, depth: p.depth || S.depth, hiddenRels: p.hiddenRels || [] }); syncControls(); renderFilters(); await loadView(); persist(); });
       indicator();
@@ -725,7 +725,7 @@
     $('#glayout').onchange = () => { S.layout = $('#glayout').value; applyLayout(S.selected || (lastResult && lastResult.center)); persist(); };
     $('#gdepth').onchange = () => { S.depth = Number($('#gdepth').value); if (S.focusMode) { dirty = true; loop(); } persist(); };
     $('#glimit').onchange = act(async () => { S.nodeLimit = Number($('#glimit').value); await loadView(); persist(); });
-    $('#greset').onclick = act(async () => { if (!confirm('Reset graph view, filters and pinned positions? Saved presets are kept.')) return; await api('/api/graph/state', { method: 'DELETE' }); Object.assign(S, { view: { scope: 'global', value: '' }, layout: 'force', depth: 1, nodeLimit: 300, filters: { statuses: ['active', 'proposed'] }, hiddenRels: [], pinned: {}, focusMode: false, selected: null }); syncControls(); renderFilters(); await loadView(); });
+    $('#greset').onclick = act(async () => { if (!await ui.ask('Reset graph view, filters and pinned positions? Saved presets are kept.')) return; await api('/api/graph/state', { method: 'DELETE' }); Object.assign(S, { view: { scope: 'global', value: '' }, layout: 'force', depth: 1, nodeLimit: 300, filters: { statuses: ['active', 'proposed'] }, hiddenRels: [], pinned: {}, focusMode: false, selected: null }); syncControls(); renderFilters(); await loadView(); });
     $('#gfit').onclick = fit; $('#gzin').onclick = () => zoomBy(1.25); $('#gzout').onclick = () => zoomBy(0.8);
     $('#grelayout').onclick = () => { for (const n of model.nodes.values()) { n.pinned = false; n.settle = 1; } S.pinned = {}; applyLayout(S.selected); persist(); };
     $('#gdiagbtn').onclick = () => { S.diag = !S.diag; $('#gdiag').hidden = !S.diag; loop(); };

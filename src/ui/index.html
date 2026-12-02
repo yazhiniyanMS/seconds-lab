@@ -4,46 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BrainOS</title>
-<style>
-:root{color-scheme:dark;--bg:#101211;--bg2:#151816;--bg3:#1B1F1C;--bg4:#222824;--line:#292F2B;--line2:#353D37;--fg:#E6EAE6;--dim:#A0AAA2;--faint:#808A82;--acc:#8EBFA6;--acc-hover:#A3D0B6;--acc-bg:#1D2A23;--acc-fg:#101211;--ok:#8FC39F;--warn:#D9B26A;--err:#D98C84;--info:#8DB4D9;--mark:#3A3420;--mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;--sans:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Ubuntu,Cantarell,"Noto Sans",sans-serif;--doc:Charter,"Iowan Old Style","Source Serif Pro",Georgia,serif}
-@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){color-scheme:light;--bg:#F5F5F1;--bg2:#ECEEE9;--bg3:#FFFFFF;--bg4:#E4E8E2;--line:#DDE1DA;--line2:#C9D0C8;--fg:#202522;--dim:#59635B;--faint:#68716A;--acc:#486F58;--acc-hover:#3E604C;--acc-bg:#E5EEE7;--acc-fg:#FFFFFF;--ok:#3A6F4E;--warn:#7A5D18;--err:#A64B47;--info:#3E6C9A;--mark:#F3E3B5}}
-:root[data-theme="light"]{color-scheme:light;--bg:#F5F5F1;--bg2:#ECEEE9;--bg3:#FFFFFF;--bg4:#E4E8E2;--line:#DDE1DA;--line2:#C9D0C8;--fg:#202522;--dim:#59635B;--faint:#68716A;--acc:#486F58;--acc-hover:#3E604C;--acc-bg:#E5EEE7;--acc-fg:#FFFFFF;--ok:#3A6F4E;--warn:#7A5D18;--err:#A64B47;--info:#3E6C9A;--mark:#F3E3B5}
-*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:13px/1.45 var(--sans)}
-a{color:var(--acc);text-decoration:none;cursor:pointer}a:hover{text-decoration:underline}
-button{background:var(--bg3);color:var(--fg);border:1px solid var(--line);border-radius:4px;padding:4px 10px;font:inherit;cursor:pointer}button:hover{border-color:var(--dim)}
-button.primary{background:var(--acc);border-color:var(--acc);color:var(--acc-fg)}button.primary:hover{background:var(--acc-hover);border-color:var(--acc-hover)}button.danger{color:var(--err)}a.btn{display:inline-block;padding:4px 10px;border:1px solid var(--acc);border-radius:4px;background:var(--acc);color:var(--acc-fg);text-decoration:none;font-size:13px;margin-left:12px;vertical-align:middle}.form{display:grid;gap:10px;max-width:640px}.form label{display:grid;gap:4px}.steps li{margin:6px 0}.card{border:1px solid var(--line);border-radius:4px;padding:12px;margin:8px 0}
-input,select,textarea{background:var(--bg2);color:var(--fg);border:1px solid var(--line);border-radius:4px;padding:5px 8px;font:inherit}
-input:focus,select:focus,textarea:focus{border-color:var(--acc)}:focus-visible{outline:2px solid var(--acc);outline-offset:2px}.skip{position:absolute;left:-9999px;top:0}.skip:focus{left:8px;top:8px;z-index:100;background:var(--bg3);padding:6px 10px;border-radius:4px}.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-textarea{font-family:var(--mono);font-size:12.5px;width:100%;resize:vertical}
-#app{display:grid;grid-template-columns:184px 1fr;height:100vh}
-nav{background:var(--bg2);border-right:1px solid var(--line);padding:10px 0;display:flex;flex-direction:column;overflow-y:auto}
-nav .brand{padding:4px 16px 12px;font-weight:600;letter-spacing:.02em;color:var(--dim)}
-nav a{display:flex;justify-content:space-between;padding:5px 16px;color:var(--dim)}nav a:hover{color:var(--fg);text-decoration:none;background:var(--bg3)}
-nav a.on{color:var(--fg);background:var(--acc-bg);border-left:2px solid var(--acc);padding-left:14px}
-nav .n{font-family:var(--mono);font-size:11px;color:var(--faint)}nav .foot{margin-top:auto;padding:10px 16px;font-size:11px;color:var(--faint)}
-main{overflow:auto;padding:18px 24px}
-h1{font-size:15px;font-weight:600;margin:0 0 14px;display:flex;gap:12px;align-items:center}h1 .sub{font-weight:400;color:var(--dim);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-h2{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);margin:18px 0 8px}
-.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:4px 28px}
-.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-table{width:100%;border-collapse:collapse}td,th{padding:4px 8px 4px 0;border-bottom:1px solid var(--bg3);text-align:left;vertical-align:top}th{color:var(--faint);font-weight:500;font-size:11px}
-.mono{font-family:var(--mono);font-size:12px}.dim{color:var(--dim)}.faint{color:var(--faint)}.ok{color:var(--ok)}.warn{color:var(--warn)}.err{color:var(--err)}
-.tag{display:inline-block;font-size:11px;padding:0 6px;border:1px solid var(--line);border-radius:3px;color:var(--dim);margin-right:4px}
-.list>div{padding:5px 0;border-bottom:1px solid var(--bg3)}
-.kv{display:grid;grid-template-columns:120px 1fr;gap:3px 12px}.kv>div:nth-child(odd){color:var(--faint)}
-.split{display:grid;grid-template-columns:260px 1fr;gap:18px;min-height:calc(100vh - 80px)}
-.tree{border-right:1px solid var(--line);overflow:auto;max-height:calc(100vh - 80px);font-size:12.5px}.tree div{padding:2px 6px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tree div:hover{background:var(--bg3)}.tree .sel{background:var(--bg3);color:var(--acc)}
-.md{max-width:820px}.md h1{font-size:18px}.md h2{font-size:14px;text-transform:none;letter-spacing:0;color:var(--fg)}.md h3{font-size:13px}.md pre{background:var(--bg2);padding:8px;border-radius:4px;overflow:auto}.md code{font-family:var(--mono);font-size:12px;background:var(--bg2);padding:0 3px;border-radius:3px}.md blockquote{border-left:2px solid var(--line);margin:0;padding-left:12px;color:var(--dim)}.md table td,.md table th{border:1px solid var(--line);padding:3px 6px}
-.fm{font-family:var(--mono);font-size:11.5px;color:var(--faint);background:var(--bg2);padding:6px 8px;border-radius:4px;white-space:pre-wrap;margin-bottom:10px}
-.score{font-family:var(--mono);font-size:11px;color:var(--faint);width:44px;display:inline-block}
-.tier{font-family:var(--mono);font-size:11px;color:var(--acc)}
-.bar{height:4px;background:var(--bg3);border-radius:2px;overflow:hidden}.bar>i{display:block;height:100%;background:var(--acc)}
-.toast{position:fixed;bottom:16px;right:16px;background:var(--bg3);border:1px solid var(--line);padding:8px 14px;border-radius:4px;max-width:420px}
-.toast.e{border-color:var(--err)}
-.diff div{font-family:var(--mono);font-size:12px;white-space:pre-wrap}.diff .p{color:var(--ok)}.diff .m{color:var(--err)}
-.empty{color:var(--faint);padding:8px 0}
-.searchbox{width:100%;font-size:14px;padding:8px 10px}
-</style>
+<link rel="stylesheet" href="/ui/app.css">
+<script src="/ui/ui.js"></script>
 <link rel="stylesheet" href="/ui/graph.css">
 <script src="/ui/graph-core.js"></script>
 <script src="/ui/graph.js"></script>
@@ -120,21 +82,24 @@ document.addEventListener('click', (e) => {
 });
 
 // ---- router ----
-const VIEWS = [['overview', 'Overview'], ['search', 'Search & Context'], ['graph', 'Graph'], ['vault', 'Vault'], ['projects', 'Projects'], ['sessions', 'Sessions'], ['people', 'People'],
-  ['goals', 'Goals'], ['manuals', 'Manuals'], ['inbox', 'Memory Inbox'], ['health', 'Health'], ['sync', 'Sync & Devices'], ['ai', 'AI Connections'], ['settings', 'Settings']];
 let counts = {};
-function nav(cur) {
-  $('#nav').innerHTML = h`<div class="brand">BrainOS</div>${VIEWS.map(([k, l]) => h`<a class="${k === cur ? 'on' : ''}" href="#/${k}">${l}<span class="n">${counts[k] ?? ''}</span></a>`)}<div class="foot" id="foot"></div>`;
-}
+function nav(cur) { renderNav(cur, counts, ''); }
 let unmountView = null;
 function go(view, arg) { location.hash = `#/${view}${arg ? '/' + encodeURIComponent(arg) : ''}`; }
+// Views with editable state register a guard: { dirty: () => boolean }. Leaving with unsaved changes asks first.
+let guard = null, lastHash = location.hash;
+window.addEventListener('beforeunload', (e) => { if (guard?.dirty()) { e.preventDefault(); e.returnValue = ''; } });
 async function route() {
-  if (!TOKEN) { $('#main').innerHTML = '<h1>Not authorized</h1><p class="dim">Open the URL printed by <code>brain ui</code>; it carries a one-time token.</p>'; nav(''); return; }
+  if (!TOKEN) { renderPage(h`<h1>Not authorized <span class="sub">Open the URL printed by <code>brain ui</code>; it carries a one-time token.</span></h1>`, 'overview'); nav(''); return; }
+  if (guard?.dirty() && location.hash !== lastHash && !(await ui.ask('Discard unsaved changes?', { danger: true, ok: 'Discard' }))) { history.replaceState(null, '', lastHash); return; }
+  guard = null; lastHash = location.hash;
   const [, view = 'overview', arg] = location.hash.split('/');
   if (unmountView) { try { unmountView(); } catch { /* ignore */ } unmountView = null; }
   nav(view);
-  routeGen++;
-  try { await (V[view] || V.overview)(arg ? decodeURIComponent(arg) : undefined); } catch (e) { if (e instanceof StaleRender) return; $('#main').innerHTML = h`<h1>Error</h1><p class="err">${e.message}</p>`; }
+  const gen = ++routeGen;
+  if (!FLUSH.has(view)) setTimeout(() => { if (gen === routeGen && !$('#main .page')) renderPage(ui.loading(), view); }, 200); // only if the view is slow
+  try { await (V[view] || V.overview)(arg ? decodeURIComponent(arg) : undefined); }
+  catch (e) { if (e instanceof StaleRender) return; M(h`<h1>Something went wrong</h1>${ui.error(e.message)}`); }
 }
 // Appearance (per browser): theme follows the OS unless chosen; accent presets are solid colours, never gradients.
 const ACCENTS = { mint: ['#8EBFA6', '#486F58'], slate: ['#9FB2D0', '#47618A'], terracotta: ['#D39A80', '#9A5338'], amber: ['#D4B06A', '#7A5D18'], mono: ['#C4CAC5', '#3D443F'] };
@@ -152,66 +117,80 @@ function applyAppearance() {
 applyAppearance();
 matchMedia('(prefers-color-scheme: light)').addEventListener('change', applyAppearance);
 window.addEventListener('hashchange', route);
-const M = (html) => ($('#main').innerHTML = String(html));
+const FLUSH = new Set(['graph']);
+const M = (html) => { const v = (location.hash.split('/')[1] || 'overview'); if (FLUSH.has(v)) { renderFlush(); $('#main').innerHTML = String(html); } else renderPage(html, v); };
 
 // ---- views ----
 const V = {};
 V.overview = async () => {
   const [o, td] = await Promise.all([api('/api/overview'), api('/api/today').catch(() => null)]);
   counts = { inbox: o.inbox.length || '', health: o.health.total || '', projects: o.projects.length || '', sync: o.sync.conflicts || '' }; nav('overview');
-  const empty = !o.recent.length && !o.projects.length;
-  M(h`<h1>Overview <span class="sub">${o.sync.vault}</span><a class="btn primary" href="#/new">New memory</a></h1>
-  ${empty ? h`<section class="card" aria-labelledby="welcome"><h2 id="welcome">Welcome to BrainOS</h2>
-    <p>Your vault is a plain folder of Markdown files at <span class="mono">${o.sync.vault}</span>. Everything stays on this device unless you set up sync.</p>
+  const empty = !o.recent.length && !o.projects.length, short = (p) => String(p).replace(/^\/(Users|home)\/[^/]+/, '~');
+  const li = (tag, main, sec, meta) => h`<div class="li">${tag ? h`<span class="tag">${tag}</span>` : ''}<span class="grow">${main}${sec ? h`<span class="sec">${sec}</span>` : ''}</span>${meta ? h`<span class="meta">${meta}</span>` : ''}</div>`;
+  M(h`<h1>Overview <span class="sub">${o.sync.name || 'Vault'} · ${short(o.sync.vault)}</span>${td && !empty ? h`<button id="wrev" type="button">Weekly review</button>` : ''}<a class="btn" href="#/new">New memory</a></h1>
+  ${empty ? h`<section class="panel section" aria-labelledby="welcome"><h2 id="welcome" style="border:0;margin:0 0 8px;padding:0">Welcome to BrainOS</h2>
+    <p style="margin-top:0">Your vault is a plain folder of Markdown files at <span class="mono-wrap">${o.sync.vault}</span>. Everything stays on this device unless you set up sync.</p>
     <ol class="steps"><li><a href="#/new">Add your first memory</a> — a decision, a preference, a fact about a person or project.</li>
-    <li>Bring in existing notes: copy <span class="mono">.md</span> files into <span class="mono">inbox/raw</span> in the vault (or run <span class="mono">brain import &lt;folder&gt;</span>), then <a href="#/inbox">Memory Inbox → Process</a>. You approve each extracted memory.</li>
+    <li>Bring in existing notes: copy <span class="mono">.md</span> files into <span class="mono">inbox/raw</span> (or run <span class="mono">brain import &lt;folder&gt;</span>), then <a href="#/inbox">Memory Inbox → Process</a>. You approve each extracted memory.</li>
     <li><a href="#/projects">Import a project</a> to track status, tasks, handoffs and generated manuals.</li>
     <li><a href="#/ai">Connect an AI assistant</a> (Claude Code, Codex, …) so it can read and propose memories over MCP.</li>
     <li>Optional: <a href="#/sync">sync your devices</a> end-to-end encrypted, and keep backups with <span class="mono">brain backup</span>.</li></ol>
-    <p class="dim">Want to look around first? Run <span class="mono">brain init ~/BrainDemo --example</span> for a vault with fictional sample data.</p></section>` : ''}
-  ${td && !empty ? h`<section aria-labelledby="today-h"><h2 id="today-h">Today <span class="faint">${td.date} · computed from your vault</span> <button id="wrev" style="float:right">Weekly review</button></h2>
-    <div class="cols"><div>${td.next_actions.length ? td.next_actions.slice(0, 6).map((n) => h`<div class="list"><div><span class="tag">${n.project}</span>${n.action}<div class="dim" style="font-size:12px">${n.reason}</div></div></div>`) : raw('<div class="empty">No next actions recorded. Add tasks or a session handoff to a project.</div>')}</div>
-    <div>${td.goals.stalled.map((g) => h`<div class="warn">▼ Stalled goal: <a data-neuron="${g.id}">${g.title}</a> <span class="faint">${g.last_activity ? 'since ' + g.last_activity.slice(0, 10) : ''}</span></div>`)}
-     ${td.goals.moving.slice(0, 3).map((g) => h`<div class="ok">▲ <a data-neuron="${g.id}">${g.title}</a> <span class="faint">${g.activity_30d} related in 30 days</span></div>`)}
-     ${td.interrupted_sessions.map((s) => h`<div class="warn">Interrupted session: <a href="#/sessions">${s.objective}</a></div>`)}
-     ${td.insights.slice(0, 4).map((i) => h`<div class="${i.severity === 'warn' ? 'warn' : 'dim'}" style="margin-top:4px">${i.message}<div class="faint" style="font-size:12px">→ ${i.suggestion}</div></div>`)}</div></div></section>` : ''}
-  <input class="searchbox" id="q" aria-label="Search" placeholder="Search memories, manuals, projects…  (Enter)">
+    <p class="dim" style="margin-bottom:0">Want to look around first? Run <span class="mono">brain init ~/BrainDemo --example</span> for a vault with fictional sample data.</p></section>` : ''}
+  <input class="searchbox" id="q" aria-label="Search" placeholder="Search memories, manuals, projects…" style="margin-bottom:24px">
+  ${td && !empty ? h`<div class="lead section">
+    <div><h2>Next actions <span class="faint">${td.date} · from handoffs, blockers and tasks</span></h2>${td.next_actions.length ? td.next_actions.slice(0, 6).map((n) => li(n.project, n.action, n.reason)) : ui.empty('No next actions recorded. Add tasks or a session handoff to a project.')}</div>
+    <div><h2>Needs attention</h2>
+     ${td.goals.stalled.map((g) => li('stalled', h`<a data-neuron="${g.id}">${g.title}</a>`, g.last_activity ? 'No related activity since ' + g.last_activity.slice(0, 10) : 'No related activity yet'))}
+     ${td.interrupted_sessions.map((s) => li('session', h`<a href="#/sessions">${s.objective}</a>`, 'Interrupted without a handoff'))}
+     ${td.insights.slice(0, 4).map((i) => li(i.severity === 'warn' ? 'review' : 'note', i.message, i.suggestion))}
+     ${td.goals.stalled.length + td.interrupted_sessions.length + td.insights.length ? '' : ui.empty('Nothing needs attention.')}</div></div>` : ''}
   <div class="cols">
-   <div><h2>Brain health</h2><div class="kv">
-     <div>Findings</div><div class="${o.health.errors ? 'err' : o.health.total ? 'warn' : 'ok'}">${o.health.total} (${o.health.errors} errors) <a href="#/health">review</a></div>
-     <div>Sync</div><div class="${o.sync.conflicts ? 'err' : 'ok'}">${o.sync.sync_tool} · ${o.sync.conflicts} conflict(s)</div>
-     <div>Device</div><div>${o.sync.device_name}</div><div>Last index</div><div class="mono">${(o.sync.last_scan || '').slice(0, 19)}</div></div>
-    <h2>Active projects</h2><div class="list">${o.projects.length ? o.projects.map((p) => h`<div><a href="#/projects/${p.slug}">${p.name}</a> <span class="tag">${p.status}</span><span class="dim">${p.description || ''}</span></div>`) : raw('<div class="empty">No projects. Create one in Projects.</div>')}</div>
-    <h2>Current goals</h2><div class="list">${o.goals.length ? o.goals.map((g) => h`<div><a data-neuron="${g.id}">${g.title}</a> ${g.project ? h`<span class="tag">${g.project}</span>` : ''}</div>`) : raw('<div class="empty">No active goals.</div>')}</div>
-   </div>
-   <div><h2>Recent memories</h2><div class="list">${o.recent.map((n) => h`<div><span class="tag">${n.type}</span><a data-neuron="${n.id}">${n.title}</a> <span class="faint">${day(n.updated)}</span></div>`)}${o.recent.length ? '' : raw('<div class="empty">No memories yet.</div>')}</div>
-    <h2>Recent sessions</h2><div class="list">${o.sessions.map((s) => h`<div><a data-path="${s.path}">${s.title}</a> <span class="faint">${s.agent || ''} · ${day(s.date)}</span></div>`)}${o.sessions.length ? '' : raw('<div class="empty">No handoffs yet.</div>')}</div>
-    <h2>Memory inbox</h2><div class="list">${o.inbox.map((p) => h`<div><span class="tag">${p.kind}</span><a href="#/inbox">${p.title}</a></div>`)}${o.inbox.length ? '' : raw('<div class="empty">Nothing to review.</div>')}</div></div>
+   <div><h2>Recent memories</h2>${o.recent.length ? o.recent.slice(0, 10).map((n) => li(n.type, h`<a data-neuron="${n.id}">${n.title}</a>`, '', day(n.updated))) : ui.empty('No memories yet.')}
+    <h2>Memory inbox <span class="faint"><a href="#/inbox">Open</a></span></h2>${o.inbox.length ? o.inbox.map((p) => li(p.kind, h`<a href="#/inbox">${p.title}</a>`)) : ui.empty('Nothing to review.')}</div>
+   <div><h2>Active projects</h2>${o.projects.length ? o.projects.map((p) => li(p.status, h`<a href="#/projects/${p.slug}">${p.name}</a>`, p.description || '')) : ui.empty('No projects. Create one in Projects.')}
+    <h2>Current goals</h2>${o.goals.length ? o.goals.map((g) => li(g.project || '', h`<a data-neuron="${g.id}">${g.title}</a>`)) : ui.empty('No active goals.')}
+    <h2>Recent sessions</h2>${o.sessions.length ? o.sessions.map((s) => li('', h`<a data-path="${s.path}">${s.title}</a>`, s.agent || '', day(s.date))) : ui.empty('No handoffs yet.')}
+    <h2>Brain health</h2><div class="kv"><div>Findings</div><div class="${o.health.errors ? 'err' : o.health.total ? 'warn' : 'ok'}">${o.health.total} (${o.health.errors} errors) <a href="#/health">review</a></div>
+      <div>Sync</div><div class="${o.sync.conflicts ? 'err' : 'ok'}">${o.sync.sync_tool} · ${o.sync.conflicts} conflict(s)</div><div>Last index</div><div class="mono">${(o.sync.last_scan || '').slice(0, 19).replace('T', ' ')}</div></div></div>
   </div>`);
   $('#q').onkeydown = (e) => { if (e.key === 'Enter') go('search', e.target.value); };
   if ($('#wrev')) $('#wrev').onclick = act(async () => { const r = await api('/api/review/weekly', { method: 'POST' }); toast(r.written ? `Wrote ${r.path}` : r.edited ? 'You edited this week\'s review; left unchanged' : 'Not written'); go('vault', r.path); });
 };
 
-V.search = async (q) => { unmountView = SearchView.mount($('#main'), { api, go, toast, esc, arg: q }); };
+V.search = async (q) => { M(h`<h1>Search &amp; context <span class="sub">Hybrid search over memories, manuals and projects, and budgeted context packages for agents.</span></h1><div id="svhost"></div>`); unmountView = SearchView.mount($('#svhost'), { api, go, toast, esc, arg: q }); };
 
 V.neuron = async (id) => {
   const n = await api('/api/neuron/' + id);
-  const fields = ['type', 'status', 'project', 'entity', 'confidence', 'importance', 'privacy', 'created', 'updated', 'source', 'source_ref', 'valid_to', 'expires', 'superseded_by'];
-  M(h`<h1><span class="tag">${n.type}</span>${n.title}<span class="sub mono">${n.id}</span></h1>
-   <div class="cols"><div>
-    <h2>Content</h2><textarea id="content" rows="8">${n.content}</textarea>
-    <div class="row" style="margin-top:6px"><input id="title" value="${n.title}" style="flex:1"><select id="status">${['active', 'proposed', 'superseded', 'archived', 'expired'].map((s) => h`<option ${s === n.status ? 'selected' : ''}>${s}</option>`)}</select>
-     <input id="imp" type="number" min="1" max="5" value="${n.importance}" style="width:60px" title="importance"><button class="primary" id="save">Save</button><button class="danger" id="arch">Archive</button></div>
-    <h2>Metadata</h2><div class="kv">${fields.filter((f) => n[f] !== undefined).map((f) => h`<div>${f}</div><div class="mono">${n[f]}</div>`)}<div>tags</div><div>${(n.tags || []).map((t) => h`<span class="tag">${t}</span>`)}</div><div>file</div><div><a data-path="${n.path}">${n.path}</a></div></div>
-    <h2>Provenance</h2><div class="list">${(n.provenance || []).map((p) => h`<div class="mono">${p.at} ${p.by}${p.agent ? ':' + p.agent : ''} ${p.via || ''}</div>`)}</div>
-   </div><div>
-    <h2>Relationships</h2><div class="list">${n.edges.map((e) => h`<div><span class="mono faint">${e.src === n.id ? '→' : '←'}</span> <span class="tag">${e.rel}${e.status === 'proposed' ? '?' : ''}</span> <a data-ref="${e.src === n.id ? e.dst : e.src}">${e.src === n.id ? e.dst : e.src}</a></div>`)}${n.edges.length ? '' : raw('<div class="empty">No links.</div>')}</div>
-    <div class="row" style="margin-top:6px"><select id="rel">${['related_to', 'belongs_to', 'depends_on', 'supports', 'contradicts', 'replaces', 'derived_from', 'part_of', 'caused_by', 'solves', 'references', 'pursues', 'learned_from', 'collaborates_with', 'created_by', 'located_at'].map((r) => h`<option>${r}</option>`)}</select><input id="dst" placeholder="target id or title" style="flex:1"><button id="link">Link</button></div>
-    <p><a href="#/graph/${n.id}">Open in graph</a></p>
-    <h2>Version history</h2><div class="list">${n.history.map((v) => h`<div><a data-ver="${v.at}">${v.at}</a></div>`)}${n.history.length ? '' : raw('<div class="empty">No previous versions.</div>')}</div><pre class="fm" id="ver" hidden></pre>
-   </div></div>`);
-  $('#save').onclick = act(async () => { await api('/api/neuron/' + id, { method: 'PATCH', body: { expected_updated: n.updated, patch: { content: $('#content').value, title: $('#title').value, status: $('#status').value, importance: +$('#imp').value } } }); toast('Saved'); V.neuron(id); });
-  $('#arch').onclick = act(async () => { if (!confirm('Archive this memory? It is moved to archive/deleted and can be restored from there.')) return; await api('/api/neuron/' + id, { method: 'DELETE' }); toast('Archived'); go('overview'); });
+  const fields = ['status', 'project', 'entity', 'confidence', 'importance', 'privacy', 'created', 'updated', 'source', 'source_ref', 'valid_to', 'expires', 'superseded_by'];
+  const edges = [...new Map(n.edges.map((e) => { const out = e.src === n.id, other = out ? (e.dst_ref ?? e.dst) : e.src; return [`${out}|${e.rel}|${other}`, { ...e, out, other }]; })).values()];
+  let editing = false;
+  const relOpts = ['related_to', 'belongs_to', 'depends_on', 'supports', 'contradicts', 'replaces', 'derived_from', 'part_of', 'caused_by', 'solves', 'references', 'pursues', 'learned_from', 'collaborates_with', 'created_by', 'located_at'];
+  M(h`<h1><span class="tag">${n.type}</span>${n.title}<span class="sub mono">${n.id}</span><button id="edit" type="button">Edit</button><a class="btn ghost" href="#/graph/${n.id}">Open in graph</a><button class="danger" id="arch" type="button">Archive</button></h1>
+   <div class="editor">
+    <div class="editor-main">
+     <div id="viewpane"><div class="md">${n.content ? raw(md(n.content)) : raw('<span class="faint">No details recorded.</span>')}</div></div>
+     <div id="editpane" hidden class="stack">
+      <label class="f">Title<input id="title" value="${n.title}"></label>
+      <label class="f">Content<textarea id="content" rows="14" aria-label="Content">${n.content}</textarea></label>
+      <div class="row"><label class="f">Status<select id="status">${['active', 'proposed', 'superseded', 'archived', 'expired'].map((s) => h`<option ${s === n.status ? 'selected' : ''}>${s}</option>`)}</select></label>
+       <label class="f">Importance<input id="imp" type="number" min="1" max="5" value="${n.importance}" style="width:72px"></label></div>
+      <div class="row"><button class="primary" id="save" type="button">Save changes</button><button id="cancelEdit" type="button">Cancel</button></div></div>
+     <h2>Provenance</h2><div class="list">${(n.provenance || []).map((p) => h`<div class="mono-wrap">${p.at} · ${p.by}${p.agent ? ':' + p.agent : ''} ${p.via || ''}${p.origin ? ' · ' + p.origin : ''}</div>`)}</div>
+    </div>
+    <aside class="editor-side" aria-label="Details">
+     <div class="group"><h3>Metadata</h3><div class="kv" style="grid-template-columns:92px minmax(0,1fr)">${fields.filter((f) => n[f] !== undefined && n[f] !== '').map((f) => h`<div>${f}</div><div class="mono-wrap">${n[f]}</div>`)}
+      <div>tags</div><div>${(n.tags || []).map((t) => h`<span class="tag">${t}</span>`)}${(n.tags || []).length ? '' : raw('<span class="faint">none</span>')}</div><div>file</div><div class="mono-wrap"><a data-path="${n.path}">${n.path}</a></div></div></div>
+     <div class="group"><h3>Relationships</h3><div class="list">${edges.map((e) => h`<div class="li"><span class="faint mono">${e.out ? '→' : '←'}</span><span class="tag">${e.rel}${e.status === 'proposed' ? '?' : ''}</span><span class="grow"><a data-neuron="${e.other}">${n.titles?.[e.other] ?? e.other}</a></span></div>`)}${edges.length ? '' : ui.empty('No links yet.')}</div>
+      <div class="row" style="flex-wrap:nowrap"><select id="rel" aria-label="Relationship type" style="width:112px">${relOpts.map((r) => h`<option>${r}</option>`)}</select><input id="dst" aria-label="Target memory" placeholder="target id or title" style="flex:1"><button id="link" type="button">Link</button></div></div>
+     <div class="group"><h3>Version history</h3><div class="list">${n.history.map((v) => h`<div><a data-ver="${v.at}">${v.at}</a></div>`)}${n.history.length ? '' : ui.empty('No previous versions.')}</div><pre class="fm" id="ver" hidden></pre></div>
+    </aside></div>`);
+  const dirty = () => editing && ($('#title').value !== n.title || $('#content').value !== n.content || +$('#imp').value !== n.importance || $('#status').value !== n.status);
+  guard = { dirty };
+  const setEdit = (on) => { editing = on; $('#viewpane').hidden = on; $('#editpane').hidden = !on; $('#edit').hidden = on; if (on) $('#title').focus(); };
+  $('#edit').onclick = () => setEdit(true); $('#cancelEdit').onclick = () => setEdit(false);
+  $('#editpane').addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); $('#save').click(); } else if (e.key === 'Escape') setEdit(false); });
+  $('#save').onclick = act(async () => { await api('/api/neuron/' + id, { method: 'PATCH', body: { expected_updated: n.updated, patch: { content: $('#content').value, title: $('#title').value, status: $('#status').value, importance: +$('#imp').value } } }); editing = false; toast('Saved'); V.neuron(id); });
+  $('#arch').onclick = act(async () => { if (!await ui.ask('Archive this memory? It is moved to archive/deleted and can be restored from there.', { danger: true, ok: 'Archive' })) return; await api('/api/neuron/' + id, { method: 'DELETE' }); editing = false; toast('Archived'); go('overview'); });
   $('#link').onclick = act(async () => { await api('/api/link', { method: 'POST', body: { src: id, rel: $('#rel').value, dst: $('#dst').value } }); V.neuron(id); });
   document.querySelectorAll('[data-ver]').forEach((a) => (a.onclick = act(async () => { const v = await api(`/api/neuron/${id}/version/${a.dataset.ver}`); $('#ver').hidden = false; $('#ver').textContent = v.text; })));
 };
@@ -219,39 +198,169 @@ V.neuron = async (id) => {
 // ---- graph workspace (src/ui/graph.js) ----
 V.graph = async (ref) => { unmountView = GraphView.mount($('#main'), { api, go, toast, md, esc, arg: ref }); };
 
+/* Generic autocomplete popup for an input/textarea. fetch(query) → [{label, hint, value}]. */
+function autocomplete(el, { fetch: load, onPick, trigger = null }) {
+  let box = null, items = [], idx = 0, seq = 0;
+  const close = () => { box?.remove(); box = null; items = []; };
+  const place = () => { const r = el.getBoundingClientRect(); box.style.left = r.left + 'px'; box.style.top = (r.bottom + 4) + 'px'; box.style.position = 'fixed'; };
+  const draw = () => { if (!box) { box = document.createElement('div'); box.className = 'ac'; box.setAttribute('role', 'listbox'); document.body.append(box); } place();
+    box.innerHTML = String(h`${items.map((it, i) => h`<div role="option" class="${i === idx ? 'on' : ''}" data-i="${i}" aria-selected="${i === idx}"><span>${it.label}</span><span class="k">${it.hint ?? ''}</span></div>`)}`);
+    box.onmousedown = (e) => { const d = e.target.closest('[data-i]'); if (d) { e.preventDefault(); pick(+d.dataset.i); } }; };
+  const pick = (i) => { const it = items[i]; close(); if (it) onPick(it); };
+  el.addEventListener('keydown', (e) => {
+    if (!box) return;
+    if (e.key === 'ArrowDown') { e.preventDefault(); idx = (idx + 1) % items.length; draw(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); idx = (idx - 1 + items.length) % items.length; draw(); }
+    else if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); e.stopPropagation(); pick(idx); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
+  }, true);
+  el.addEventListener('blur', () => setTimeout(close, 120));
+  const update = async () => {
+    const q = trigger ? trigger(el) : el.value; if (q === null || q === undefined || (!q && !trigger)) { close(); return; }
+    const my = ++seq; let r = []; try { r = await load(q); } catch { r = []; }
+    if (my !== seq) return; items = r.slice(0, 8); idx = 0; if (!items.length) close(); else draw();
+  };
+  el.addEventListener('input', update); el.addEventListener('click', () => { if (trigger) update(); });
+  return { close };
+}
+
 V.new = async () => {
-  const ps = await api('/api/projects').catch(() => []);
-  const types = ['fact', 'decision', 'preference', 'lesson', 'goal', 'task', 'idea', 'observation', 'person', 'project', 'problem', 'solution', 'event', 'resource'];
-  M(h`<h1>New memory</h1><form id="nf" class="form">
-    <label>Type <select id="nt">${types.map((t) => h`<option>${t}</option>`)}</select></label>
-    <label>Title <input id="nti" required maxlength="200" placeholder="One line: what should be remembered"></label>
-    <label>Details <textarea id="nco" rows="6" placeholder="Optional. Markdown. Link other memories with [[Title]]."></textarea></label>
-    <label>Project <select id="np"><option value="">— none —</option>${ps.map((p) => h`<option value="${p.slug}">${p.name}</option>`)}</select></label>
-    <label>Tags <input id="ntg" placeholder="comma, separated"></label>
-    <label>Importance <select id="ni">${[1, 2, 3, 4, 5].map((i) => h`<option ${i === 3 ? 'selected' : ''}>${i}</option>`)}</select></label>
-    <div class="row"><button class="primary" type="submit">Save memory</button><a href="#/overview">Cancel</a></div></form>`);
-  $('#nti').focus();
-  $('#nf').onsubmit = act(async (e) => { e.preventDefault();
-    const n = await api('/api/neurons', { method: 'POST', body: { type: $('#nt').value, title: $('#nti').value.trim(), content: $('#nco').value.trim() || undefined, project: $('#np').value || undefined,
-      tags: $('#ntg').value.split(',').map((x) => x.trim()).filter(Boolean), importance: Number($('#ni').value) } });
-    toast('Saved'); go('neuron', n.id); });
+  const [ps, fac] = await Promise.all([api('/api/projects').catch(() => []), api('/api/graph/facets').catch(() => ({}))]);
+  const types = ['fact', 'decision', 'preference', 'lesson', 'goal', 'task', 'idea', 'observation', 'person', 'project', 'problem', 'solution', 'event', 'resource', 'concept', 'meeting'];
+  const rels = [...new Set(['related_to', 'depends_on', 'supports', 'derived_from', 'part_of', 'solves', 'caused_by', 'references', 'contradicts', ...((fac.rels ?? []).map((r) => r.k))])];
+  const known = (fac.tags ?? []).map((t) => t.k);
+  const st = { tags: [], links: [], importance: 3, preview: false, saving: false };
+  const sample = { type: 'fact', title: '', content: '' };
+  const TITLES = { decision: 'The decision, in one line', lesson: 'What was learned', preference: 'The preference', goal: 'The goal', task: 'The task', person: 'Person\'s name', problem: 'The problem', solution: 'The solution' };
+  M(h`<h1>New memory <span class="sub">One fact, decision or idea as a Markdown note in your vault. Link it to what it relates to.</span><button type="button" id="ecancel">Cancel</button><button class="primary" type="button" id="esave" title="Save (Ctrl/⌘ Enter)">Save memory</button></h1>
+  <form class="editor" id="ef" novalidate autocomplete="off">
+   <div class="editor-main">
+    <label class="f" style="max-width:200px">Type<select id="nt">${types.map((t) => h`<option ${t === 'fact' ? 'selected' : ''}>${t}</option>`)}</select></label>
+    <div><input class="titlein" id="nti" aria-label="Title" aria-required="true" maxlength="300" placeholder="Title" ><div class="field-err" id="e-title" role="alert"></div></div>
+    <div>
+     <div class="etoolbar" role="toolbar" aria-label="Formatting">
+      <span class="seg" role="tablist"><button type="button" class="on" data-mode="write" role="tab">Write</button><button type="button" data-mode="preview" role="tab">Preview</button></span>
+      <button type="button" data-fmt="bold" title="Bold (Ctrl/⌘ B)" aria-label="Bold"><b>B</b></button><button type="button" data-fmt="italic" title="Italic (Ctrl/⌘ I)" aria-label="Italic"><i>I</i></button>
+      <button type="button" data-fmt="code" title="Code" aria-label="Code"><code>&lt;/&gt;</code></button><button type="button" data-fmt="list" title="Bulleted list" aria-label="List">•</button>
+      <button type="button" data-fmt="link" title="Link (Ctrl/⌘ K)" aria-label="Link">↗</button><button type="button" data-fmt="memory" title="Link another memory ([[)" aria-label="Link memory">[[ ]]</button>
+      <span class="sp"></span><span class="hint" id="count">0</span>
+     </div>
+     <textarea class="body" id="nco" aria-label="Content" rows="14" placeholder="Write the memory itself. Markdown is supported. Type [[ to link another memory."></textarea>
+     <div class="preview md" id="pv" hidden></div>
+     <div class="field-err" id="e-content" role="alert"></div>
+     <div class="hint" style="margin-top:4px">Markdown · <span class="kbd">[[</span> links a memory · <span class="kbd">⌘/Ctrl ↵</span> saves · <span class="kbd">Esc</span> cancels</div>
+    </div>
+    <div class="stack"><div class="f" style="display:grid;gap:4px"><span class="dim" style="font-size:12px;font-weight:500">Tags</span>
+      <div class="chips" id="chips"></div><input id="ntg" aria-label="Add a tag" placeholder="Add a tag and press Enter" style="max-width:320px">
+      <div class="chips" id="tsug" aria-label="Suggested tags"></div></div></div>
+    <div class="notice err" id="e-server" role="alert" hidden></div>
+   </div>
+   <aside class="editor-side" aria-label="Metadata">
+    <div class="group"><h3>Context</h3>
+     <label class="f">Project<select id="np"><option value="">None</option>${ps.map((p) => h`<option value="${p.slug}">${p.name}</option>`)}</select></label>
+     <label class="f">Source<input id="nsrc" maxlength="300" placeholder="Where this came from (optional)"></label></div>
+    <div class="group"><h3>Weight</h3>
+     <div class="f">Importance<div class="seg" id="imp" role="radiogroup" aria-label="Importance">${[1, 2, 3, 4, 5].map((i) => h`<button type="button" role="radio" data-i="${i}" class="${i === 3 ? 'on' : ''}" aria-checked="${i === 3}">${i}</button>`)}</div></div>
+     <label class="f">Confidence<select id="ncf"><option value="1">1.0 · certain</option><option value="0.9">0.9 · very likely</option><option value="0.8" selected>0.8 · likely</option><option value="0.7">0.7 · plausible</option><option value="0.5">0.5 · uncertain</option><option value="0.3">0.3 · guess</option></select></label>
+     <label class="f">Privacy<select id="npv"><option value="normal" selected>Normal</option><option value="public">Public</option><option value="sensitive">Sensitive (hidden from agents by default)</option><option value="secret">Secret (never shared with agents)</option></select></label></div>
+    <div class="group"><h3>Relationships</h3>
+     <div id="rels" class="stack" style="gap:4px"></div>
+     <div class="row" style="flex-wrap:nowrap"><select id="nrel" aria-label="Relationship type" style="width:112px">${rels.map((r) => h`<option>${r}</option>`)}</select><input id="nrt" aria-label="Linked memory" placeholder="Find a memory…" style="flex:1"></div>
+     <div class="hint">Links are created as confirmed relationships.</div></div>
+   </aside>
+  </form>`);
+  const el = { t: $('#nt'), ti: $('#nti'), co: $('#nco'), tg: $('#ntg'), p: $('#np'), src: $('#nsrc'), cf: $('#ncf'), pv: $('#npv') };
+  const dirty = () => !!(el.ti.value.trim() || el.co.value.trim() || st.tags.length || st.links.length || el.src.value.trim()) && !st.saved;
+  guard = { dirty };
+  const upd = () => { $('#count').textContent = `${el.co.value.length.toLocaleString()} chars`; };
+  el.co.addEventListener('input', upd); upd();
+  el.t.onchange = () => { el.ti.placeholder = TITLES[el.t.value] ?? 'Title'; };
+  // tags
+  const drawTags = () => {
+    $('#chips').innerHTML = String(h`${st.tags.map((t, i) => h`<span class="chip">${t}<button type="button" data-rm="${i}" aria-label="Remove tag ${t}">×</button></span>`)}`);
+    $('#chips').querySelectorAll('[data-rm]').forEach((b) => (b.onclick = () => { st.tags.splice(+b.dataset.rm, 1); drawTags(); }));
+    const sug = known.filter((t) => !st.tags.includes(t)).slice(0, 8);
+    $('#tsug').innerHTML = String(h`${sug.map((t) => h`<button type="button" class="sugg" data-t="${t}">+ ${t}</button>`)}`);
+    $('#tsug').querySelectorAll('[data-t]').forEach((b) => (b.onclick = () => { st.tags.push(b.dataset.t); drawTags(); }));
+  };
+  const addTag = (v) => { for (const t of String(v).split(',').map((x) => x.trim().replace(/^#/, '')).filter(Boolean)) if (!st.tags.includes(t) && st.tags.length < 20) st.tags.push(t); el.tg.value = ''; drawTags(); };
+  el.tg.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); addTag(el.tg.value); } else if (e.key === 'Backspace' && !el.tg.value && st.tags.length) { st.tags.pop(); drawTags(); } });
+  el.tg.addEventListener('blur', () => { if (el.tg.value.trim()) addTag(el.tg.value); });
+  autocomplete(el.tg, { fetch: async (q) => known.filter((t) => t.toLowerCase().startsWith(q.toLowerCase()) && !st.tags.includes(t)).map((t) => ({ label: t, value: t })), onPick: (it) => addTag(it.value) });
+  drawTags();
+  // importance
+  $('#imp').querySelectorAll('button').forEach((b) => (b.onclick = () => { st.importance = +b.dataset.i; $('#imp').querySelectorAll('button').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); }); }));
+  // relationships
+  const drawRels = () => { $('#rels').innerHTML = String(h`${st.links.map((l, i) => h`<div class="rel"><span><span class="faint">${l.rel}</span> → ${l.title}</span><button type="button" class="ghost sm" data-rl="${i}" aria-label="Remove relationship">×</button></div>`)}`); $('#rels').querySelectorAll('[data-rl]').forEach((b) => (b.onclick = () => { st.links.splice(+b.dataset.rl, 1); drawRels(); })); };
+  const finder = async (q) => (q.trim().length < 2 ? [] : ((await api('/api/search?limit=8&q=' + encodeURIComponent(q.trim().replace(/\S+$/, (w) => w.replace(/[*"]/g, '') + '*'))).catch(() => ({ hits: [] }))).hits ?? []).filter((x) => x.kind === 'neuron').map((x) => ({ label: x.title, hint: x.type, value: x.ref })));
+  autocomplete($('#nrt'), { fetch: finder, onPick: (it) => { if (!st.links.some((l) => l.to === it.value)) st.links.push({ rel: $('#nrel').value, to: it.value, title: it.label }); $('#nrt').value = ''; drawRels(); } });
+  // [[ memory links in the body
+  const before = (t) => { const m = /\[\[([^\]\n]*)$/.exec(t.value.slice(0, t.selectionStart)); return m ? m[1] : null; };
+  autocomplete(el.co, { trigger: before, fetch: finder, onPick: (it) => { const pos = el.co.selectionStart, s = el.co.value, open = s.lastIndexOf('[[', pos); el.co.value = s.slice(0, open) + `[[${it.label}]]` + s.slice(pos); const c = open + it.label.length + 4; el.co.setSelectionRange(c, c); el.co.focus(); upd(); } }); // the [[Title]] in the body already creates the relationship when saved
+  // formatting
+  const wrap = (a, b = a, ph = '') => { const s = el.co.selectionStart, e = el.co.selectionEnd, v = el.co.value, sel = v.slice(s, e) || ph; el.co.value = v.slice(0, s) + a + sel + b + v.slice(e); el.co.setSelectionRange(s + a.length, s + a.length + sel.length); el.co.focus(); upd(); };
+  const fmt = { bold: () => wrap('**', '**', 'bold'), italic: () => wrap('_', '_', 'italic'), code: () => wrap('`', '`', 'code'), link: () => wrap('[', '](https://)', 'text'),
+    list: () => { const s = el.co.selectionStart, v = el.co.value, ls = v.lastIndexOf('\n', s - 1) + 1; el.co.value = v.slice(0, ls) + '- ' + v.slice(ls); el.co.setSelectionRange(s + 2, s + 2); el.co.focus(); upd(); },
+    memory: () => { wrap('[[', ']]'); el.co.setSelectionRange(el.co.selectionStart, el.co.selectionStart); el.co.dispatchEvent(new Event('input')); } };
+  document.querySelectorAll('[data-fmt]').forEach((b) => (b.onclick = () => { setMode('write'); fmt[b.dataset.fmt](); }));
+  const setMode = (m) => { st.preview = m === 'preview'; document.querySelectorAll('[data-mode]').forEach((b) => { b.classList.toggle('on', b.dataset.mode === m); b.setAttribute('aria-selected', b.dataset.mode === m); }); el.co.hidden = st.preview; $('#pv').hidden = !st.preview; if (st.preview) $('#pv').innerHTML = el.co.value.trim() ? md(el.co.value) : '<span class="faint">Nothing to preview yet.</span>'; };
+  document.querySelectorAll('[data-mode]').forEach((b) => (b.onclick = () => setMode(b.dataset.mode)));
+  // save / cancel / keys
+  const fail = (id, msg) => { const e = $('#' + id); e.textContent = msg; };
+  const save = async () => {
+    if (st.saving) return;
+    ['e-title', 'e-content'].forEach((i) => fail(i, '')); $('#e-server').hidden = true; el.ti.removeAttribute('aria-invalid');
+    const title = el.ti.value.trim();
+    if (!title) { fail('e-title', 'A title is required.'); el.ti.setAttribute('aria-invalid', 'true'); el.ti.focus(); return; }
+    if (el.co.value.length > 200000) { fail('e-content', 'Content is longer than 200,000 characters. Split it into several memories or use a document.'); setMode('write'); el.co.focus(); return; }
+    st.saving = true; const btn = $('#esave'); btn.disabled = true; btn.textContent = 'Saving…';
+    try {
+      const n = await api('/api/neurons', { method: 'POST', body: { type: el.t.value, title, content: el.co.value.trim() || undefined, project: el.p.value || undefined, tags: st.tags, importance: st.importance,
+        confidence: Number(el.cf.value), privacy: el.pv.value, source: el.src.value.trim() || undefined, links: st.links.map((l) => ({ rel: l.rel, to: l.to, status: 'confirmed' })) } });
+      st.saved = true; toast('Memory saved'); go('neuron', n.id);
+    } catch (e) { const s = $('#e-server'); s.textContent = e.message; s.hidden = false; btn.disabled = false; btn.textContent = 'Save memory'; st.saving = false; }
+  };
+  $('#esave').onclick = save;
+  $('#ecancel').onclick = () => go('overview');
+  $('#ef').onsubmit = (e) => { e.preventDefault(); save(); };
+  $('#ef').addEventListener('keydown', (e) => {
+    const mod = e.ctrlKey || e.metaKey;
+    if (mod && e.key === 'Enter') { e.preventDefault(); save(); }
+    else if (e.key === 'Escape' && !document.querySelector('.ac')) go('overview');
+    else if (mod && e.target === el.co && ['b', 'i', 'k'].includes(e.key.toLowerCase())) { e.preventDefault(); fmt[{ b: 'bold', i: 'italic', k: 'link' }[e.key.toLowerCase()]](); }
+  });
+  el.ti.focus();
 };
 V.vault = async (path) => {
   const files = await api('/api/files');
-  M(h`<h1>Vault</h1><div class="split"><div class="tree" id="tree"></div><div id="doc"><div class="empty">Select a file. Everything here is plain Markdown on disk.</div></div></div>`);
-  $('#tree').innerHTML = files.map((f) => h`<div data-p="${f.path}" class="${f.path === path ? 'sel' : ''}" style="padding-left:${6 + f.path.split('/').length * 10}px;${f.dir ? 'color:var(--dim)' : ''}">${f.dir ? '▸ ' : ''}${f.path.split('/').pop()}</div>`).join('');
-  document.querySelectorAll('#tree div').forEach((d) => (d.onclick = () => { const f = files.find((x) => x.path === d.dataset.p); if (!f.dir) go('vault', f.path); }));
+  let closed; try { closed = new Set(JSON.parse(sessionStorage.getItem('vault-closed') ?? 'null') ?? ['archive', 'system', 'templates', 'attachments']); } catch { closed = new Set(); }
+  if (path) { let acc = ''; for (const seg of path.split('/').slice(0, -1)) { acc += (acc ? '/' : '') + seg; closed.delete(acc); } }
+  M(h`<h1>Knowledge <span class="sub">Plain Markdown files. Everything here is a normal file in your vault folder.</span></h1>
+   <div class="split vault"><aside class="treewrap"><input id="tf" type="search" aria-label="Filter files" placeholder="Filter files…"><div class="tree" id="tree" role="tree" aria-label="Vault files"></div></aside>
+   <div id="doc" class="docpane">${ui.empty('Select a file to read or edit it.', true)}</div></div>`);
+  const drawTree = () => {
+    const q = $('#tf').value.trim().toLowerCase();
+    $('#tree').innerHTML = files.filter((f) => {
+      const parts = f.path.split('/'); let acc = '';
+      for (const seg of parts.slice(0, -1)) { acc += (acc ? '/' : '') + seg; if (!q && closed.has(acc)) return false; }
+      return !q || f.path.toLowerCase().includes(q);
+    }).map((f) => h`<div class="trow ${f.path === path ? 'sel' : ''}" role="treeitem" data-p="${f.path}" ${f.dir ? raw(`aria-expanded="${!closed.has(f.path)}"`) : ''} style="padding-left:${6 + (f.path.split('/').length - 1) * 12}px"><span class="car">${f.dir ? (closed.has(f.path) ? '▸' : '▾') : ''}</span><span class="${f.dir ? 'dim' : ''}">${f.path.split('/').pop()}</span></div>`).join('');
+    $('#tree').querySelectorAll('.trow').forEach((d) => (d.onclick = () => { const f = files.find((x) => x.path === d.dataset.p);
+      if (f.dir) { closed.has(f.path) ? closed.delete(f.path) : closed.add(f.path); try { sessionStorage.setItem('vault-closed', JSON.stringify([...closed])); } catch { /* ignore */ } drawTree(); } else go('vault', f.path); }));
+    $('#tree').querySelector('.sel')?.scrollIntoView({ block: 'nearest' });
+  };
+  $('#tf').oninput = drawTree; drawTree();
   if (!path) return;
   const f = await api('/api/file?path=' + encodeURIComponent(path));
   const fmm = /^---\n([\s\S]*?)\n---\n?/.exec(f.text);
-  $('#doc').innerHTML = h`<div class="row" style="justify-content:space-between"><span class="mono dim">${path}</span><span class="row"><button id="edit">Edit</button><button id="mv">Rename/move</button><button class="danger" id="arc">Archive</button></span></div>
-   ${fmm ? h`<div class="fm">${fmm[1]}</div>` : ''}<div class="md" id="view">${raw(md(f.text))}</div>
-   <div id="editor" hidden><textarea id="txt" rows="28">${f.text}</textarea><div class="row" style="margin-top:6px"><button class="primary" id="save">Save</button><button id="cancel">Cancel</button><span class="faint">Saved atomically; external changes since opening are detected.</span></div></div>`;
+  $('#doc').innerHTML = h`<div class="dochead"><span class="mono-wrap dim">${path}</span><span class="row"><button id="edit" type="button">Edit</button><button id="mv" type="button">Rename / move</button><button class="danger" id="arc" type="button">Archive</button></span></div>
+   ${fmm ? ui.expand('Frontmatter', 'metadata of this file', h`<div class="fm" style="margin:0">${fmm[1]}</div>`) : ''}<div class="md" id="view">${raw(md(f.text))}</div>
+    <div id="editor" hidden><textarea id="txt" rows="28" aria-label="File contents">${f.text}</textarea><div class="row" style="margin-top:8px"><button class="primary" id="save" type="button">Save</button><button id="cancel" type="button">Cancel</button><span class="hint">Saved atomically; external changes since opening are detected.</span></div></div>`;
   $('#edit').onclick = () => { $('#view').hidden = true; $('#editor').hidden = false; };
   $('#cancel').onclick = () => { $('#view').hidden = false; $('#editor').hidden = true; };
   $('#save').onclick = act(async () => { await api('/api/file', { method: 'PUT', body: { path, text: $('#txt').value, expected: f.text } }); toast('Saved and re-indexed'); V.vault(path); });
-  $('#mv').onclick = act(async () => { const to = prompt('New vault-relative path', path); if (!to || to === path) return; await api('/api/file/move', { method: 'POST', body: { from: path, to } }); go('vault', to); });
-  $('#arc').onclick = act(async () => { if (!confirm('Move this file to archive/deleted?')) return; await api('/api/file/archive', { method: 'POST', body: { path } }); go('vault'); });
+  $('#mv').onclick = act(async () => { const to = await ui.askText('New vault-relative path', path); if (!to || to === path) return; await api('/api/file/move', { method: 'POST', body: { from: path, to } }); go('vault', to); });
+  $('#arc').onclick = act(async () => { if (!await ui.ask('Move this file to archive/deleted?')) return; await api('/api/file/archive', { method: 'POST', body: { path } }); go('vault'); });
 };
 
 V.projects = async (slug) => {
@@ -296,7 +405,7 @@ V.projects = async (slug) => {
   }
   const rm = document.createElement('div'); rm.innerHTML = '<h2>Danger zone</h2><button class="danger" id="prm">Remove project…</button> <span class="faint">Moves the project folder to archive/deleted (restorable). The repository is never touched.</span>';
   $('#main').append(rm);
-  $('#prm').onclick = act(async () => { const c = prompt(`Type "${slug}" to remove this project from the vault`); if (c !== slug) return; const r = await api(`/api/project/${slug}/remove`, { method: 'POST', body: { confirm: c } }); toast(`Archived to ${r.archived_to}`); go('projects'); });
+  $('#prm').onclick = act(async () => { const c = await ui.askText(`Type "${slug}" to remove this project from the vault`); if (c !== slug) return; const r = await api(`/api/project/${slug}/remove`, { method: 'POST', body: { confirm: c } }); toast(`Archived to ${r.archived_to}`); go('projects'); });
 };
 
 V.sessions = async (id) => {
@@ -325,7 +434,7 @@ V.sessions = async (id) => {
     ${s.state ? h`<h2>Current state</h2><div class="md">${raw(md(s.state))}</div>` : ''}
     <h2>Timeline (${s.entries.length})</h2><table>${s.entries.map((e) => h`<tr><td class="mono faint">${e.at.slice(11, 16)}</td><td><span class="tag">${e.type}</span></td><td>${e.text}</td></tr>`)}</table>
     ${s.status === 'active' ? h`<div class="row" style="margin-top:8px"><button class="primary" id="send">End &amp; generate handoff</button><button id="srec">Recover as interrupted</button></div>` : ''}`;
-  if ($('#send')) $('#send').onclick = act(async () => { const x = await api(`/api/session/${id}/end`, { method: 'POST', body: { summary: prompt('Summary (optional)') || undefined } }); toast('Handoff: ' + x.handoff); V.sessions(id); });
+  if ($('#send')) $('#send').onclick = act(async () => { const x = await api(`/api/session/${id}/end`, { method: 'POST', body: { summary: await ui.askText('Summary (optional)') || undefined } }); toast('Handoff: ' + x.handoff); V.sessions(id); });
   if ($('#srec')) $('#srec').onclick = act(async () => { const x = await api(`/api/session/${id}/recover`, { method: 'POST' }); toast('Recovered: ' + x.handoff); V.sessions(id); });
 };
 
@@ -357,7 +466,7 @@ V.inbox = async () => {
   document.querySelectorAll('[data-id]').forEach((el) => {
     const id = el.dataset.id;
     el.querySelector('.ap').onclick = act(async () => { const edits = el.querySelector('.ti') ? { type: el.querySelector('.ty').value, title: el.querySelector('.ti').value, content: el.querySelector('.co').value } : {}; await api(`/api/inbox/${id}/approve`, { method: 'POST', body: { edits } }); toast('Approved'); V.inbox(); });
-    el.querySelector('.rj').onclick = act(async () => { await api(`/api/inbox/${id}/reject`, { method: 'POST', body: { reason: prompt('Reason (optional)') || undefined } }); V.inbox(); });
+    el.querySelector('.rj').onclick = act(async () => { await api(`/api/inbox/${id}/reject`, { method: 'POST', body: { reason: await ui.askText('Reason (optional)') || undefined } }); V.inbox(); });
   });
   $('#proc').onclick = act(async () => { const r = await api('/api/inbox/process', { method: 'POST', body: { llm: $('#usellm').checked } }); toast(`${r.files} file(s), ${r.proposals} proposal(s)${r.llm_proposals ? ` (${r.llm_proposals} from local model)` : ''}${r.llm_errors.length ? ' — model error: ' + r.llm_errors[0] : ''}`); V.inbox(); });
   $('#sugg').onclick = act(async () => { const r = await api('/api/inbox/suggest', { method: 'POST' }); toast(`${r.links.proposals} link(s), ${r.contradictions.proposals} possible contradiction(s), ${r.merges} merge(s)`); V.inbox(); });
@@ -379,7 +488,7 @@ const devicesBlock = (d) => !d.configured ? h`<h2>Encrypted device sync</h2><p c
 V.sync = async () => {
   const s = await api('/api/sync');
   const d = await api('/api/sync/devices').catch(() => ({ configured: false }));
-  M(h`<h1>Sync</h1>${devicesBlock(d)}<h2>This vault</h2><div class="kv"><div>Vault</div><div class="mono">${s.vault}</div><div>Sync tool</div><div>${s.sync_tool}</div><div>This device</div><div>${s.device_name} <span class="faint mono">${s.device}</span></div>
+  M(h`<h1>Sync &amp; devices <span class="sub">End-to-end encrypted replication between your devices, conflicts and backups.</span></h1>${devicesBlock(d)}<h2>This vault</h2><div class="kv"><div>Vault</div><div class="mono">${s.vault}</div><div>Sync tool</div><div>${s.sync_tool}</div><div>This device</div><div>${s.device_name} <span class="faint mono">${s.device}</span></div>
    <div>Devices seen</div><div class="mono">${s.devices_seen.join(', ')}</div><div>Index</div><div>${s.index_location}</div><div>Last scan</div><div class="mono">${s.last_scan || ''}</div></div>
    <h2>Conflicts (${s.conflicts})</h2>${s.conflict_list.map((c) => h`<div class="list"><div><span class="tag">${c.kind}${c.tool ? '/' + c.tool : ''}</span><span class="mono">${c.conflict}</span>${c.original ? h` <span class="faint">vs ${c.original}</span>` : ''}
      <div class="row" style="margin-top:4px"><button data-diff="${c.conflict}">Diff</button><button data-res="keep-original" data-p="${c.conflict}">Keep original</button><button data-res="keep-conflict" data-p="${c.conflict}">Keep conflict copy</button><button data-res="keep-both" data-p="${c.conflict}">Keep both</button></div><div class="diff" data-out="${c.conflict}"></div></div></div>`)}
@@ -402,43 +511,110 @@ V.sync = async () => {
       $('#pok').onclick = act(async () => { await api(`/api/sync/pair/${p.pairing_id}/approve`, { method: 'POST', body: { sas: c.sas } }); toast('Device approved'); V.sync(); });
       $('#pno').onclick = act(async () => { await api(`/api/sync/pair/${p.pairing_id}/approve`, { method: 'POST', body: { sas: 'mismatch' } }).catch(() => {}); toast('Pairing rejected'); V.sync(); }); };
     poll(); });
-  document.querySelectorAll('[data-rev]').forEach((b) => (b.onclick = act(async () => { if (!confirm('Revoke this device? It will no longer receive or send changes. Data already on it cannot be erased remotely.')) return; await api(`/api/sync/devices/${b.dataset.rev}/revoke`, { method: 'POST' }); toast('Revoked'); V.sync(); })));
-  document.querySelectorAll('[data-ren]').forEach((b) => (b.onclick = act(async () => { const n = prompt('Device name'); if (!n) return; await api(`/api/sync/devices/${b.dataset.ren}/rename`, { method: 'POST', body: { name: n } }); V.sync(); })));
+  document.querySelectorAll('[data-rev]').forEach((b) => (b.onclick = act(async () => { if (!await ui.ask('Revoke this device? It will no longer receive or send changes. Data already on it cannot be erased remotely.')) return; await api(`/api/sync/devices/${b.dataset.rev}/revoke`, { method: 'POST' }); toast('Revoked'); V.sync(); })));
+  document.querySelectorAll('[data-ren]').forEach((b) => (b.onclick = act(async () => { const n = await ui.askText('Device name'); if (!n) return; await api(`/api/sync/devices/${b.dataset.ren}/rename`, { method: 'POST', body: { name: n } }); V.sync(); })));
 };
-V.ai = async () => {
-  const m = await api('/api/mcp');
-  const c = m.configs, pre = (id, text) => h`<div class="row" style="justify-content:space-between"><span class="faint">${id}</span><button class="cp" data-cp="${text}">Copy</button></div><pre class="fm" style="white-space:pre-wrap">${text}</pre>`;
-  const byKind = (k) => m.tools.filter((t) => t.kind === k).map((t) => h`<span class="tag mono">${t.name}</span>`);
-  M(h`<h1>AI connections <span class="sub">MCP server for Claude, Codex, Cursor, VS Code and local agents — one canonical vault</span></h1>
-   <div class="cols"><div>
-   <h2>Server</h2><div class="kv">
-     <div>stdio</div><div>available · <span class="faint">${m.transports.stdio.note}</span></div>
-     <div>HTTP</div><div><span class="${m.transports.http.enabled ? 'ok' : 'warn'}">${m.transports.http.enabled ? 'enabled' : 'disabled'}</span> · <span class="mono">${m.transports.http.url}</span> · <span class="faint">while this app runs (or <code>brain mcp http</code>)</span>
-       <button id="mhttp">${m.transports.http.enabled ? 'Disable' : 'Enable'}</button></div>
-     <div>HTTP token</div><div><button id="mtok">Reveal token</button> <span class="mono" id="mtokv"></span></div></div>
-   <div class="warn" style="margin-top:6px">Agents can read your memories according to the permissions below. Sensitive memories are excluded unless an agent is explicitly allowed; secret memories are never shared. Writes from agents with "propose" permission wait for your approval in the Memory Inbox.</div>
-   <h2>Connected clients <span class="faint">(seen in the audit log — never guessed)</span></h2>${m.clients.length ? h`<table><tr><th>Agent</th><th>Calls (recent)</th><th>Last seen</th></tr>${m.clients.map((x) => h`<tr><td>${x.agent}</td><td>${x.calls}</td><td class="mono">${x.last_seen}</td></tr>`)}</table>` : raw('<div class="empty">No MCP client has called a tool yet.</div>')}
-   <h2>Verified clients</h2><div class="list">${Object.values(c.verified).map((v) => h`<div class="ok">✓ <span class="dim">${v}</span></div>`)}${Object.entries(c.unverified).map(([k, v]) => h`<div class="faint">○ ${k}: ${v}</div>`)}</div>
-   <h2>Capabilities (${m.tools.length} tools)</h2><div class="faint">Read</div><div>${byKind('read')}</div><div class="faint" style="margin-top:4px">Write (permission-checked, attributed)</div><div>${byKind('write')}</div><div class="faint" style="margin-top:4px">Destructive (require explicit permission)</div><div>${byKind('destructive')}</div>
-   <h2>Permissions <span class="faint">system/permissions.yaml (synced with the vault)</span></h2>
-   <div class="faint">Per agent: read, include_sensitive, write: none | propose | direct, delete, projects. Agent names come from the client config (--agent / X-Brain-Agent).</div>
-   <textarea id="perm" aria-label="Agent permissions (YAML)" rows="11">${m.permissions}</textarea><button id="sp">Save permissions</button>
-   </div><div>
-   <h2>Setup</h2>
-   ${pre('Claude Code — stdio (run in a terminal)', c.claude_code.command)}
-   ${pre('Claude Code — HTTP', c.claude_code.http_command)}
-   ${pre('Codex — append to ' + c.codex.file, c.codex.toml)}
-   ${pre('Claude Desktop — ' + c.claude_desktop.file, JSON.stringify(c.claude_desktop.json, null, 2))}
-   ${pre('Cursor — ' + c.cursor.file, JSON.stringify(c.cursor.json, null, 2))}
-   ${pre('VS Code — ' + c.vscode.file, JSON.stringify(c.vscode.json, null, 2))}
-   ${pre('Any HTTP MCP client', JSON.stringify(c.http_json, null, 2))}
-   <h2>Recent activity</h2><table>${m.recent.map((e) => h`<tr><td class="mono faint">${e.at.slice(0, 19)}</td><td>${e.actor}</td><td class="mono">${e.action}</td><td class="${e.outcome === 'denied' || e.outcome === 'error' ? 'err' : e.outcome === 'proposed' ? 'warn' : 'ok'}">${e.outcome}</td><td class="dim">${e.target || ''}</td></tr>`)}</table>
-   </div></div>`);
-  document.querySelectorAll('.cp').forEach((b) => (b.onclick = () => navigator.clipboard?.writeText(b.dataset.cp).then(() => toast('Copied'), () => toast('Copy failed', true))));
-  $('#sp').onclick = act(async () => { await api('/api/permissions', { method: 'PUT', body: { text: $('#perm').value } }); toast('Permissions saved'); });
-  $('#mhttp').onclick = act(async () => { await api('/api/mcp/http', { method: 'POST', body: { enabled: !m.transports.http.enabled } }); V.ai(); });
-  $('#mtok').onclick = act(async () => { const t = await api('/api/mcp/token'); $('#mtokv').textContent = t.token; });
-  const integ = document.createElement('section'); $('#main').append(integ);
+/* ---- AI Connections: Overview · Connected agents · Server & transport · Permissions · Setup · API & automation ---- */
+const AI_TABS = [['overview', 'Overview'], ['agents', 'Connected agents'], ['server', 'Server & transport'], ['permissions', 'Permissions'], ['setup', 'Setup'], ['api', 'API & automation']];
+const WRITE_LABEL = { none: ['err', 'No'], propose: ['warn', 'Proposal · needs your approval'], direct: ['ok', 'Direct'] };
+const capRow = (name, c, extra = '') => h`<tr><td><b>${name}</b>${extra}</td><td>${c.read ? ui.status('ok', 'Yes') : ui.status('err', 'No')}</td>
+  <td>${ui.status(WRITE_LABEL[c.write][0], WRITE_LABEL[c.write][1])}</td><td>${ui.status(WRITE_LABEL[c.write][0], WRITE_LABEL[c.write][1])}</td>
+  <td>${c.delete ? ui.status('warn', 'Allowed') : ui.status('ok', 'No')}</td><td>${c.include_sensitive ? ui.status('warn', 'When asked') : ui.status('ok', 'Excluded')}</td><td>${ui.status('ok', 'Never shared')}</td>
+  <td class="mono-wrap">${(c.projects ?? ['*']).join(', ').replace('*', 'all projects')}</td></tr>`;
+
+function integrationGuides(m) {
+  const c = m.configs, http = m.transports.http;
+  const g = (id) => m.known_clients.find((k) => k.id === id);
+  const badge = (id) => { const k = g(id); return k?.verified ? ui.tag('Verified', 'ok') : ui.tag('Not verified', 'warn'); };
+  const status = (id) => { const k = g(id); return h`<div class="notice ${k?.verified ? 'ok' : ''}"><b>${k?.verified ? 'Verified.' : 'Not verified on this machine.'}</b> ${k?.evidence ?? ''}</div>`; };
+  const trouble = (items) => h`<h3>Troubleshooting</h3><ul class="dim" style="margin:0;padding-left:18px">${items.map((i) => h`<li>${i}</li>`)}</ul>`;
+  return [
+    ['Claude Code', 'CLI · stdio or HTTP', 'claude-code', h`${status('claude-code')}<div><b>Requires</b> <span class="dim">Claude Code CLI, signed in. Node ≥ 24 on this machine.</span></div>
+      ${ui.code('Terminal · stdio (recommended)', c.claude_code.command)}${ui.code('Terminal · HTTP (needs the HTTP transport enabled)', c.claude_code.http_command)}
+      <div><b>Verify</b> <code>claude mcp list</code> <span class="dim">should show</span> <code>brainos: connected</code>. ${c.claude_code.note}</div>
+      ${trouble(['“not connected”: run the stdio command again and check the Node path in it still exists.', 'HTTP 401: the HTTP token is separate from the app token (Server & transport → Reveal token).', 'No tools listed: restart Claude Code after adding the server.'])}`],
+    ['Claude Desktop', 'App · stdio', 'claude-desktop', h`${status('claude-desktop')}<div><b>Requires</b> <span class="dim">Claude Desktop app. Add to its config file, then restart it.</span></div>
+      ${ui.code(c.claude_desktop.file, JSON.stringify(c.claude_desktop.json, null, 2))}
+      ${trouble(['Edits only apply after a full restart of the app.', 'Keep any existing “mcpServers” entries: merge, do not replace the file.'])}`],
+    ['Codex', 'CLI · stdio', 'codex', h`${status('codex')}<div><b>Requires</b> <span class="dim">Codex CLI. Append to the config file.</span></div>
+      ${ui.code('Append to ' + c.codex.file, c.codex.toml)}<div><b>Verify</b> <code>codex mcp list</code>. ${c.codex.note}</div>
+      ${trouble(['Run Codex from any folder: the vault path in the config is absolute.', 'Server fails to start: check the Node path in the config exists.'])}`],
+    ['Cursor', 'Editor · stdio', 'cursor', h`${status('cursor')}<div><b>Requires</b> <span class="dim">Cursor. Project file or global file.</span></div>
+      ${ui.code(c.cursor.file, JSON.stringify(c.cursor.json, null, 2))}${trouble(['Open Cursor settings → MCP to see the server state and logs.'])}`],
+    ['VS Code', 'Editor · stdio', 'vscode', h`${status('vscode')}<div><b>Requires</b> <span class="dim">VS Code with MCP support.</span></div>
+      ${ui.code(c.vscode.file, JSON.stringify(c.vscode.json, null, 2))}${trouble(['Use “MCP: List Servers” from the command palette to start or inspect it.'])}`],
+    ['Other local agents', 'Any MCP client · HTTP or stdio', null, h`<div class="notice">Verified with the MCP TypeScript SDK client over both transports (automated tests).</div>
+      ${ui.code('HTTP client config', JSON.stringify(c.http_json, null, 2))}${ui.code('stdio client config', JSON.stringify(c.generic_json, null, 2))}
+      <div class="dim">${http.enabled ? 'HTTP is enabled.' : 'HTTP is currently disabled: enable it under Server & transport.'} Send <code>X-Brain-Agent: &lt;name&gt;</code> so activity and permissions are attributed to your agent.</div>
+      ${trouble(['Agents named differently get the default permissions unless listed in the permission policy.'])}`],
+  ].map(([t, sub, id, body]) => ui.expand(t, sub, body, { badge: id ? badge(id) : ui.tag('Generic', 'info') }));
+}
+
+V.ai = async (tab = 'overview') => {
+  if (!AI_TABS.some(([k]) => k === tab)) tab = 'overview';
+  const [m, keys] = await Promise.all([api('/api/mcp'), api('/api/keys').catch(() => [])]);
+  const http = m.transports.http, last = m.clients.map((c) => c.last_seen).filter(Boolean).sort().pop();
+  const verifiedN = m.known_clients.filter((k) => k.verified).length, pol = m.policy;
+  const header = h`<h1>AI connections <span class="sub">One canonical vault for Claude, Codex, Cursor, VS Code and local agents over MCP.</span></h1>${ui.tabs(AI_TABS, tab, 'ai')}`;
+  let body;
+  if (tab === 'overview') {
+    const wr = WRITE_LABEL[pol.default.write];
+    body = h`<div class="statusrow">
+      <div><div class="k">stdio transport</div><div class="v">${ui.status('ok', 'Available')}</div><div class="s">Launched by each client</div></div>
+      <div><div class="k">HTTP transport</div><div class="v">${ui.status(http.enabled ? 'ok' : 'warn', http.enabled ? 'Enabled' : 'Disabled')}</div><div class="s mono-wrap">${http.url}</div></div>
+      <div><div class="k">Verified clients</div><div class="v">${verifiedN} of ${m.known_clients.length}</div><div class="s">Tested, not just documented</div></div>
+      <div><div class="k">Last connection</div><div class="v">${last ? last.slice(0, 16).replace('T', ' ') : 'None yet'}</div><div class="s">${m.clients.length ? `${m.clients.length} agent(s) seen in the audit log` : 'Appears after a client calls a tool'}</div></div>
+      <div><div class="k">Default write access</div><div class="v">${ui.status(wr[0], wr[1])}</div><div class="s">${Object.keys(pol.agents).length} agent override(s) · ${keys.length} API key(s)</div></div>
+      <div><div class="k">Security</div><div class="v">${ui.status('ok', 'Restricted')}</div><div class="s">Loopback only · secrets never shared</div></div></div>
+     <h2>Security posture <span class="faint">what agents can and cannot do</span></h2>
+     <ul class="dim" style="margin:0;padding-left:18px;display:grid;gap:4px"><li>Agents read memories according to the permission policy. <b>Sensitive</b> memories are excluded unless an agent is explicitly allowed; <b>secret</b> memories are never shared.</li>
+      <li>Writes from agents with “propose” access wait in the <a href="#/inbox">Memory Inbox</a> for your approval; conflicting facts are never overwritten.</li>
+      <li>The HTTP transport listens on this computer only, checks Host and Origin, and needs a bearer token that is separate from this app's.</li>
+      <li>Every tool call is attributed and logged: see <a href="#/activity">Agent Activity</a>.</li></ul>
+     <h2>Recent activity <span class="faint"><a href="#/activity">All activity</a></span></h2>
+     ${m.recent.length ? h`<div class="tablewrap"><table><thead><tr><th>Time</th><th>Agent</th><th>Tool</th><th>Result</th></tr></thead><tbody>${m.recent.slice(0, 8).map((e) => h`<tr><td class="mono faint">${e.at.slice(0, 19).replace('T', ' ')}</td><td>${e.actor}</td><td class="mono">${e.action.replace(/^mcp\./, '')}</td><td>${ui.status(e.outcome === 'ok' ? 'ok' : e.outcome === 'proposed' ? 'info' : 'err', e.outcome)}</td></tr>`)}</tbody></table></div>` : ui.empty('No agent has called a tool yet. Set one up under Setup.', true)}`;
+  } else if (tab === 'agents') {
+    const seen = new Map(m.clients.map((c) => [c.agent, c]));
+    const rows = m.known_clients.map((k) => { const ev = seen.get(k.agent); const unavailable = k.transport === 'http' && !http.enabled;
+      const state = unavailable ? ['unavailable', 'warn', 'Unavailable'] : ev ? ['connected', 'ok', 'Connected'] : k.verified ? ['verified', 'info', 'Verified in tests'] : ['unverified', '', 'Not verified'];
+      return { k, ev, state, cap: pol.agents[k.agent] ?? pol.default }; });
+    const known = new Set(m.known_clients.map((k) => k.agent));
+    const extra = m.clients.filter((c) => !known.has(c.agent)).map((c) => ({ k: { name: c.agent, version: '—', transport: '—', evidence: 'Seen in the audit log' }, ev: c, state: ['connected', 'ok', 'Connected'], cap: pol.agents[c.agent] ?? pol.default }));
+    const groups = [['connected', 'Connected', 'Has called a tool (evidence in the audit log).'], ['verified', 'Verified', 'Tested here; no calls recorded recently.'], ['unverified', 'Not verified', 'Documented configuration only.'], ['unavailable', 'Unavailable', 'Needs a transport that is turned off.']];
+    const all = [...rows.filter((r) => !(r.ev && r.state[0] === 'connected' && extra.some((e) => e.k.name === r.k.agent))), ...extra];
+    body = h`${groups.map(([key, title, desc]) => { const rs = all.filter((r) => r.state[0] === key); if (!rs.length) return ''; return h`<h2>${title} <span class="faint">${desc}</span></h2><div class="tablewrap"><table class="fixed agents"><colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"><col class="c6"></colgroup><thead><tr><th>Agent</th><th>Client version</th><th>Transport</th><th>Status</th><th>Last seen</th><th>Permissions</th></tr></thead><tbody>
+      ${rs.map((r) => h`<tr><td><b>${r.k.name}</b><div class="hint" style="max-width:46ch">${r.ev ? `${r.ev.calls} call(s) in the recent log` : r.k.evidence}</div></td><td class="mono">${r.k.version}</td><td>${r.k.transport}</td><td>${ui.status(r.state[1], r.state[2])}</td><td class="mono faint">${r.ev?.last_seen ? r.ev.last_seen.slice(0, 16).replace('T', ' ') : '—'}</td><td>${ui.status(WRITE_LABEL[r.cap.write][0], r.cap.write)}</td></tr>`)}</tbody></table></div>`; })}
+      <p class="hint">“Connected” is shown only when the audit log contains calls from that agent. Transport of an active agent is not recorded in the log.</p>`;
+  } else if (tab === 'server') {
+    body = h`<h2>stdio <span class="faint">launched by each client as a subprocess</span></h2><div class="kv">
+      <div>Availability</div><div>${ui.status('ok', 'Available')} <span class="dim">${m.transports.stdio.note}</span></div>
+            <div>Authentication</div><div class="dim">None needed: runs as your user, with the agent name from <code>--agent</code>.</div>
+      <div>Launch</div><div>${ui.code('Command', [m.configs.node, m.configs.entry, '--vault', '<vault>', '--agent', '<name>'].join(' '), { wrap: true })}</div></div>
+     <h2>HTTP <span class="faint">Streamable HTTP at one endpoint</span></h2><div class="kv">
+      <div>Availability</div><div>${ui.status(http.enabled ? 'ok' : 'warn', http.enabled ? 'Enabled' : 'Disabled')} <span class="dim">while this app runs (or <code>brain mcp http</code>)</span></div>
+      <div>Endpoint</div><div class="mono-wrap">${http.url}</div>
+      <div>Authentication</div><div class="dim">Bearer token (separate from this app's). Optional <code>X-Brain-Agent</code> header names the agent.</div>
+      <div>Token</div><div class="row"><button id="mtok" type="button">Reveal token</button><span class="mono-wrap" id="mtokv"></span></div>
+      <div>Controls</div><div><button id="mhttp" type="button" class="${http.enabled ? 'danger' : 'primary'}">${http.enabled ? 'Disable HTTP transport' : 'Enable HTTP transport'}</button></div></div>
+     <div class="notice" style="margin-top:16px">Loopback only: the server refuses non-local Host and Origin headers, limits request size and rate, and disabling it closes the endpoint immediately.</div>`;
+  } else if (tab === 'permissions') {
+    const keyRows = keys.map((k) => capRow(k.agent, k.capability, h` <span class="faint">API key</span>`));
+    body = h`<h2>Access policy <span class="faint">who can do what</span></h2><div class="tablewrap"><table><thead><tr><th>Agent</th><th>Read</th><th>Create</th><th>Update</th><th>Delete</th><th>Sensitive</th><th>Secret</th><th>Writable projects</th></tr></thead><tbody>
+      ${capRow('Default (any agent)', pol.default)}${Object.entries(pol.agents).map(([n, c]) => capRow(n, c))}${keyRows}</tbody></table></div>
+     <h2>How approval works</h2><ul class="dim" style="margin:0;padding-left:18px;display:grid;gap:4px"><li><b>Proposal</b>: the agent's create/update requests are stored in the Memory Inbox; nothing changes until you approve.</li>
+      <li><b>Direct</b>: the agent writes immediately, attributed to it, in the projects listed.</li><li><b>Delete</b>: archive/unlink tools need explicit permission; files are archived, never erased.</li>
+      <li><b>Sensitive</b> memories are returned only if the agent is allowed <i>and</i> asks; <b>secret</b> memories are never returned to any agent.</li></ul>
+     ${ui.expand('Edit policy file', 'system/permissions.yaml · syncs with the vault', h`<textarea id="perm" aria-label="Agent permissions (YAML)" rows="14">${m.permissions}</textarea><div class="row"><button id="sp" class="primary" type="button">Save policy</button><span class="hint">Per agent: read, include_sensitive, write: none | propose | direct, delete, projects.</span></div>`)}`;
+  } else if (tab === 'setup') {
+    body = h`<p class="dim" style="margin-top:0">Pick your tool. Configurations use this vault and this Node installation. Only tools with a documented MCP configuration are listed.</p>${integrationGuides(m)}`;
+  } else body = h`<div id="integ">${ui.loading()}</div>`;
+  M(h`${header}${body}`);
+  if (tab === 'server') {
+    $('#mhttp').onclick = act(async () => { await api('/api/mcp/http', { method: 'POST', body: { enabled: !http.enabled } }); V.ai('server'); });
+    $('#mtok').onclick = act(async () => { const t = await api('/api/mcp/token'); $('#mtokv').textContent = t.token; $('#mtok').textContent = 'Copy'; $('#mtok').onclick = () => navigator.clipboard?.writeText(t.token).then(() => toast('Copied')); });
+  }
+  if (tab === 'permissions') $('#sp').onclick = act(async () => { await api('/api/permissions', { method: 'PUT', body: { text: $('#perm').value } }); toast('Policy saved'); V.ai('permissions'); });
+  if (tab === 'api') { const integ = $('#integ');
   const renderInteg = async () => {
     const [keys, au] = await Promise.all([api('/api/keys'), api('/api/automations')]);
     integ.innerHTML = h`<h2>Integration API keys <span class="faint">scoped access to /v1 for scripts, SDKs and plugins</span></h2>
@@ -454,23 +630,37 @@ V.ai = async () => {
      <h2>Recent runs</h2>${au.history.slice(0, 8).map((r) => h`<div class="${r.ok ? '' : 'err'}"><span class="mono">${r.at.slice(11, 19)}</span> ${r.automation || 'manual'} → ${r.action} ${r.ok ? 'ok' : 'failed'} (${r.ms} ms)</div>`)}${au.history.length ? '' : raw('<div class="empty">Nothing has run in this session.</div>')}`;
     $('#kcreate').onclick = act(async () => { const r = await api('/api/keys', { method: 'POST', body: { name: $('#kname').value.trim(), write: $('#kwrite').value, projects: $('#kproj').value.split(',').map((x) => x.trim()).filter(Boolean) } });
       await renderInteg(); $('#knew').innerHTML = h`<div class="card"><b>Copy this key now — it is shown once.</b><div class="mono" style="word-break:break-all;margin:6px 0">${r.key}</div><button class="cp2">Copy</button></div>`; $('#knew .cp2').onclick = () => navigator.clipboard?.writeText(r.key).then(() => toast('Copied')); });
-    integ.querySelectorAll('[data-krev]').forEach((b) => (b.onclick = act(async () => { if (!confirm('Revoke this key? Integrations using it stop working.')) return; await api(`/api/keys/${b.dataset.krev}/revoke`, { method: 'POST' }); renderInteg(); })));
+    integ.querySelectorAll('[data-krev]').forEach((b) => (b.onclick = act(async () => { if (!await ui.ask('Revoke this key? Integrations using it stop working.')) return; await api(`/api/keys/${b.dataset.krev}/revoke`, { method: 'POST' }); renderInteg(); })));
     integ.querySelectorAll('[data-arun]').forEach((b) => (b.onclick = act(async () => { b.disabled = true; const r = await api('/api/automations/run', { method: 'POST', body: { action: b.dataset.arun, name: b.dataset.aname } }); toast(`${r.action}: ${r.ok ? 'done' : 'failed'}`, !r.ok); renderInteg(); })));
   };
-  await renderInteg();
+    await renderInteg(); }
 };
-
+V.activity = async () => {
+  const rows = await api('/api/audit?limit=500');
+  const actors = [...new Set(rows.map((r) => r.actor))].sort(), results = ['ok', 'proposed', 'denied', 'error'];
+  M(h`<h1>Agent activity <span class="sub">Every tool call and change recorded in the audit log, newest first. Nothing here is inferred.</span>
+    <select id="fa" aria-label="Filter by agent"><option value="">All agents</option>${actors.map((a) => h`<option>${a}</option>`)}</select>
+    <select id="fr" aria-label="Filter by result"><option value="">All results</option>${results.map((a) => h`<option>${a}</option>`)}</select></h1><div id="al"></div>`);
+  const draw = () => {
+    const fa = $('#fa').value, fr = $('#fr').value, list = rows.filter((r) => (!fa || r.actor === fa) && (!fr || r.outcome === fr)).slice().reverse().slice(0, 300);
+    $('#al').innerHTML = list.length ? String(h`<div class="tablewrap"><table><thead><tr><th>Time</th><th>Agent</th><th>Action</th><th>Target</th><th>Result</th><th>Detail</th></tr></thead><tbody>${list.map((e) => h`<tr><td class="mono faint" style="white-space:nowrap">${e.at.slice(0, 19).replace('T', ' ')}</td><td>${e.actor}</td><td class="mono-wrap">${e.action}</td><td class="mono-wrap dim">${e.target ?? ''}</td>
+      <td>${ui.status(e.outcome === 'ok' ? 'ok' : e.outcome === 'proposed' ? 'info' : 'err', e.outcome)}</td><td class="dim">${e.detail ?? ''}</td></tr>`)}</tbody></table></div>`) : String(ui.empty(rows.length ? 'No entries match these filters.' : 'No activity recorded yet. It appears when agents call tools or you change settings.', true));
+  };
+  $('#fa').onchange = draw; $('#fr').onchange = draw; draw();
+};
 V.settings = async () => {
   const s = await api('/api/settings');
   let th = 'system', ac = 'mint'; try { th = localStorage.getItem('brain-theme') || 'system'; ac = localStorage.getItem('brain-accent') || 'mint'; } catch { /* storage blocked */ }
-  M(h`<h1>Settings</h1><h2>Appearance <span class="faint">this browser only</span></h2><div class="row">
-    <label>Theme <select id="theme">${['system', 'light', 'dark'].map((t) => h`<option value="${t}" ${t === th ? 'selected' : ''}>${t[0].toUpperCase() + t.slice(1)}</option>`)}</select></label>
-    <label>Accent <select id="accent">${Object.keys(ACCENTS).map((t) => h`<option value="${t}" ${t === ac ? 'selected' : ''}>${t[0].toUpperCase() + t.slice(1)}</option>`)}</select></label></div>
-   <div class="cols"><div><h2>Vault settings <span class="faint">system/settings.yaml (synced)</span></h2><textarea id="vs" aria-label="Vault settings (YAML)" rows="26">${s.raw}</textarea><button id="sv">Save</button></div>
-   <div><h2>This device <span class="faint">~/.brainos/device.yaml (not synced)</span></h2><pre class="fm">${JSON.stringify(s.device, null, 2)}</pre>
-   <div id="models"></div>
-   <h2>Effective context presets</h2><table><tr><th>Preset</th><th>Budget</th><th>Tier</th><th>Mem</th><th>Chunks</th><th>Manuals</th><th>Hist</th><th>Hops</th></tr>${Object.entries(s.vault.context.presets).map(([k, p]) => h`<tr><td>${k}<div class="faint">${p.description || ''}</div></td><td>${p.budget}</td><td>T${p.maxTier}</td><td>${p.maxNeurons ?? ''}</td><td>${p.maxChunks ?? ''}</td><td>${p.maxManuals ?? ''}</td><td>${p.maxHistory ?? ''}</td><td>${p.graphDepth ?? ''}</td></tr>`)}</table>
-   <h2>Ranking weights</h2><div class="kv">${Object.entries(s.vault.ranking).map(([k, v]) => h`<div>${k}</div><div class="mono">${v}</div>`)}</div></div></div>`);
+  M(h`<h1>Settings <span class="sub">Appearance, search models, context presets and vault configuration.</span></h1>
+   <h2>Appearance <span class="faint">this browser only</span></h2><div class="row">
+    <label class="f">Theme<select id="theme">${['system', 'light', 'dark'].map((t) => h`<option value="${t}" ${t === th ? 'selected' : ''}>${t[0].toUpperCase() + t.slice(1)}</option>`)}</select></label>
+    <label class="f">Accent<select id="accent">${Object.keys(ACCENTS).map((t) => h`<option value="${t}" ${t === ac ? 'selected' : ''}>${t[0].toUpperCase() + t.slice(1)}</option>`)}</select></label></div>
+   <div id="models" class="section"></div>
+   <h2>Context presets <span class="faint">how much context agents receive per request</span></h2><div class="tablewrap"><table><tr><th>Preset</th><th>Budget</th><th>Tier</th><th>Mem</th><th>Chunks</th><th>Manuals</th><th>Hist</th><th>Hops</th></tr>${Object.entries(s.vault.context.presets).map(([k, p]) => h`<tr><td>${k}<div class="faint">${p.description || ''}</div></td><td>${p.budget}</td><td>T${p.maxTier}</td><td>${p.maxNeurons ?? ''}</td><td>${p.maxChunks ?? ''}</td><td>${p.maxManuals ?? ''}</td><td>${p.maxHistory ?? ''}</td><td>${p.graphDepth ?? ''}</td></tr>`)}</table></div>
+   <h2>Ranking weights <span class="faint">search scoring</span></h2><div class="kv">${Object.entries(s.vault.ranking).map(([k, v]) => h`<div>${k}</div><div class="mono">${v}</div>`)}</div>
+   <h2>Configuration files</h2>
+   ${ui.expand('Vault settings', 'system/settings.yaml · synced with the vault', h`<textarea id="vs" aria-label="Vault settings (YAML)" rows="22">${s.raw}</textarea><div class="row"><button id="sv" class="primary" type="button">Save settings</button><span class="hint">Presets, ranking and limits. Invalid YAML is rejected.</span></div>`)}
+   ${ui.expand('This device', '~/.brainos/device.yaml · not synced', ui.code('device.yaml (as JSON)', JSON.stringify(s.device, null, 2)))}`);
   $('#sv').onclick = act(async () => { const r = await api('/api/settings', { method: 'PUT', body: { text: $('#vs').value } }); toast(r.note); });
   const setAp = (k, v) => { try { localStorage.setItem(k, v); } catch { /* storage blocked: applies until reload */ } applyAppearance(); };
   $('#theme').onchange = (e) => setAp('brain-theme', e.target.value);

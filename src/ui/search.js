@@ -14,7 +14,6 @@
     const act = (fn) => async (...a) => { try { await fn(...a); } catch (e) { if (e.message !== 'stale' && !destroyed) toast(e.message, true); } };
 
     host.innerHTML = `
-    <h1 class="vh">Search and context</h1>
     <div class="s-wrap">
       <div class="s-bar">
         <input id="sq" class="searchbox" placeholder='Search or describe a task — try: project:atlas type:decision "exact phrase" retr* -exclude' aria-label="Search query" autocomplete="off">
@@ -133,7 +132,7 @@
       side.querySelector('#caddb').onclick = act(async () => { const r = side.querySelector('#cadd').value.trim(); if (!r) return; ctxReq.include = [...new Set([...(ctxReq.include || []), r])]; await buildContext(); });
       side.querySelector('#ccopy').onclick = () => navigator.clipboard?.writeText(p.text).then(() => toast('Context copied'), () => toast('Copy failed', true));
       side.querySelector('#csave').onclick = act(async () => {
-        const name = prompt('Preset name (lowercase, e.g. my-engineering)'); if (!name) return;
+        const name = await ui.askText('Preset name (lowercase, e.g. my-engineering)'); if (!name) return;
         const pr = presets[p.preset] || {};
         await api('/api/context/presets', { method: 'PUT', body: { name, preset: { ...pr, budget: p.budget, maxTier: p.maxTier, ...p.limits, exclude: ctxReq.excludeCategories, description: `Saved from preview (${p.preset})` } } });
         toast(`Preset “${name}” saved to vault settings`);
@@ -144,7 +143,7 @@
     $('#sctx').onclick = act(async () => { ctxReq = baseReq(); await buildContext(); });
     $('#ssave').onclick = act(async () => {
       const q = $('#sq').value.trim(); if (!q) return;
-      const name = prompt('Name for this saved search', q.slice(0, 30)); if (!name) return;
+      const name = await ui.askText('Name for this saved search', q.slice(0, 30)); if (!name) return;
       ui.saved = [...(ui.saved || []), { name, q, mode: $('#smode').value, project: $('#sproj').value, kind: $('#skind').value }];
       ui = await api('/api/ui-state', { method: 'PUT', body: { saved: ui.saved } }); chips();
     });

@@ -10,7 +10,8 @@ import { syncStatus, findConflicts, resolveConflict, lineDiff, type Resolution }
 import { manualFreshness } from '../projects/manuals.ts';
 import { createHandoff } from '../projects/handoff.ts';
 import { resume, interruptedSessions } from '../projects/resume.ts';
-import { mcpConfigs } from '../mcp/config.ts';
+import { mcpConfigs, KNOWN_CLIENTS } from '../mcp/config.ts';
+import { loadCapability } from '../security/permissions.ts';
 import { TOOL_NAMES } from '../mcp/server.ts';
 import { parseFrontmatter } from '../core/frontmatter.ts';
 import { backup } from '../backup/backup.ts';
@@ -117,7 +118,12 @@ export async function startApi(brain: Brain, opts: { port?: number; host?: strin
   on('GET', '/api/presets', () => brain.context.presets());
   on('GET', '/api/neurons', (q) => brain.neurons.list({ type: q.get('type') || undefined, project: q.get('project') || undefined, status: q.get('status') || undefined, limit: Number(q.get('limit') ?? 100) }));
   on('POST', '/api/neurons', (_q, b) => brain.neurons.create(b, USER));
-  on('GET', '/api/neuron/([\\w]+)', (_q, _b, m) => ({ ...brain.neurons.get(m[1]), edges: brain.graph.edgesOf(m[1]), history: brain.neurons.history(m[1]) }));
+  on('GET', '/api/neuron/([\\w]+)', (_q, _b, m) => {
+    const edges = brain.graph.edgesOf(m[1]);
+    const ids = [...new Set(edges.map((e: any) => (e.src === m[1] ? (e.dst_ref ?? e.dst) : e.src)))];
+    const titles = Object.fromEntries(ids.map((i) => [i, (brain.db.prepare('SELECT title FROM neurons WHERE id = ?').get(i) as any)?.title]).filter(([, t]) => t));
+    return { ...brain.neurons.get(m[1]), edges, titles, history: brain.neurons.history(m[1]) };
+  });
   on('PATCH', '/api/neuron/([\\w]+)', (_q, b, m) => brain.neurons.update(m[1], b.patch ?? {}, USER, b.expected_updated));
   on('DELETE', '/api/neuron/([\\w]+)', (_q, _b, m) => ({ archived_to: brain.neurons.archive(m[1]) }));
   on('GET', '/api/neuron/([\\w]+)/version/([\\w-]+)', (_q, _b, m) => ({ text: brain.neurons.readVersion(m[1], m[2]) }));
@@ -225,7 +231,8 @@ export async function startApi(brain: Brain, opts: { port?: number; host?: strin
     return { tools: TOOL_NAMES.map((t) => ({ name: t, kind: t === 'memory_archive' || t === 'memory_unlink' ? 'destructive' : write.has(t) ? 'write' : 'read' })),
       transports: { stdio: { entry: mcpConfigs(brain.vault.root).entry, note: 'launched by each client; works without the app running' }, http: { url: `http://127.0.0.1:${port}/mcp`, enabled: deviceConfig().mcp?.http_enabled !== false } },
       configs: mcpConfigs(brain.vault.root, { httpUrl: `http://127.0.0.1:${port}/mcp` }), clients, recent: recent.slice(0, 40),
-      permissions: brain.vault.read('system/permissions.yaml'), note: 'Clients appear here only after they have actually called a tool.' };
+      permissions: brain.vault.read('system/permissions.yaml'), note: 'Clients appear here only after they have actually called a tool.',
+      known_clients: KNOWN_CLIENTS, policy: (() => { const f: any = (() => { try { return yamlParse(brain.vault.read('system/permissions.yaml')) ?? {}; } catch { return {}; } })(); const names = Object.keys(f.agents ?? {}); return { default: loadCapability(brain.vault.root, '\u0000'), agents: Object.fromEntries(names.map((n) => [n, loadCapability(brain.vault.root, n)])) }; })() };
   });
   on('POST', '/api/mcp/http', (_q, b) => { const cfg = deviceConfig(); cfg.mcp = { ...(cfg.mcp ?? {}), http_enabled: !!b.enabled }; saveDeviceConfig(cfg); brain.audit.log({ actor: 'user', action: 'mcp.http.' + (b.enabled ? 'enable' : 'disable'), outcome: 'ok' }); return { enabled: !!b.enabled }; });
   on('GET', '/api/mcp/token', () => ({ token: mcpToken() }));

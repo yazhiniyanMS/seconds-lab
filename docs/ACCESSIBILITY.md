@@ -28,3 +28,9 @@ Not yet done / known gaps:
 * No screen-reader description of graph *structure* beyond the selected node's relationships (the detail panel and list view cover it).
 * No high-contrast theme or reduced-motion setting (non-force layouts already avoid continuous motion).
 * Not tested with VoiceOver/NVDA end-to-end.
+
+## Interface restructure notes
+* Sidebar links are real anchors with `title` tooltips when collapsed; the active item is marked `aria-current="page"`.
+* Dialogs use `<dialog>` (focus trap, Esc closes, focus returns); unsaved-changes prompts use the same dialog.
+* Tabs, expandable panels and code blocks are keyboard reachable; code blocks scroll internally and never widen the page.
+* Layouts were audited for horizontal overflow at 1280, 1440 and 1920 px widths on all 21 routes.

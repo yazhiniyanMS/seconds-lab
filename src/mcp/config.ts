@@ -17,6 +17,18 @@ export const UNVERIFIED_CLIENTS: Record<string, string> = {
   'claude-desktop': 'not installed/tested here', cursor: 'not installed', vscode: 'not tested',
 };
 
+/** Structured view of known clients for the UI. `verified` = actually exercised (evidence says how); nothing is claimed beyond that. */
+export interface KnownClient { id: string; agent: string; name: string; version: string; transport: 'stdio' | 'http' | 'stdio / http'; verified: boolean; evidence: string }
+export const KNOWN_CLIENTS: KnownClient[] = [
+  { id: 'codex', agent: 'codex', name: 'Codex CLI', version: '0.172.0', transport: 'stdio', verified: true, evidence: VERIFIED_CLIENTS['codex-stdio'] },
+  { id: 'sdk-stdio', agent: 'mcp-sdk', name: 'MCP TypeScript SDK client', version: '1.32.2', transport: 'stdio', verified: true, evidence: VERIFIED_CLIENTS['mcp-sdk-stdio'] },
+  { id: 'sdk-http', agent: 'mcp-sdk', name: 'MCP TypeScript SDK client', version: '1.32.2', transport: 'http', verified: true, evidence: VERIFIED_CLIENTS['mcp-sdk-http'] },
+  { id: 'claude-code', agent: 'claude-code', name: 'Claude Code', version: '2.1.329', transport: 'stdio / http', verified: false, evidence: UNVERIFIED_CLIENTS['claude-code'] },
+  { id: 'claude-desktop', agent: 'claude-desktop', name: 'Claude Desktop', version: '—', transport: 'stdio', verified: false, evidence: UNVERIFIED_CLIENTS['claude-desktop'] },
+  { id: 'cursor', agent: 'cursor', name: 'Cursor', version: '—', transport: 'stdio', verified: false, evidence: UNVERIFIED_CLIENTS.cursor },
+  { id: 'vscode', agent: 'vscode', name: 'VS Code', version: '—', transport: 'stdio', verified: false, evidence: UNVERIFIED_CLIENTS.vscode },
+];
+
 export function mcpConfigs(vaultRoot: string, opts: { httpUrl?: string; token?: string } = {}) {
   const entry = resolve(fileURLToPath(new URL(import.meta.url.endsWith('.ts') ? './stdio.ts' : './stdio.js', import.meta.url)));
   const node = process.execPath;
