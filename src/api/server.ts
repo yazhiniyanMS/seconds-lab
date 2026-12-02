@@ -27,6 +27,8 @@ import { validateRel } from '../neurons/schema.ts';
 import { discoverModels, MODEL_PROFILES } from '../search/embeddings.ts';
 import { loadUiState, saveUiState } from '../vault/uistate.ts';
 import { CATEGORIES } from '../context/context.ts';
+import { listProviders, saveProvider, removeProvider, setDefaults, getProvider, testProvider, listModels } from '../ai/providers.ts';
+import { ask as aiAsk, proposeFromText } from '../ai/assistant.ts';
 import { KINDS, createRecord, listRecords, detail as recordDetail, updateRecord, addLog, setDone, archiveRecord, type Kind } from '../records/records.ts';
 import { previewImport, commitImport } from '../inbox/import.ts';
 import { importRepo, reindexProject, removeProject, codeSummary } from '../projects/lifecycle.ts';
@@ -120,6 +122,18 @@ export async function startApi(brain: Brain, opts: { port?: number; host?: strin
   on('GET', '/api/presets', () => brain.context.presets());
   on('GET', '/api/neurons', (q) => brain.neurons.list({ type: q.get('type') || undefined, project: q.get('project') || undefined, status: q.get('status') || undefined, limit: Number(q.get('limit') ?? 100) }));
   on('POST', '/api/neurons', (_q, b) => brain.neurons.create(b, USER));
+  // AI providers and assistant (src/ai). API keys are write-only: no endpoint ever returns one.
+  const aiRuns = new Map<string, AbortController>();
+  const runAi = async <T,>(id: unknown, f: (signal: AbortSignal) => Promise<T>): Promise<T> => { const ctl = new AbortController(), rid = typeof id === 'string' ? id : ''; if (rid) aiRuns.set(rid, ctl); try { return await f(ctl.signal); } finally { if (rid) aiRuns.delete(rid); } };
+  on('GET', '/api/ai/providers', () => listProviders());
+  on('POST', '/api/ai/providers', (_q, b) => saveProvider(b ?? {}));
+  on('DELETE', '/api/ai/providers/(prov_[a-z0-9]+)', (_q, _b, m) => { removeProvider(m[1]); return { ok: true }; });
+  on('POST', '/api/ai/providers/(prov_[a-z0-9]+)/test', async (_q, _b, m) => testProvider(getProvider(m[1])));
+  on('GET', '/api/ai/providers/(prov_[a-z0-9]+)/models', async (_q, _b, m) => ({ models: await listModels(getProvider(m[1])) }));
+  on('PUT', '/api/ai/defaults', (_q, b) => setDefaults(b ?? {}));
+  on('POST', '/api/ai/ask', (_q, b) => runAi(b?.request_id, (signal) => aiAsk(brain, { ...b, signal })));
+  on('POST', '/api/ai/propose', (_q, b) => runAi(b?.request_id, (signal) => proposeFromText(brain, { ...b, signal })));
+  on('POST', '/api/ai/cancel', (_q, b) => { const c = aiRuns.get(String(b?.request_id ?? '')); c?.abort(); return { cancelled: !!c }; });
   // Personal records (goals, milestones, people, health, learning, research): see src/records/records.ts.
   const kindOk = (k: string): Kind => { if (!(KINDS as readonly string[]).includes(k)) throw new BrainError('VALIDATION', `kind must be one of ${KINDS.join(', ')}`); return k as Kind; };
   on('GET', '/api/records', (q) => listRecords(brain, kindOk(q.get('kind') ?? ''), { status: q.get('status') || undefined, q: q.get('q') || undefined, project: q.get('project') || undefined }));
@@ -369,7 +383,7 @@ export async function startApi(brain: Brain, opts: { port?: number; host?: strin
       send(404, { error: 'NOT_FOUND' });
     } catch (e) {
       const be = e instanceof BrainError ? e : null;
-      const code = be ? ({ NOT_FOUND: 404, PERMISSION_DENIED: 403, UNKNOWN_TOOL: 404, TOOL_ERROR: 400, CONFLICT: 409, VALIDATION: 400, PATH_TRAVERSAL: 400, INVALID_PATH: 400, EXISTS: 409, TARGET_EXISTS: 409 } as Record<string, number>)[be.code] ?? 400 : e instanceof SyntaxError ? 400 : 500;
+      const code = be ? ({ NOT_FOUND: 404, PERMISSION_DENIED: 403, UNKNOWN_TOOL: 404, TOOL_ERROR: 400, CONFLICT: 409, VALIDATION: 400, PATH_TRAVERSAL: 400, INVALID_PATH: 400, EXISTS: 409, TARGET_EXISTS: 409, AI_CONSENT: 403, AI_AUTH: 502, AI_UNREACHABLE: 502, AI_ERROR: 502, AI_RATE_LIMIT: 429, AI_TIMEOUT: 504, AI_BAD_OUTPUT: 502 } as Record<string, number>)[be.code] ?? 400 : e instanceof SyntaxError ? 400 : 500;
       send(code, { error: be?.code ?? (code === 400 ? 'BAD_REQUEST' : 'INTERNAL'), message: (e as Error).message });
     }
   });
