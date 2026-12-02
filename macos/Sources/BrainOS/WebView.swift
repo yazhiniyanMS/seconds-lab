@@ -12,6 +12,7 @@ struct BrainWebView: NSViewRepresentable {
     func makeNSView(context: Context) -> WKWebView {
         let cfg = WKWebViewConfiguration()
         cfg.websiteDataStore = .nonPersistent() // the session token lives in the page only; nothing cached on disk
+        cfg.applicationNameForUserAgent = "BrainOSMac"
         let v = WKWebView(frame: .zero, configuration: cfg)
         v.navigationDelegate = context.coordinator
         v.uiDelegate = context.coordinator
@@ -66,5 +67,30 @@ final class Router: ObservableObject {
     weak var web: WKWebView?
     func go(_ hash: String) { web?.evaluateJavaScript("location.hash = '\(hash)'") }
     func reload() { web?.reload() }
-    func find() { web?.evaluateJavaScript("location.hash = '#/search'; setTimeout(() => document.querySelector('#main input')?.focus(), 300)") }
+    func find() { web?.evaluateJavaScript("window.spotlight && window.spotlight.open()") }
+}
+
+/// Makes the window chrome native-looking: transparent unified title bar with the page drawn underneath (the web
+/// toolbar reserves space for the traffic lights), plus a drag strip so the window can be moved from the toolbar.
+struct WindowChrome: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSView {
+        let v = NSView()
+        DispatchQueue.main.async {
+            guard let w = v.window else { return }
+            w.titlebarAppearsTransparent = true
+            w.titleVisibility = .hidden
+            w.styleMask.insert(.fullSizeContentView)
+            w.isMovableByWindowBackground = false
+        }
+        return v
+    }
+    func updateNSView(_ v: NSView, context: Context) {}
+}
+final class DragView: NSView {
+    override var mouseDownCanMoveWindow: Bool { true }
+    override func mouseDown(with e: NSEvent) { if e.clickCount == 2 { window?.performZoom(nil) } else { super.mouseDown(with: e) } }
+}
+struct DragStrip: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSView { DragView() }
+    func updateNSView(_ v: NSView, context: Context) {}
 }

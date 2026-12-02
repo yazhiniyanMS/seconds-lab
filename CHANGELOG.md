@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased — macOS design language (second redesign)
+* Native window chrome: transparent unified title bar, page drawn under it, drag regions, traffic-light safe area.
+* Apple-style tokens (graphite/mint, light + dark), system font stack, 24px titles, hairline separators, soft elevation only
+  for floating surfaces. Segmented tabs, native-style selects, 28px controls, focus rings, reduced-motion support.
+* Shell: Finder-style sidebar, 52px toolbar (sidebar toggle, back/forward, title, page actions, search, inspector toggle).
+* Spotlight overlay: ⌘K search + commands (⌘⇧P command mode, ⌘F in the app): memories, documents, projects, people, tasks, sessions.
+* Editor: title-first writing surface with a collapsible inspector; advanced metadata under “More options”.
+* Projects: tabbed workspace (Overview, Tasks, Sessions, Decisions, Manuals, Code, Documents). AI Connections tabs renamed
+  (Overview, Agents, Server, Permissions, Setup, API access). Go menu: ⌘7 AI Connections, ⌘8 Settings.
+
 ## Unreleased — Interface restructure and visual redesign
 * Grouped, collapsible sidebar (Workspace / Personal / Engineering / System; real screens only; tooltips when collapsed).
 * One design system (`src/ui/app.css`, `src/ui/ui.js`): solid graphite/mint tokens, no gradients/glow/blur, shared page

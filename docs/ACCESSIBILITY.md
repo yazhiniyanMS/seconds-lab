@@ -34,3 +34,8 @@ Not yet done / known gaps:
 * Dialogs use `<dialog>` (focus trap, Esc closes, focus returns); unsaved-changes prompts use the same dialog.
 * Tabs, expandable panels and code blocks are keyboard reachable; code blocks scroll internally and never widen the page.
 * Layouts were audited for horizontal overflow at 1280, 1440 and 1920 px widths on all 21 routes.
+
+## macOS redesign notes
+* Spotlight is a modal `role="dialog"` with a combobox input and listbox results; ↑/↓/Enter/Esc; focus returns on close.
+* Toolbar controls have labels/tooltips; the inspector toggle exposes `aria-pressed`. Reduced motion disables all transitions.
+* Light-mode muted text is #6E6E73 (≥ 4.5:1 on white), a deliberate deviation from the #8E8E93 in the design brief.

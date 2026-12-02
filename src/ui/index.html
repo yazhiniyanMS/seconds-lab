@@ -5,7 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BrainOS</title>
 <link rel="stylesheet" href="/ui/app.css">
+<script>if (/BrainOSMac/.test(navigator.userAgent)) document.documentElement.classList.add("native");</script>
 <script src="/ui/ui.js"></script>
+<script src="/ui/spotlight.js"></script>
 <link rel="stylesheet" href="/ui/graph.css">
 <script src="/ui/graph-core.js"></script>
 <script src="/ui/graph.js"></script>
@@ -16,8 +18,12 @@
 <div id="app">
   <a class="skip" href="#main">Skip to content</a>
   <nav id="nav" aria-label="Sections"></nav>
-  <main id="main" tabindex="-1"><div class="empty">Loading…</div></main>
+  <div id="stage">
+    <header id="toolbar" role="toolbar" aria-label="Toolbar"></header>
+    <main id="main" tabindex="-1"><div class="empty">Loading…</div></main>
+  </div>
 </div>
+<div id="spot" hidden role="dialog" aria-modal="true" aria-label="Search and commands"></div>
 <script>
 'use strict';
 // ---- auth: token arrives in the URL fragment once, then lives in sessionStorage ----
@@ -127,7 +133,7 @@ V.overview = async () => {
   counts = { inbox: o.inbox.length || '', health: o.health.total || '', projects: o.projects.length || '', sync: o.sync.conflicts || '' }; nav('overview');
   const empty = !o.recent.length && !o.projects.length, short = (p) => String(p).replace(/^\/(Users|home)\/[^/]+/, '~');
   const li = (tag, main, sec, meta) => h`<div class="li">${tag ? h`<span class="tag">${tag}</span>` : ''}<span class="grow">${main}${sec ? h`<span class="sec">${sec}</span>` : ''}</span>${meta ? h`<span class="meta">${meta}</span>` : ''}</div>`;
-  M(h`<h1>Overview <span class="sub">${o.sync.name || 'Vault'} · ${short(o.sync.vault)}</span>${td && !empty ? h`<button id="wrev" type="button">Weekly review</button>` : ''}<a class="btn" href="#/new">New memory</a></h1>
+  M(h`<h1>Overview <span class="sub">${o.sync.name || 'Your vault'} · knowledge and work at a glance</span>${td && !empty ? h`<button id="wrev" type="button">Weekly review</button>` : ''}<a class="btn" href="#/new">New memory</a></h1>
   ${empty ? h`<section class="panel section" aria-labelledby="welcome"><h2 id="welcome" style="border:0;margin:0 0 8px;padding:0">Welcome to BrainOS</h2>
     <p style="margin-top:0">Your vault is a plain folder of Markdown files at <span class="mono-wrap">${o.sync.vault}</span>. Everything stays on this device unless you set up sync.</p>
     <ol class="steps"><li><a href="#/new">Add your first memory</a> — a decision, a preference, a fact about a person or project.</li>
@@ -136,7 +142,6 @@ V.overview = async () => {
     <li><a href="#/ai">Connect an AI assistant</a> (Claude Code, Codex, …) so it can read and propose memories over MCP.</li>
     <li>Optional: <a href="#/sync">sync your devices</a> end-to-end encrypted, and keep backups with <span class="mono">brain backup</span>.</li></ol>
     <p class="dim" style="margin-bottom:0">Want to look around first? Run <span class="mono">brain init ~/BrainDemo --example</span> for a vault with fictional sample data.</p></section>` : ''}
-  <input class="searchbox" id="q" aria-label="Search" placeholder="Search memories, manuals, projects…" style="margin-bottom:24px">
   ${td && !empty ? h`<div class="lead section">
     <div><h2>Next actions <span class="faint">${td.date} · from handoffs, blockers and tasks</span></h2>${td.next_actions.length ? td.next_actions.slice(0, 6).map((n) => li(n.project, n.action, n.reason)) : ui.empty('No next actions recorded. Add tasks or a session handoff to a project.')}</div>
     <div><h2>Needs attention</h2>
@@ -151,9 +156,8 @@ V.overview = async () => {
     <h2>Current goals</h2>${o.goals.length ? o.goals.map((g) => li(g.project || '', h`<a data-neuron="${g.id}">${g.title}</a>`)) : ui.empty('No active goals.')}
     <h2>Recent sessions</h2>${o.sessions.length ? o.sessions.map((s) => li('', h`<a data-path="${s.path}">${s.title}</a>`, s.agent || '', day(s.date))) : ui.empty('No handoffs yet.')}
     <h2>Brain health</h2><div class="kv"><div>Findings</div><div class="${o.health.errors ? 'err' : o.health.total ? 'warn' : 'ok'}">${o.health.total} (${o.health.errors} errors) <a href="#/health">review</a></div>
-      <div>Sync</div><div class="${o.sync.conflicts ? 'err' : 'ok'}">${o.sync.sync_tool} · ${o.sync.conflicts} conflict(s)</div><div>Last index</div><div class="mono">${(o.sync.last_scan || '').slice(0, 19).replace('T', ' ')}</div></div></div>
+      <div>Sync</div><div class="${o.sync.conflicts ? 'err' : 'ok'}">${o.sync.sync_tool} · ${o.sync.conflicts} conflict(s)</div><div>Vault</div><div class="mono-wrap">${short(o.sync.vault)}</div><div>Last index</div><div class="mono">${(o.sync.last_scan || '').slice(0, 19).replace('T', ' ')}</div></div></div>
   </div>`);
-  $('#q').onkeydown = (e) => { if (e.key === 'Enter') go('search', e.target.value); };
   if ($('#wrev')) $('#wrev').onclick = act(async () => { const r = await api('/api/review/weekly', { method: 'POST' }); toast(r.written ? `Wrote ${r.path}` : r.edited ? 'You edited this week\'s review; left unchanged' : 'Not written'); go('vault', r.path); });
 };
 
@@ -258,11 +262,13 @@ V.new = async () => {
    <aside class="editor-side" aria-label="Metadata">
     <div class="group"><h3>Context</h3>
      <label class="f">Project<select id="np"><option value="">None</option>${ps.map((p) => h`<option value="${p.slug}">${p.name}</option>`)}</select></label>
-     <label class="f">Source<input id="nsrc" maxlength="300" placeholder="Where this came from (optional)"></label></div>
+     </div>
     <div class="group"><h3>Weight</h3>
      <div class="f">Importance<div class="seg" id="imp" role="radiogroup" aria-label="Importance">${[1, 2, 3, 4, 5].map((i) => h`<button type="button" role="radio" data-i="${i}" class="${i === 3 ? 'on' : ''}" aria-checked="${i === 3}">${i}</button>`)}</div></div>
+     <details class="adv"><summary>More options</summary><div class="stack">
+     <label class="f">Source<input id="nsrc" maxlength="300" placeholder="Where this came from (optional)"></label>
      <label class="f">Confidence<select id="ncf"><option value="1">1.0 · certain</option><option value="0.9">0.9 · very likely</option><option value="0.8" selected>0.8 · likely</option><option value="0.7">0.7 · plausible</option><option value="0.5">0.5 · uncertain</option><option value="0.3">0.3 · guess</option></select></label>
-     <label class="f">Privacy<select id="npv"><option value="normal" selected>Normal</option><option value="public">Public</option><option value="sensitive">Sensitive (hidden from agents by default)</option><option value="secret">Secret (never shared with agents)</option></select></label></div>
+     <label class="f">Privacy<select id="npv"><option value="normal" selected>Normal</option><option value="public">Public</option><option value="sensitive">Sensitive (hidden from agents by default)</option><option value="secret">Secret (never shared with agents)</option></select></label></div></details></div>
     <div class="group"><h3>Relationships</h3>
      <div id="rels" class="stack" style="gap:4px"></div>
      <div class="row" style="flex-wrap:nowrap"><select id="nrel" aria-label="Relationship type" style="width:112px">${rels.map((r) => h`<option>${r}</option>`)}</select><input id="nrt" aria-label="Linked memory" placeholder="Find a memory…" style="flex:1"></div>
@@ -363,6 +369,25 @@ V.vault = async (path) => {
   $('#arc').onclick = act(async () => { if (!await ui.ask('Move this file to archive/deleted?')) return; await api('/api/file/archive', { method: 'POST', body: { path } }); go('vault'); });
 };
 
+// Project workspace: group the project page's sections into tabs (nodes are moved, so every handler stays bound).
+function tabifyProject() {
+  const page = $('#main .page'), cols = page?.querySelector('.cols'); if (!cols) return;
+  const MAP = [[/^Status|^Current state|^Git|^Danger/, 'overview', 'Overview'], [/^Tasks/, 'tasks', 'Tasks'], [/^Sessions/, 'sessions', 'Sessions'], [/^Decisions/, 'decisions', 'Decisions'], [/^Manuals/, 'manuals', 'Manuals'], [/^Code/, 'code', 'Code']];
+  const panes = new Map(); let cur = null;
+  const nodes = [...cols.querySelectorAll(':scope > div > *'), ...page.querySelectorAll(':scope > div:not(.cols):not(.page-head) > *')];
+  for (const n of nodes) {
+    if (n.tagName === 'H2') { const t = n.textContent.trim(), m = MAP.find(([re]) => re.test(t)) || [0, 'documents', 'Documents']; cur = m[1]; if (!panes.has(cur)) panes.set(cur, { label: m[2], nodes: [] }); }
+    if (!cur) { cur = 'overview'; panes.set(cur, { label: 'Overview', nodes: [] }); }
+    panes.get(cur).nodes.push(n);
+  }
+  const order = ['overview', 'tasks', 'sessions', 'decisions', 'manuals', 'code', 'documents'].filter((k) => panes.has(k));
+  const bar = document.createElement('div'); bar.className = 'tabs'; bar.setAttribute('role', 'tablist');
+  const host = document.createElement('div'); host.className = 'ptabs';
+  for (const k of order) { const d = document.createElement('section'); d.dataset.pane = k; d.hidden = true; d.append(...panes.get(k).nodes); host.append(d); }
+  const show = (k) => { for (const d of host.children) d.hidden = d.dataset.pane !== k; for (const b of bar.children) { b.classList.toggle('on', b.dataset.k === k); b.setAttribute('aria-selected', String(b.dataset.k === k)); } };
+  for (const k of order) { const a = document.createElement('a'); a.dataset.k = k; a.setAttribute('role', 'tab'); a.tabIndex = 0; a.textContent = panes.get(k).label; a.onclick = () => show(k); a.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); show(k); } }; bar.append(a); }
+  cols.replaceWith(bar, host); show('overview');
+}
 V.projects = async (slug) => {
   if (!slug) {
     const ps = await api('/api/projects');
@@ -378,7 +403,7 @@ V.projects = async (slug) => {
   const p = await api('/api/project/' + slug);
   M(h`<h1>${p.meta.name} <span class="tag">${p.meta.status}</span><span class="sub">${p.meta.description || ''}</span></h1>
    <div class="cols"><div>
-    <h2>Current state</h2><div class="md">${raw(md(p.status))}</div>
+    <h2>Status</h2><div class="md">${raw(md(p.status))}</div>
     <details><summary class="dim">Update status</summary><textarea id="st" rows="5"></textarea><input id="nx" placeholder="next actions, separated by ;" style="width:100%;margin:4px 0"><button id="sst">Save status</button></details>
     <h2>Tasks (${p.open_tasks.length} open, ${p.done_tasks} done)</h2><div class="list">${p.tasks.map((t) => h`<div><label><input type="checkbox" data-t="${t.text}" ${t.done ? 'checked' : ''}> ${t.text}</label></div>`)}</div>
     <div class="row" style="margin-top:6px"><input id="nt" placeholder="New task" style="flex:1"><button id="at">Add</button></div>
@@ -404,7 +429,7 @@ V.projects = async (slug) => {
     $('#psymb').onclick = act(async () => { const c = await api(`/api/project/${slug}/code?q=${encodeURIComponent($('#psym').value)}`); $('#psyms').innerHTML = c && c.symbols.length ? c.symbols.map((x) => h`<div>${x.exported ? '+' : '·'} ${x.kind} <b>${x.name}</b> <span class="faint">${x.path}:${x.line}</span></div>`).join('') : '<div class="empty">No matching symbols.</div>'; });
   }
   const rm = document.createElement('div'); rm.innerHTML = '<h2>Danger zone</h2><button class="danger" id="prm">Remove project…</button> <span class="faint">Moves the project folder to archive/deleted (restorable). The repository is never touched.</span>';
-  $('#main').append(rm);
+  $('#main .page').append(rm); tabifyProject();
   $('#prm').onclick = act(async () => { const c = await ui.askText(`Type "${slug}" to remove this project from the vault`); if (c !== slug) return; const r = await api(`/api/project/${slug}/remove`, { method: 'POST', body: { confirm: c } }); toast(`Archived to ${r.archived_to}`); go('projects'); });
 };
 
@@ -515,7 +540,7 @@ V.sync = async () => {
   document.querySelectorAll('[data-ren]').forEach((b) => (b.onclick = act(async () => { const n = await ui.askText('Device name'); if (!n) return; await api(`/api/sync/devices/${b.dataset.ren}/rename`, { method: 'POST', body: { name: n } }); V.sync(); })));
 };
 /* ---- AI Connections: Overview · Connected agents · Server & transport · Permissions · Setup · API & automation ---- */
-const AI_TABS = [['overview', 'Overview'], ['agents', 'Connected agents'], ['server', 'Server & transport'], ['permissions', 'Permissions'], ['setup', 'Setup'], ['api', 'API & automation']];
+const AI_TABS = [['overview', 'Overview'], ['agents', 'Agents'], ['server', 'Server'], ['permissions', 'Permissions'], ['setup', 'Setup'], ['api', 'API access']];
 const WRITE_LABEL = { none: ['err', 'No'], propose: ['warn', 'Proposal · needs your approval'], direct: ['ok', 'Direct'] };
 const capRow = (name, c, extra = '') => h`<tr><td><b>${name}</b>${extra}</td><td>${c.read ? ui.status('ok', 'Yes') : ui.status('err', 'No')}</td>
   <td>${ui.status(WRITE_LABEL[c.write][0], WRITE_LABEL[c.write][1])}</td><td>${ui.status(WRITE_LABEL[c.write][0], WRITE_LABEL[c.write][1])}</td>

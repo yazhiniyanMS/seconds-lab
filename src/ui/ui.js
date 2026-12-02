@@ -19,7 +19,7 @@ const ICONS = {
   sync: '<path d="M20 7.5A8.5 8.5 0 0 0 5.2 6.2L4 8M4 16.5a8.5 8.5 0 0 0 14.8 1.3L20 16"/><path d="M4 3.5V8h4.5M20 20.5V16h-4.5"/>',
   ai: '<rect x="4" y="8" width="16" height="10" rx="2"/><path d="M12 8V4.5M9 13h.01M15 13h.01M8 18v2.5M16 18v2.5"/>',
   settings: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
-  collapse: '<path d="m14.5 6-6 6 6 6"/>', expand: '<path d="m9.5 6 6 6-6 6"/>',
+  new: '<path d="M12 5v14M5 12h14"/>', collapse: '<path d="m14.5 6-6 6 6 6"/>', expand: '<path d="m9.5 6 6 6-6 6"/>', sidebar: '<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M9.5 5v14"/>', inspector: '<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M14.5 5v14"/>',
 };
 const icon = (n, size = 16) => raw(`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICONS[n] || ''}</svg>`);
 
@@ -32,14 +32,13 @@ const NAV_GROUPS = [
 ];
 const NAV_ALL = NAV_GROUPS.flatMap(([, items]) => items);
 const isCollapsed = () => { try { return localStorage.getItem('brain-nav') === 'collapsed'; } catch { return false; } };
-function setCollapsed(on) { try { localStorage.setItem('brain-nav', on ? 'collapsed' : 'open'); } catch { /* storage blocked */ } $('#app').classList.toggle('collapsed', on); const b = $('#navtoggle'); if (b) { b.setAttribute('aria-label', on ? 'Expand sidebar' : 'Collapse sidebar'); b.title = on ? 'Expand sidebar (Ctrl/⌘ B)' : 'Collapse sidebar (Ctrl/⌘ B)'; b.innerHTML = icon(on ? 'expand' : 'collapse', 14); } }
+function setCollapsed(on) { try { localStorage.setItem('brain-nav', on ? 'collapsed' : 'open'); } catch { /* storage blocked */ } $('#app').classList.toggle('collapsed', on); const b = $('#navtoggle'); if (b) { b.setAttribute('aria-label', on ? 'Show sidebar' : 'Hide sidebar'); b.title = on ? 'Show sidebar (⌘B)' : 'Hide sidebar (⌘B)'; } }
 function renderNav(cur, counts = {}, version = '') {
   $('#nav').innerHTML = h`<div class="brand"><span>${icon('logo', 20)}</span><span class="bt">BrainOS</span></div>
     ${NAV_GROUPS.map(([label, items]) => h`<div class="nav-group" role="group" aria-label="${label}"><div class="nav-label">${label}</div>
       ${items.map(([k, l]) => h`<a class="item ${k === cur ? 'on' : ''}" href="#/${k}" title="${l}" aria-label="${l}" ${k === cur ? raw('aria-current="page"') : ''}>${icon(k)}<span class="t">${l}</span><span class="n">${counts[k] ?? ''}</span></a>`)}</div>`)}
-    <div class="nav-foot"><span class="ver" id="fo">${version}</span><button class="ghost sm collapse" id="navtoggle" type="button"></button></div>`;
-  $('#navtoggle').onclick = () => setCollapsed(!isCollapsed());
-  setCollapsed(isCollapsed());
+    <div class="nav-foot"><span class="ver" id="fo">${version}</span></div>`;
+  setCollapsed(isCollapsed()); renderToolbar(cur);
 }
 document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'b' && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) { e.preventDefault(); setCollapsed(!isCollapsed()); } });
 
@@ -63,10 +62,30 @@ function renderPage(html, view) {
     }
     title.textContent = title.textContent.trim(); if (kick.childNodes.length) t.append(kick); t.append(title); if (desc) { const p = document.createElement('p'); p.className = 'desc'; p.textContent = desc; t.append(p); }
     head.append(t, actions); h1.replaceWith(head);
-  }
-  main.replaceChildren(page); main.scrollTop = 0;
+    const ctx = $('#toolbar .tb-ctx'); if (ctx) { ctx.replaceChildren(...actions.childNodes); }
+  } else { $('#toolbar .tb-ctx')?.replaceChildren(); }
+  main.replaceChildren(page); main.scrollTop = 0; $('#toolbar').classList.remove('scrolled'); const ib = $('#inspbtn'); if (ib) ib.hidden = !hasInspector();
 }
-const renderFlush = () => { $('#main').classList.add('flush'); };
+const renderFlush = () => { $('#main').classList.add('flush'); $('#toolbar .tb-ctx')?.replaceChildren(); const ib = $('#inspbtn'); if (ib) ib.hidden = true; };
+
+/* Toolbar: sidebar toggle, back/forward, title, contextual actions (moved from the page header), search, inspector toggle. */
+const hasInspector = () => !!document.querySelector('#main .editor-side, #main .inspector');
+const isInspectorOff = () => { try { return localStorage.getItem('brain-inspector') === 'off'; } catch { return false; } };
+function setInspector(off) { try { localStorage.setItem('brain-inspector', off ? 'off' : 'on'); } catch { /* storage blocked */ } $('#app').classList.toggle('no-inspector', off); const b = $('#inspbtn'); if (b) b.setAttribute('aria-pressed', String(!off)); }
+function renderToolbar(cur) {
+  const label = (NAV_ALL.find(([k]) => k === cur) || [, cur === 'neuron' ? 'Memory' : cur === 'new' ? 'New memory' : ''])[1];
+  const tb = $('#toolbar');
+  tb.innerHTML = h`<button class="tb-btn" id="navtoggle" type="button">${icon('sidebar')}</button>
+    <button class="tb-btn" id="tbback" type="button" title="Back" aria-label="Back">${icon('collapse')}</button><button class="tb-btn" id="tbfwd" type="button" title="Forward" aria-label="Forward">${icon('expand')}</button>
+    <span class="tb-title">${label}</span><span class="tb-sp"></span><span class="tb-ctx"></span>
+    <button class="tb-search" id="tbsearch" type="button" title="Search and commands (⌘K)">${icon('search', 14)}<span>Search</span><span class="kbd">⌘K</span></button>
+    <button class="tb-btn" id="inspbtn" type="button" title="Show or hide inspector" aria-label="Inspector" aria-pressed="true" hidden>${icon('inspector')}</button>`;
+  $('#navtoggle').onclick = () => setCollapsed(!isCollapsed()); setCollapsed(isCollapsed());
+  $('#tbback').onclick = () => history.back(); $('#tbfwd').onclick = () => history.forward();
+  $('#tbsearch').onclick = () => window.spotlight?.open();
+  $('#inspbtn').onclick = () => setInspector(!isInspectorOff()); setInspector(isInspectorOff());
+}
+document.addEventListener('DOMContentLoaded', () => { $('#main').addEventListener('scroll', (e) => $('#toolbar').classList.toggle('scrolled', e.target.scrollTop > 4), { passive: true }); });
 
 /* Components (return trusted fragments) */
 const ui = {

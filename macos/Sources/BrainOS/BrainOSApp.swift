@@ -36,6 +36,8 @@ struct BrainOSApp: App {
                 Button("Projects") { router.go("#/projects") }.keyboardShortcut("4")
                 Button("Memory Inbox") { router.go("#/inbox") }.keyboardShortcut("5")
                 Button("Sync & Devices") { router.go("#/sync") }.keyboardShortcut("6")
+                Button("AI Connections") { router.go("#/ai") }.keyboardShortcut("7")
+                Button("Settings") { router.go("#/settings") }.keyboardShortcut("8")
                 Divider()
                 Button("Reload") { router.reload() }.keyboardShortcut("r")
             }
@@ -55,7 +57,13 @@ struct ContentView: View {
     @ObservedObject var router: Router
     var body: some View {
         switch engine.state {
-        case .running(let url): BrainWebView(url: url, router: router).ignoresSafeArea()
+        case .running(let url):
+            ZStack(alignment: .topLeading) {
+                BrainWebView(url: url, router: router).ignoresSafeArea()
+                DragStrip().frame(height: 10).frame(maxWidth: .infinity).ignoresSafeArea()      // top edge, full width
+                DragStrip().frame(width: 200, height: 52).ignoresSafeArea()                      // beside the traffic lights
+                WindowChrome().frame(width: 0, height: 0)
+            }
         case .starting:
             VStack(spacing: 12) { ProgressView(); Text("Starting BrainOS…").foregroundStyle(.secondary) }
                 .frame(maxWidth: .infinity, maxHeight: .infinity).background(Color(nsColor: NSColor(red: 0x10/255, green: 0x12/255, blue: 0x11/255, alpha: 1)))
