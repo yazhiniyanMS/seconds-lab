@@ -4,11 +4,11 @@
 const KnowledgeMemories = (() => {
   async function mount(side, pane) {
     const [projects] = await Promise.all([api('/api/projects').catch(() => []), prefs.load()]);
-    const st = { items: [], q: '', type: '', project: '', status: 'active', sort: 'updated', dense: prefs.get('vaultDense', false), sel: new Set(), cur: null, last: null };
+    const st = { items: [], q: '', type: '', tag: '', project: '', status: 'active', sort: 'updated', dense: prefs.get('vaultDense', false), sel: new Set(), cur: null, last: null };
     const load = async () => { st.items = await api('/api/neurons?limit=500' + (st.status ? '&status=' + st.status : '')); drawList(); };
     side.innerHTML = String(h`<div class="kfilters">
       <input id="kq" type="search" aria-label="Filter memories" placeholder="Filter memories…">
-      <div class="row" style="flex-wrap:nowrap"><select id="kt" aria-label="Type"><option value="">All types</option></select><select id="kp" aria-label="Project"><option value="">All projects</option>${projects.map((p) => h`<option value="${p.slug}">${p.name}</option>`)}</select></div>
+      <div class="row" style="flex-wrap:nowrap"><select id="kt" aria-label="Type"><option value="">All types</option></select><select id="kg" aria-label="Tag"><option value="">All tags</option></select><select id="kp" aria-label="Project"><option value="">All projects</option>${projects.map((p) => h`<option value="${p.slug}">${p.name}</option>`)}</select></div>
       <div class="row" style="flex-wrap:nowrap"><select id="ks" aria-label="Sort"><option value="updated">Recently updated</option><option value="title">Title</option><option value="importance">Importance</option><option value="type">Type</option></select><select id="kst" aria-label="Status"><option value="active">Active</option><option value="proposed">Proposed</option><option value="superseded">Superseded</option><option value="archived">Archived</option><option value="">Any status</option></select>
       <button type="button" class="ghost sm" id="kd" aria-pressed="false" title="Toggle compact rows">Compact</button></div></div>
       <div class="kbatch" id="kb" hidden></div><div class="klist tree" id="kl" role="listbox" aria-multiselectable="true" aria-label="Memories"></div>`);
@@ -16,7 +16,7 @@ const KnowledgeMemories = (() => {
     const $s = (q) => side.querySelector(q);
     const visible = () => {
       const q = st.q.toLowerCase();
-      const r = st.items.filter((n) => (!q || n.title.toLowerCase().includes(q) || n.type.includes(q)) && (!st.type || n.type === st.type) && (!st.project || n.project === st.project));
+      const r = st.items.filter((n) => (!q || n.title.toLowerCase().includes(q) || n.type.includes(q)) && (!st.type || n.type === st.type) && (!st.tag || (n.tags || []).includes(st.tag)) && (!st.project || n.project === st.project));
       const cmp = { updated: (a, b) => String(b.updated).localeCompare(String(a.updated)), title: (a, b) => a.title.localeCompare(b.title), importance: (a, b) => b.importance - a.importance || a.title.localeCompare(b.title), type: (a, b) => a.type.localeCompare(b.type) || a.title.localeCompare(b.title) }[st.sort];
       return r.sort(cmp);
     };
@@ -33,6 +33,9 @@ const KnowledgeMemories = (() => {
     function drawList() {
       const types = [...new Set(st.items.map((n) => n.type))].sort(), kt = $s('#kt');
       if (kt.options.length - 1 !== types.length) kt.innerHTML = String(h`<option value="">All types</option>${types.map((t) => h`<option ${t === st.type ? 'selected' : ''}>${t}</option>`)}`);
+      const tagCount = {}; for (const n of st.items) for (const t of n.tags || []) tagCount[t] = (tagCount[t] || 0) + 1;
+      const tags = Object.keys(tagCount).sort(), kg = $s('#kg');
+      if (kg.options.length - 1 !== tags.length) kg.innerHTML = String(h`<option value="">All tags</option>${tags.map((t) => h`<option value="${t}" ${t === st.tag ? 'selected' : ''}>${t} (${tagCount[t]})</option>`)}`);
       const rows = visible(); st.rows = rows;
       $s('#kl').classList.toggle('dense', st.dense);
       $s('#kl').innerHTML = rows.length ? String(h`${rows.map((n) => h`<div class="krow ${n.id === st.cur ? 'sel' : ''}" role="option" tabindex="-1" aria-selected="${st.sel.has(n.id)}" data-id="${n.id}"><input type="checkbox" tabindex="-1" aria-label="Select ${n.title}" ${st.sel.has(n.id) ? raw('checked') : ''}><span class="tag">${n.type}</span><span class="kt">${n.title}</span>${prefs.isPinned('neuron:' + n.id) ? h`<span class="faint" title="Pinned">●</span>` : ''}<span class="faint km">${day(n.updated)}</span></div>`)}`) : String(ui.empty(st.items.length ? 'No memories match these filters.' : 'No memories yet.'));
@@ -71,7 +74,7 @@ const KnowledgeMemories = (() => {
       const next = ids[Math.max(0, Math.min(ids.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))]; if (next) preview(next).then(() => $s(`[data-id="${next}"]`)?.focus());
     });
     $s('#kl').tabIndex = 0;
-    $s('#kq').oninput = (e) => { st.q = e.target.value; drawList(); }; $s('#kt').onchange = (e) => { st.type = e.target.value; drawList(); }; $s('#kp').onchange = (e) => { st.project = e.target.value; drawList(); };
+    $s('#kq').oninput = (e) => { st.q = e.target.value; drawList(); }; $s('#kt').onchange = (e) => { st.type = e.target.value; drawList(); }; $s('#kp').onchange = (e) => { st.project = e.target.value; drawList(); }; $s('#kg').onchange = (e) => { st.tag = e.target.value; drawList(); };
     $s('#ks').onchange = (e) => { st.sort = e.target.value; drawList(); }; $s('#kst').onchange = (e) => { st.status = e.target.value; load(); };
     $s('#kd').onclick = () => { st.dense = !st.dense; prefs.set({ vaultDense: st.dense }); drawList(); };
     await load();

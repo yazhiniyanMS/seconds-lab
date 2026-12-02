@@ -60,3 +60,9 @@ test('GET /api/tasks aggregates tasks across projects', async () => {
   const r: any = await new Promise((res, rej) => { const q = request({ host: '127.0.0.1', port, method: 'GET', path: '/api/tasks', headers: { host: `127.0.0.1:${port}`, authorization: `Bearer ${api.token}` } }, (resp) => { let t = ''; resp.on('data', (c) => (t += c)); resp.on('end', () => res(JSON.parse(t))); }); q.on('error', rej); q.end(); });
   const cap = r.find((p: any) => p.project === 'cap'); assert.ok(cap); assert.ok(cap.tasks.some((t: any) => t.text === 'Write the capture docs' && t.done === false));
 });
+
+test('neuron list exposes tags as an array', () => {
+  const n = b.neurons.create({ type: 'fact', title: 'Tagged fact for list', content: 'x', tags: ['alpha', 'beta'] }, { by: 'user' } as any);
+  const row = b.neurons.list({ limit: 500 }).find((r: any) => r.id === n.id);
+  assert.deepEqual(row.tags, ['alpha', 'beta']);
+});
