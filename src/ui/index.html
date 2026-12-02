@@ -14,6 +14,7 @@
 <script src="/ui/sessions.js"></script>
 <script src="/ui/inbox.js"></script>
 <script src="/ui/import.js"></script>
+<script src="/ui/activity.js"></script>
 <link rel="stylesheet" href="/ui/graph.css">
 <script src="/ui/graph-core.js"></script>
 <script src="/ui/graph.js"></script>
@@ -170,6 +171,15 @@ V.overview = async () => {
       <div>Sync</div><div class="${o.sync.conflicts ? 'err' : 'ok'}">${o.sync.sync_tool} · ${o.sync.conflicts} conflict(s)</div><div>Vault</div><div class="mono-wrap">${short(o.sync.vault)}</div><div>Last index</div><div class="mono">${(o.sync.last_scan || '').slice(0, 19).replace('T', ' ')}</div></div></div>
   </div>`);
   { const lead = $('#main .lead'), cols = $('#main .cols'); if (lead && cols) { lead.children[0] && cols.children[0].prepend(...lead.children[0].childNodes); lead.children[1] && cols.children[1].prepend(...lead.children[1].childNodes); lead.remove(); } }
+  // Customize: group the Overview's sections and let the user hide the ones they do not want (device-local preference).
+  { const secs = new Map(); let cur = null;
+    for (const n of [...document.querySelectorAll('#main .cols > div > *')]) { if (n.tagName === 'H2') { cur = { name: n.childNodes[0].textContent.trim(), nodes: [] }; secs.set(cur.name, cur); } if (cur) cur.nodes.push(n); }
+    const apply = () => { const hid = new Set(prefs.get('overviewHidden', [])); for (const [name, sec] of secs) for (const n of sec.nodes) n.hidden = hid.has(name); };
+    apply();
+    const btn = document.createElement('button'); btn.type = 'button'; btn.id = 'ocust'; btn.textContent = 'Customize'; btn.setAttribute('aria-haspopup', 'menu');
+    $('#toolbar .tb-ctx')?.prepend(btn);
+    btn.onclick = () => { const r = btn.getBoundingClientRect(), hid = new Set(prefs.get('overviewHidden', []));
+      ui.menu(r.left, r.bottom + 4, [...secs.keys()].map((name) => [(hid.has(name) ? '    ' : '✓  ') + name, () => { hid.has(name) ? hid.delete(name) : hid.add(name); prefs.set({ overviewHidden: [...hid] }); apply(); }])); }; }
   if ($('#wrev')) $('#wrev').onclick = act(async () => { const r = await api('/api/review/weekly', { method: 'POST' }); toast(r.written ? `Wrote ${r.path}` : r.edited ? 'You edited this week\'s review; left unchanged' : 'Not written'); go('vault', r.path); });
 };
 
@@ -357,6 +367,19 @@ V.new = async () => {
   document.querySelectorAll('[data-fmt]').forEach((b) => (b.onclick = () => { setMode('write'); fmt[b.dataset.fmt](); }));
   const setMode = (m) => { st.preview = m === 'preview'; document.querySelectorAll('[data-mode]').forEach((b) => { b.classList.toggle('on', b.dataset.mode === m); b.setAttribute('aria-selected', b.dataset.mode === m); }); el.co.hidden = st.preview; $('#pv').hidden = !st.preview; if (st.preview) $('#pv').innerHTML = el.co.value.trim() ? md(el.co.value) : '<span class="faint">Nothing to preview yet.</span>'; };
   document.querySelectorAll('[data-mode]').forEach((b) => (b.onclick = () => setMode(b.dataset.mode)));
+  // Draft recovery (device-local, never written to the vault): survives a crash or accidental close; cleared when saved or discarded.
+  { await prefs.load(); let savedAt = '';
+    const snap = () => ({ at: new Date().toISOString(), type: el.t.value, title: el.ti.value, content: el.co.value, tags: st.tags, links: st.links, importance: st.importance, project: el.p.value, source: el.src.value, confidence: el.cf.value, privacy: el.pv.value });
+    const dr = prefs.get('draftNew', null), blank = () => !(el.ti.value.trim() || el.co.value.trim());
+    const apply = (d) => { el.t.value = d.type; el.ti.value = d.title; el.co.value = d.content; st.tags = d.tags || []; st.links = d.links || []; el.p.value = d.project || ''; el.src.value = d.source || ''; el.cf.value = d.confidence; el.pv.value = d.privacy; st.importance = d.importance || 3;
+      $('#imp').querySelectorAll('button').forEach((x) => { x.classList.toggle('on', +x.dataset.i === st.importance); x.setAttribute('aria-checked', String(+x.dataset.i === st.importance)); }); drawTags(); drawRels(); upd(); };
+    if (dr && (dr.title || dr.content)) {
+      $('#ef').insertAdjacentHTML('beforebegin', String(h`<div class="notice info" id="drb" role="status" style="margin-bottom:var(--s3)">Unsaved draft from ${String(dr.at).slice(0, 16).replace('T', ' ')} <span class="row" style="display:inline-flex;margin-left:var(--s3)"><button class="sm" id="drr" type="button">Restore</button><button class="sm ghost" id="drd" type="button">Discard</button></span></div>`));
+      $('#drr').onclick = () => { apply(dr); $('#drb').remove(); el.co.focus(); }; $('#drd').onclick = () => { prefs.set({ draftNew: null }); $('#drb').remove(); };
+    }
+    const timer = setInterval(() => { if (st.saved || blank()) return; prefs.set({ draftNew: snap() }); savedAt = new Date().toTimeString().slice(0, 5); $('#count').textContent = `${el.co.value.length.toLocaleString()} chars · draft saved ${savedAt}`; }, 3000);
+    unmountView = () => clearInterval(timer); st.clearDraft = () => { clearInterval(timer); prefs.set({ draftNew: null }); };
+  }
   // save / cancel / keys
   const fail = (id, msg) => { const e = $('#' + id); e.textContent = msg; };
   const save = async () => {
@@ -369,7 +392,7 @@ V.new = async () => {
     try {
       const n = await api('/api/neurons', { method: 'POST', body: { type: el.t.value, title, content: el.co.value.trim() || undefined, project: el.p.value || undefined, tags: st.tags, importance: st.importance,
         confidence: Number(el.cf.value), privacy: el.pv.value, source: el.src.value.trim() || undefined, links: st.links.map((l) => ({ rel: l.rel, to: l.to, status: 'confirmed' })) } });
-      st.saved = true; toast('Memory saved'); go('neuron', n.id);
+      st.saved = true; st.clearDraft?.(); toast('Memory saved'); go('neuron', n.id);
     } catch (e) { const s = $('#e-server'); s.textContent = e.message; s.hidden = false; btn.disabled = false; btn.textContent = 'Save memory'; st.saving = false; }
   };
   $('#esave').onclick = save;
@@ -700,19 +723,6 @@ V.ai = async (tab = 'overview') => {
     integ.querySelectorAll('[data-arun]').forEach((b) => (b.onclick = act(async () => { b.disabled = true; const r = await api('/api/automations/run', { method: 'POST', body: { action: b.dataset.arun, name: b.dataset.aname } }); toast(`${r.action}: ${r.ok ? 'done' : 'failed'}`, !r.ok); renderInteg(); })));
   };
     await renderInteg(); }
-};
-V.activity = async () => {
-  const rows = await api('/api/audit?limit=500');
-  const actors = [...new Set(rows.map((r) => r.actor))].sort(), results = ['ok', 'proposed', 'denied', 'error'];
-  M(h`<h1>Agent activity <span class="sub">Every tool call and change recorded in the audit log, newest first. Nothing here is inferred.</span>
-    <select id="fa" aria-label="Filter by agent"><option value="">All agents</option>${actors.map((a) => h`<option>${a}</option>`)}</select>
-    <select id="fr" aria-label="Filter by result"><option value="">All results</option>${results.map((a) => h`<option>${a}</option>`)}</select></h1><div id="al"></div>`);
-  const draw = () => {
-    const fa = $('#fa').value, fr = $('#fr').value, list = rows.filter((r) => (!fa || r.actor === fa) && (!fr || r.outcome === fr)).slice().reverse().slice(0, 300);
-    $('#al').innerHTML = list.length ? String(h`<div class="tablewrap"><table><thead><tr><th>Time</th><th>Agent</th><th>Action</th><th>Target</th><th>Result</th><th>Detail</th></tr></thead><tbody>${list.map((e) => h`<tr><td class="mono faint" style="white-space:nowrap">${e.at.slice(0, 19).replace('T', ' ')}</td><td>${e.actor}</td><td class="mono-wrap">${e.action}</td><td class="mono-wrap dim">${e.target ?? ''}</td>
-      <td>${ui.status(e.outcome === 'ok' ? 'ok' : e.outcome === 'proposed' ? 'info' : 'err', e.outcome)}</td><td class="dim">${e.detail ?? ''}</td></tr>`)}</tbody></table></div>`) : String(ui.empty(rows.length ? 'No entries match these filters.' : 'No activity recorded yet. It appears when agents call tools or you change settings.', true));
-  };
-  $('#fa').onchange = draw; $('#fr').onchange = draw; draw();
 };
 V.settings = async () => {
   const s = await api('/api/settings');
