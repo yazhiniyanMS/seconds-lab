@@ -762,7 +762,7 @@ V.ai = async (tab = 'providers') => {
 V.settings = async () => {
   const s = await api('/api/settings');
   let th = 'system', ac = 'mint'; th = appearance.get('theme', 'system'); ac = appearance.get('accent', 'mint');
-  M(h`<h1>Settings <span class="sub">Appearance, search models, context presets and vault configuration.</span></h1>
+  M(h`<h1>Settings <span class="sub">Appearance, interface mode, help and tutorials, shortcuts. Technical settings appear in Advanced mode.</span></h1>
    <h2>Appearance <span class="faint">this browser only</span></h2><div class="row">
     <label class="f">Theme<select id="theme">${['system', 'light', 'dark'].map((t) => h`<option value="${t}" ${t === th ? 'selected' : ''}>${t[0].toUpperCase() + t.slice(1)}</option>`)}</select></label>
     <label class="f">Accent<select id="accent">${Object.keys(ACCENTS).map((t) => h`<option value="${t}" ${t === ac ? 'selected' : ''}>${t[0].toUpperCase() + t.slice(1)}</option>`)}</select></label></div>
