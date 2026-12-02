@@ -146,7 +146,8 @@ export async function startApi(brain: Brain, opts: { port?: number; host?: strin
     const edges = brain.graph.edgesOf(m[1]);
     const ids = [...new Set(edges.map((e: any) => (e.src === m[1] ? (e.dst_ref ?? e.dst) : e.src)))];
     const titles = Object.fromEntries(ids.map((i) => [i, (brain.db.prepare('SELECT title FROM neurons WHERE id = ?').get(i) as any)?.title]).filter(([, t]) => t));
-    return { ...brain.neurons.get(m[1]), edges, titles, history: brain.neurons.history(m[1]) };
+    const kinds = Object.fromEntries(ids.map((i) => [i, brain.db.prepare('SELECT type, project, status FROM neurons WHERE id = ?').get(i)]).filter(([, k]) => k));
+    return { ...brain.neurons.get(m[1]), edges, titles, kinds, history: brain.neurons.history(m[1]) };
   });
   on('PATCH', '/api/neuron/([\\w]+)', (_q, b, m) => brain.neurons.update(m[1], b.patch ?? {}, USER, b.expected_updated));
   on('DELETE', '/api/neuron/([\\w]+)', (_q, _b, m) => ({ archived_to: brain.neurons.archive(m[1]) }));
@@ -194,6 +195,9 @@ export async function startApi(brain: Brain, opts: { port?: number; host?: strin
   on('GET', '/api/sessions', (q) => ({ sessions: brain.sessions.list({ project: q.get('project') || undefined, status: q.get('status') || undefined, limit: Number(q.get('limit') ?? 100) }),
     interrupted: interruptedSessions(brain, Number(q.get('hours') ?? 6)).map((s) => s.id) }));
   on('GET', '/api/session/(s_[a-z0-9]+)', (_q, _b, m) => brain.sessions.get(m[1]));
+  // A person can start a session and save checkpoints, exactly like an agent does over MCP (attributed to "user").
+  on('POST', '/api/sessions', (_q, b) => brain.sessions.start(String(b?.project ?? ''), { objective: String(b?.objective ?? ''), agent: 'user', state: b?.state ? String(b.state) : undefined }));
+  on('POST', '/api/session/(s_[a-z0-9]+)/checkpoint', (_q, b, m) => brain.sessions.update(m[1], { entries: Array.isArray(b?.entries) ? b.entries : undefined, state: b?.state === undefined ? undefined : String(b.state) }, 'user'));
   on('POST', '/api/session/(s_[a-z0-9]+)/recover', (_q, _b, m) => brain.sessions.recover(m[1], 'user'));
   on('POST', '/api/session/(s_[a-z0-9]+)/end', (_q, b, m) => brain.sessions.handoff(m[1], { summary: b.summary || undefined }, 'user'));
   on('GET', '/api/archived', () => brain.neurons.listArchived());

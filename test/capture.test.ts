@@ -44,3 +44,14 @@ test('links need a valid URL; empty and unknown input is rejected', async () => 
   assert.equal(ok.status, 200);
   assert.match(b.inbox.list().find((x) => x.id === ok.json.proposal)!.neuron!.content!, /Source: https:\/\/example.com\/a/);
 });
+
+test('a person can start a session and save checkpoints; ended sessions reject them', async () => {
+  const s = await post('/api/sessions', { project: 'cap', objective: 'Review capture flow' });
+  assert.equal(s.status, 200); const id = s.json.id;
+  const c = await post(`/api/session/${id}/checkpoint`, { entries: [{ type: 'completed', text: 'Wrote tests' }, { type: 'test', text: 'node --test: 3 passing' }], state: 'Capture API done' });
+  assert.equal(c.status, 200); assert.equal(c.json.entries.length, 2); assert.equal(c.json.state, 'Capture API done'); assert.equal(c.json.entries[0].by, 'user');
+  assert.equal((await post(`/api/session/${id}/checkpoint`, { entries: [{ type: 'bogus', text: 'x' }] })).status, 400);
+  assert.equal((await post('/api/sessions', { project: 'cap', objective: '  ' })).status, 400);
+  await post(`/api/session/${id}/end`, {});
+  assert.equal((await post(`/api/session/${id}/checkpoint`, { state: 'late' })).status, 409);
+});

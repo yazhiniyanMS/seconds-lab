@@ -11,6 +11,7 @@
 <script src="/ui/keys.js"></script>
 <script src="/ui/knowledge.js"></script>
 <script src="/ui/review.js"></script>
+<script src="/ui/sessions.js"></script>
 <link rel="stylesheet" href="/ui/graph.css">
 <script src="/ui/graph-core.js"></script>
 <script src="/ui/graph.js"></script>
@@ -172,13 +173,35 @@ V.overview = async () => {
 
 V.search = async (q) => { M(h`<h1>Search &amp; context <span class="sub">Hybrid search over memories, manuals and projects, and budgeted context packages for agents.</span></h1><div id="svhost"></div>`); unmountView = SearchView.mount($('#svhost'), { api, go, toast, esc, arg: q }); };
 
+// Relationship explorer for one memory: grouped neighbours, backlinks, and unlinked-but-related suggestions.
+async function connections(n, edges, id) {
+  const host = $('#conn'); if (!host) return;
+  const kinds = n.kinds || {}, titles = n.titles || {};
+  const grp = { person: 'People', decision: 'Decisions', project: 'Projects', goal: 'Goals' };
+  const groups = new Map();
+  for (const e of edges) { const t = kinds[e.other]?.type, g = e.out ? (grp[t] || 'Linked from here') : 'Backlinks'; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(e); }
+  const order = ['People', 'Decisions', 'Projects', 'Goals', 'Linked from here', 'Backlinks'];
+  const row = (e) => h`<div class="li"><span class="faint mono">${e.out ? '→' : '←'}</span><span class="tag">${e.rel}</span><a class="grow" data-neuron="${e.other}">${titles[e.other] || e.other}</a>${kinds[e.other]?.type ? h`<span class="meta">${kinds[e.other].type}</span>` : ''}</div>`;
+  host.innerHTML = String(h`<h2>Connections <span class="faint">${edges.length} relationship(s)${n.project ? h` · project <a href="#/projects/${n.project}">${n.project}</a>` : ''}</span></h2>
+    ${edges.length ? order.filter((g) => groups.has(g)).map((g) => h`<h3>${g}</h3><div class="list">${groups.get(g).map(row)}</div>`) : ui.empty('No relationships yet. Link this memory from the panel on the right, or accept a suggestion below.')}
+    <div id="rel-sugg"></div>`);
+  try {
+    const words = n.title.replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter((w) => w.length > 3).slice(0, 6).join(' ');
+    if (!words) return;
+    const r = await api('/api/search?limit=10&mode=keyword&q=' + encodeURIComponent(words));
+    const linked = new Set(edges.map((e) => e.other)), sug = (r.hits || []).filter((x) => x.kind === 'neuron' && x.ref !== id && !linked.has(x.ref)).slice(0, 4);
+    if (!sug.length || !$('#rel-sugg')) return;
+    $('#rel-sugg').innerHTML = String(h`<h3>Related knowledge <span class="faint">similar wording, not yet linked</span></h3><div class="list">${sug.map((x) => h`<div class="li"><span class="tag">${x.type || 'memory'}</span><a class="grow" data-neuron="${x.ref}">${x.title}</a><button class="sm" data-link="${x.ref}" type="button">Link</button></div>`)}</div>`);
+    document.querySelectorAll('[data-link]').forEach((b) => (b.onclick = act(async () => { await api('/api/link', { method: 'POST', body: { src: id, rel: 'related_to', dst: b.dataset.link } }); toast('Linked'); V.neuron(id); })));
+  } catch { /* suggestions are optional */ }
+}
 V.neuron = async (id) => {
   const [n] = await Promise.all([api('/api/neuron/' + id), prefs.load()]);
   const fields = ['status', 'project', 'entity', 'confidence', 'importance', 'privacy', 'created', 'updated', 'source', 'source_ref', 'valid_to', 'expires', 'superseded_by'];
   const edges = [...new Map(n.edges.map((e) => { const out = e.src === n.id, other = out ? (e.dst_ref ?? e.dst) : e.src; return [`${out}|${e.rel}|${other}`, { ...e, out, other }]; })).values()];
   let editing = false;
   const relOpts = ['related_to', 'belongs_to', 'depends_on', 'supports', 'contradicts', 'replaces', 'derived_from', 'part_of', 'caused_by', 'solves', 'references', 'pursues', 'learned_from', 'collaborates_with', 'created_by', 'located_at'];
-  M(h`<h1><span class="tag">${n.type}</span>${n.title}<span class="sub mono">${n.id}</span><button id="pin" type="button" aria-pressed="false">Pin</button><button id="edit" type="button">Edit</button><a class="btn ghost" href="#/graph/${n.id}">Open in graph</a><button class="danger" id="arch" type="button">Archive</button></h1>
+  M(h`<h1><span class="tag">${n.type}</span>${n.title}<span class="sub mono">${n.id}</span><button id="more" type="button" aria-haspopup="menu">Actions</button><button id="pin" type="button" aria-pressed="false">Pin</button><button id="edit" type="button">Edit</button><a class="btn ghost" href="#/graph/${n.id}">Open in graph</a><button class="danger" id="arch" type="button">Archive</button></h1>
    <div class="editor">
     <div class="editor-main">
      <div id="viewpane"><div class="md">${n.content ? raw(md(n.content)) : raw('<span class="faint">No details recorded.</span>')}</div></div>
@@ -188,6 +211,7 @@ V.neuron = async (id) => {
       <div class="row"><label class="f">Status<select id="status">${['active', 'proposed', 'superseded', 'archived', 'expired'].map((s) => h`<option ${s === n.status ? 'selected' : ''}>${s}</option>`)}</select></label>
        <label class="f">Importance<input id="imp" type="number" min="1" max="5" value="${n.importance}" style="width:72px"></label></div>
       <div class="row"><button class="primary" id="save" type="button">Save changes</button><button id="cancelEdit" type="button">Cancel</button></div></div>
+     <div id="conn"></div>
      <h2>Provenance</h2><div class="list">${(n.provenance || []).map((p) => h`<div class="mono-wrap">${p.at} · ${p.by}${p.agent ? ':' + p.agent : ''} ${p.via || ''}${p.origin ? ' · ' + p.origin : ''}</div>`)}</div>
     </div>
     <aside class="editor-side" aria-label="Details">
@@ -200,8 +224,17 @@ V.neuron = async (id) => {
   const dirty = () => editing && ($('#title').value !== n.title || $('#content').value !== n.content || +$('#imp').value !== n.importance || $('#status').value !== n.status);
   guard = { dirty };
   const setEdit = (on) => { editing = on; $('#viewpane').hidden = on; $('#editpane').hidden = !on; $('#edit').hidden = on; if (on) $('#title').focus(); };
+  connections(n, edges, id);
   { const key = 'neuron:' + id, item = { key, kind: 'neuron', id, title: n.title, type: n.type }, sync = () => { const on = prefs.isPinned(key); $('#pin').textContent = on ? 'Unpin' : 'Pin'; $('#pin').setAttribute('aria-pressed', String(on)); };
     prefs.track(item); sync(); $('#pin').onclick = async () => { prefs.isPinned(key) ? await prefs.unpin(key) : await prefs.pin(item); sync(); toast(prefs.isPinned(key) ? 'Pinned to the sidebar' : 'Unpinned'); }; }
+  $('#more').onclick = (e) => { const r = e.currentTarget.getBoundingClientRect();
+    ui.menu(r.left, r.bottom + 4, [
+      ['Copy link', () => navigator.clipboard?.writeText(`${location.origin}${location.pathname}#/neuron/${id}`).then(() => toast('Link copied'), () => toast('Copy failed', true))],
+      ['Create task from this memory…', () => openCapture('task', { text: 'Follow up: ' + n.title, project: n.project || '' })],
+      ['Find related knowledge', () => go('search', n.title)],
+      ['View version history', () => { const g = [...document.querySelectorAll('.editor-side h3')].find((x) => /history/i.test(x.textContent)); g?.scrollIntoView({ block: 'center' }); }],
+      ...(/^https?:\/\//.test(n.source || '') ? [['Open source', () => window.open(n.source, '_blank', 'noopener')]] : []),
+      ...(n.project ? [['Open project', () => go('projects', n.project)]] : [])]); };
   $('#edit').onclick = () => setEdit(true); $('#cancelEdit').onclick = () => setEdit(false);
   $('#editpane').addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); $('#save').click(); } else if (e.key === 'Escape') setEdit(false); });
   $('#save').onclick = act(async () => { await api('/api/neuron/' + id, { method: 'PATCH', body: { expected_updated: n.updated, patch: { content: $('#content').value, title: $('#title').value, status: $('#status').value, importance: +$('#imp').value } } }); editing = false; toast('Saved'); V.neuron(id); });
@@ -450,35 +483,6 @@ V.projects = async (slug) => {
   $('#prm').onclick = act(async () => { const c = await ui.askText(`Type "${slug}" to remove this project from the vault`); if (c !== slug) return; const r = await api(`/api/project/${slug}/remove`, { method: 'POST', body: { confirm: c } }); toast(`Archived to ${r.archived_to}`); go('projects'); });
 };
 
-V.sessions = async (id) => {
-  const [r, ps] = await Promise.all([api('/api/sessions'), api('/api/projects')]);
-  const intr = new Set(r.interrupted);
-  M(h`<h1>Sessions <span class="sub">AI-independent work records · handoffs are generated from recorded entries</span></h1>
-   <div class="cols"><div>
-    <h2>Resume a project</h2><div class="row"><select id="rp" aria-label="Project to resume">${ps.map((p) => h`<option>${p.slug}</option>`)}</select><button class="primary" id="rgo">Resume</button></div><div id="rout"></div>
-    <h2>All sessions</h2><table><tr><th>Status</th><th>Project</th><th>Agent</th><th>Objective</th><th>Updated</th></tr>
-    ${r.sessions.map((s) => h`<tr><td class="${intr.has(s.id) ? 'warn' : s.status === 'active' ? 'ok' : 'faint'}">${intr.has(s.id) ? 'interrupted?' : s.status}</td><td>${s.project}</td><td>${s.agent}</td><td><a href="#/sessions/${s.id}">${s.objective}</a> <span class="faint">${s.entries} entries</span></td><td class="mono faint">${(s.updated || '').slice(0, 16)}</td></tr>`)}</table>
-    ${r.sessions.length ? '' : raw('<div class="empty">No sessions yet. Agents start them with session_start; or use brain session start.</div>')}
-   </div><div id="sdetail">${raw('<div class="empty">Select a session.</div>')}</div></div>`);
-  $('#rgo').onclick = act(async () => {
-    const x = await api(`/api/project/${$('#rp').value}/resume`);
-    $('#rout').innerHTML = h`<h2>Findings</h2><div class="list">${x.findings.map((f) => h`<div class="${f.severity === 'warn' ? 'warn' : 'dim'}">${f.message}</div>`)}${x.findings.length ? '' : raw('<div class="ok">Context is current.</div>')}</div>
-      <h2>Recommended next</h2><ol>${x.recommendations.map((c) => h`<li>${c.action} <div class="faint">${c.reason} · ${c.evidence.slice(0, 3).join(', ')}</div></li>`)}</ol>
-      ${x.latest_handoff ? h`<div>Latest handoff: <a data-path="${x.latest_handoff.path}">${x.latest_handoff.objective}</a> <span class="faint">${x.latest_handoff.agent} · ${(x.latest_handoff.date || '').slice(0, 16)}</span></div>` : ''}`;
-  });
-  if (!id) return;
-  const s = await api('/api/session/' + id);
-  const groups = {}; for (const e of s.entries) (groups[e.type] = groups[e.type] || []).push(e);
-  $('#sdetail').innerHTML = h`<h2>Session</h2><div style="font-weight:600">${s.objective}</div>
-    <div class="kv"><div>Status</div><div>${intr.has(s.id) ? 'active (idle — likely interrupted)' : s.status}</div><div>Project</div><div><a href="#/projects/${s.project}">${s.project}</a></div>
-      <div>Agent</div><div>${s.agent}${s.model ? ' · ' + s.model : ''}${s.provider ? ' · ' + s.provider : ''}</div><div>Started</div><div class="mono">${s.started}</div><div>Updated</div><div class="mono">${s.updated}</div>
-      <div>Git</div><div class="mono">${s.git_start || '—'} → ${s.git_end || '…'}</div>${s.handoff ? h`<div>Handoff</div><div><a data-path="${s.handoff}">${s.handoff}</a></div>` : ''}</div>
-    ${s.state ? h`<h2>Current state</h2><div class="md">${raw(md(s.state))}</div>` : ''}
-    <h2>Timeline (${s.entries.length})</h2><table>${s.entries.map((e) => h`<tr><td class="mono faint">${e.at.slice(11, 16)}</td><td><span class="tag">${e.type}</span></td><td>${e.text}</td></tr>`)}</table>
-    ${s.status === 'active' ? h`<div class="row" style="margin-top:8px"><button class="primary" id="send">End &amp; generate handoff</button><button id="srec">Recover as interrupted</button></div>` : ''}`;
-  if ($('#send')) $('#send').onclick = act(async () => { const x = await api(`/api/session/${id}/end`, { method: 'POST', body: { summary: await ui.askText('Summary (optional)') || undefined } }); toast('Handoff: ' + x.handoff); V.sessions(id); });
-  if ($('#srec')) $('#srec').onclick = act(async () => { const x = await api(`/api/session/${id}/recover`, { method: 'POST' }); toast('Recovered: ' + x.handoff); V.sessions(id); });
-};
 
 V.people = async () => {
   const ps = await api('/api/people');

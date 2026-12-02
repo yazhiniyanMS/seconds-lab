@@ -53,9 +53,10 @@ const itemHref = (it) => (it.kind === 'neuron' ? `#/neuron/${encodeURIComponent(
 /* ---------- Quick Capture ---------- */
 const CAPTURE_KINDS = [['note', 'Note'], ['idea', 'Idea'], ['task', 'Task'], ['link', 'Link'], ['research', 'Research']];
 let captureDraft = { kind: 'note', text: '', url: '', project: '', tags: '' };
-async function openCapture(kind) {
+async function openCapture(kind, preset) {
   if (document.querySelector('dialog.capture')) return;
   if (kind) captureDraft = { ...captureDraft, kind };
+  if (preset) captureDraft = { ...captureDraft, ...preset };
   const projects = await api('/api/projects').catch(() => []);
   const d = document.createElement('dialog'); d.className = 'dlg capture';
   d.innerHTML = String(h`<form method="dialog"><h3>Quick capture</h3>
